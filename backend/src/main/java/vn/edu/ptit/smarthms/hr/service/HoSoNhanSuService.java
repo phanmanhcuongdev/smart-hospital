@@ -1,0 +1,517 @@
+package vn.edu.ptit.smarthms.hr.service;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.ptit.smarthms.common.api.NgoaiLeHeThong;
+import vn.edu.ptit.smarthms.common.api.TrangPhanHoi;
+import vn.edu.ptit.smarthms.common.audit.NhatKyHoatDongService;
+import vn.edu.ptit.smarthms.common.security.HmsUserPrincipal;
+import vn.edu.ptit.smarthms.common.security.KiemTraQuyenService;
+import vn.edu.ptit.smarthms.common.util.ChuanHoaChuoi;
+import vn.edu.ptit.smarthms.hr.api.dto.HrPhanHoiDto;
+import vn.edu.ptit.smarthms.hr.api.dto.HrYeuCauDto;
+import vn.edu.ptit.smarthms.hr.domain.DaoTaoLienTuc;
+import vn.edu.ptit.smarthms.hr.domain.GiayPhepHanhNghe;
+import vn.edu.ptit.smarthms.hr.domain.KhoaPhong;
+import vn.edu.ptit.smarthms.hr.domain.NhanVien;
+import vn.edu.ptit.smarthms.hr.domain.QuaTrinhCongTac;
+import vn.edu.ptit.smarthms.hr.domain.ViTriViecLam;
+import vn.edu.ptit.smarthms.hr.repository.DaoTaoLienTucRepository;
+import vn.edu.ptit.smarthms.hr.repository.GiayPhepHanhNgheRepository;
+import vn.edu.ptit.smarthms.hr.repository.HopDongLaoDongRepository;
+import vn.edu.ptit.smarthms.hr.repository.KhenThuongKyLuatRepository;
+import vn.edu.ptit.smarthms.hr.repository.KhoaPhongRepository;
+import vn.edu.ptit.smarthms.hr.repository.LichSuTrangThaiRepository;
+import vn.edu.ptit.smarthms.hr.repository.NhanVienRepository;
+import vn.edu.ptit.smarthms.hr.repository.QuaTrinhCongTacRepository;
+import vn.edu.ptit.smarthms.hr.repository.QuyetDinhNhanSuRepository;
+import vn.edu.ptit.smarthms.hr.repository.ViTriViecLamRepository;
+import vn.edu.ptit.smarthms.sys.domain.NhatKy;
+import vn.edu.ptit.smarthms.sys.repository.TaiKhoanRepository;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Mục đích: Dịch vụ quản lý tổ chức (khoa phòng, vị trí) và hồ sơ nhân viên (UC-HR-01..05, 07..09)
+ */
+@Service
+public class HoSoNhanSuService {
+
+    private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    private final NhanVienRepository nhanVienRepository;
+    private final KhoaPhongRepository khoaPhongRepository;
+    private final ViTriViecLamRepository viTriRepository;
+    private final QuaTrinhCongTacRepository quaTrinhCongTacRepository;
+    private final LichSuTrangThaiRepository lichSuTrangThaiRepository;
+    private final HopDongLaoDongRepository hopDongRepository;
+    private final GiayPhepHanhNgheRepository giayPhepRepository;
+    private final DaoTaoLienTucRepository daoTaoRepository;
+    private final KhenThuongKyLuatRepository khenThuongRepository;
+    private final QuyetDinhNhanSuRepository quyetDinhRepository;
+    private final TaiKhoanRepository taiKhoanRepository;
+    private final JdbcTemplate jdbcTemplate;
+    private final KiemTraQuyenService kiemTraQuyenService;
+    private final NhatKyHoatDongService nhatKyService;
+
+    public HoSoNhanSuService(
+        NhanVienRepository nhanVienRepository,
+        KhoaPhongRepository khoaPhongRepository,
+        ViTriViecLamRepository viTriRepository,
+        QuaTrinhCongTacRepository quaTrinhCongTacRepository,
+        LichSuTrangThaiRepository lichSuTrangThaiRepository,
+        HopDongLaoDongRepository hopDongRepository,
+        GiayPhepHanhNgheRepository giayPhepRepository,
+        DaoTaoLienTucRepository daoTaoRepository,
+        KhenThuongKyLuatRepository khenThuongRepository,
+        QuyetDinhNhanSuRepository quyetDinhRepository,
+        TaiKhoanRepository taiKhoanRepository,
+        JdbcTemplate jdbcTemplate,
+        KiemTraQuyenService kiemTraQuyenService,
+        NhatKyHoatDongService nhatKyService
+    ) {
+        this.nhanVienRepository = nhanVienRepository;
+        this.khoaPhongRepository = khoaPhongRepository;
+        this.viTriRepository = viTriRepository;
+        this.quaTrinhCongTacRepository = quaTrinhCongTacRepository;
+        this.lichSuTrangThaiRepository = lichSuTrangThaiRepository;
+        this.hopDongRepository = hopDongRepository;
+        this.giayPhepRepository = giayPhepRepository;
+        this.daoTaoRepository = daoTaoRepository;
+        this.khenThuongRepository = khenThuongRepository;
+        this.quyetDinhRepository = quyetDinhRepository;
+        this.taiKhoanRepository = taiKhoanRepository;
+        this.jdbcTemplate = jdbcTemplate;
+        this.kiemTraQuyenService = kiemTraQuyenService;
+        this.nhatKyService = nhatKyService;
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Tìm, lọc danh sách nhân viên có phân trang, ép phạm vi khoa và che CCCD với Trưởng khoa (UC-HR-01, BR-HR-12)
+     */
+    @Transactional(readOnly = true)
+    public TrangPhanHoi<HrPhanHoiDto.NhanVienTomTatPhanHoi> timDanhSachNhanVien(
+        String tuKhoa, UUID khoaId, UUID viTriId, NhanVien.TrangThai trangThai, int trang, int kichThuoc
+    ) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-01", "NhanVien", null);
+        boolean toanVien = user.coPhamViToanVien("HR-01");
+        UUID effectiveKhoa = toanVien ? khoaId : user.khoaPhongId();
+        boolean cheCanCuoc = !toanVien;
+
+        Page<NhanVien> page = nhanVienRepository.timTheoBoLoc(
+            ChuanHoaChuoi.khongDau(tuKhoa),
+            effectiveKhoa,
+            viTriId,
+            trangThai,
+            PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
+        );
+        return TrangPhanHoi.tuPage(page.map(nv -> mapTomTat(nv, cheCanCuoc)));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Thêm hồ sơ nhân viên mới và tạo đồng thời bản ghi quá trình công tác ban đầu (UC-HR-02, BR-HR-01)
+     */
+    @Transactional
+    public HrPhanHoiDto.NhanVienTomTatPhanHoi themNhanVien(HrYeuCauDto.LuuNhanVienYeuCau yeuCau) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-02", "NhanVien", yeuCau.maNhanVien());
+        String ma = yeuCau.maNhanVien().trim().toUpperCase();
+        String cccd = yeuCau.soCanCuoc().trim();
+        String email = yeuCau.email() != null && !yeuCau.email().isBlank() ? yeuCau.email().trim() : null;
+
+        if (nhanVienRepository.existsByMaNhanVien(ma)) {
+            throw NgoaiLeHeThong.xungDot("Mã nhân viên '" + ma + "' đã tồn tại.");
+        }
+        if (nhanVienRepository.existsBySoCanCuoc(cccd)) {
+            throw NgoaiLeHeThong.xungDot("Số căn cước công dân đã tồn tại trên hệ thống.");
+        }
+        if (email != null && nhanVienRepository.existsByEmailIgnoreCase(email)) {
+            throw NgoaiLeHeThong.xungDot("Email công vụ '" + email + "' đã được sử dụng.");
+        }
+
+        KhoaPhong khoa = khoaPhongRepository.findById(yeuCau.khoaPhongId())
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy khoa phòng."));
+        if (!khoa.isDangHoatDong()) {
+            throw NgoaiLeHeThong.loiNghiepVu("Không thể xếp nhân viên vào khoa phòng đã ngừng hoạt động.");
+        }
+        ViTriViecLam viTri = viTriRepository.findById(yeuCau.viTriViecLamId())
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm."));
+
+        NhanVien nv = new NhanVien();
+        nv.setMaNhanVien(ma);
+        nv.setHoTen(yeuCau.hoTen().trim());
+        nv.setNgaySinh(yeuCau.ngaySinh());
+        nv.setGioiTinh(yeuCau.gioiTinh());
+        nv.setSoCanCuoc(cccd);
+        nv.setEmail(email);
+        nv.setSoDienThoai(yeuCau.soDienThoai() != null ? yeuCau.soDienThoai().trim() : null);
+        nv.setDiaChi(yeuCau.diaChi() != null ? yeuCau.diaChi().trim() : null);
+        nv.setNgayVaoLam(yeuCau.ngayVaoLam() != null ? yeuCau.ngayVaoLam() : LocalDate.now(VN_ZONE));
+        nv.setKhoaPhong(khoa);
+        nv.setViTriViecLam(viTri);
+        nv.setTrangThai(yeuCau.trangThai() != null ? yeuCau.trangThai() : NhanVien.TrangThai.DANG_LAM_VIEC);
+        nv = nhanVienRepository.save(nv);
+
+        QuaTrinhCongTac qt = new QuaTrinhCongTac();
+        qt.setNhanVien(nv);
+        qt.setKhoaPhong(khoa);
+        qt.setViTriViecLam(viTri);
+        qt.setTuNgay(nv.getNgayVaoLam());
+        quaTrinhCongTacRepository.save(qt);
+
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.THEM, "NhanVien", ma,
+            null, Map.of("hoTen", nv.getHoTen(), "khoa", khoa.getMaKhoa()));
+        return mapTomTat(nv, false);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Cập nhật hồ sơ nhân viên với kiểm tra khóa lạc quan phienBan (UC-HR-03)
+     */
+    @Transactional
+    public HrPhanHoiDto.NhanVienTomTatPhanHoi suaNhanVien(UUID id, HrYeuCauDto.LuuNhanVienYeuCau yeuCau) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-03", "NhanVien", id.toString());
+        NhanVien nv = nhanVienRepository.findWithDetailsById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
+
+        if (yeuCau.phienBan() == null || !yeuCau.phienBan().equals(nv.getPhienBan())) {
+            throw NgoaiLeHeThong.xungDot("Hồ sơ nhân viên đã được người khác cập nhật. Vui lòng tải lại trước khi lưu.");
+        }
+
+        String ma = yeuCau.maNhanVien().trim().toUpperCase();
+        String cccd = yeuCau.soCanCuoc().trim();
+        String email = yeuCau.email() != null && !yeuCau.email().isBlank() ? yeuCau.email().trim() : null;
+
+        if (nhanVienRepository.existsByMaNhanVienAndIdNot(ma, id)) {
+            throw NgoaiLeHeThong.xungDot("Mã nhân viên '" + ma + "' đã tồn tại.");
+        }
+        if (nhanVienRepository.existsBySoCanCuocAndIdNot(cccd, id)) {
+            throw NgoaiLeHeThong.xungDot("Số căn cước công dân đã thuộc về nhân viên khác.");
+        }
+        if (email != null && nhanVienRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+            throw NgoaiLeHeThong.xungDot("Email công vụ '" + email + "' đã được sử dụng.");
+        }
+
+        KhoaPhong khoa = khoaPhongRepository.findById(yeuCau.khoaPhongId())
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy khoa phòng."));
+        if (nv.getKhoaPhong() != null && !nv.getKhoaPhong().getId().equals(khoa.getId())) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Không được thay đổi khoa phòng trực tiếp khi sửa hồ sơ (BR-HR-10). Vui lòng thực hiện qua chức năng Điều chuyển công tác (UC-HR-18)."
+            );
+        }
+        ViTriViecLam viTri = viTriRepository.findById(yeuCau.viTriViecLamId())
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm."));
+
+        nv.setMaNhanVien(ma);
+        nv.setHoTen(yeuCau.hoTen().trim());
+        nv.setNgaySinh(yeuCau.ngaySinh());
+        nv.setGioiTinh(yeuCau.gioiTinh());
+        nv.setSoCanCuoc(cccd);
+        nv.setEmail(email);
+        nv.setSoDienThoai(yeuCau.soDienThoai() != null ? yeuCau.soDienThoai().trim() : null);
+        if (yeuCau.diaChi() != null) {
+            nv.setDiaChi(yeuCau.diaChi().trim());
+        }
+        if (yeuCau.ngayVaoLam() != null) {
+            nv.setNgayVaoLam(yeuCau.ngayVaoLam());
+        }
+        nv.setViTriViecLam(viTri);
+        nv = nhanVienRepository.save(nv);
+
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "NhanVien", ma,
+            null, Map.of("hoTen", nv.getHoTen(), "khoa", khoa.getMaKhoa()));
+        return mapTomTat(nv, false);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Xóa hồ sơ nhân viên nhập nhầm khi chưa phát sinh tài khoản hoặc dữ liệu nghiệp vụ (UC-HR-04, BR-HR-02)
+     */
+    @Transactional
+    public void xoaNhanVien(UUID id) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-04", "NhanVien", id.toString());
+        NhanVien nv = nhanVienRepository.findById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
+
+        boolean daPhatSinh = taiKhoanRepository.existsByNhanVienId(id)
+            || quyetDinhRepository.existsByNhanVienId(id)
+            || giayPhepRepository.existsByNhanVienId(id)
+            || hopDongRepository.existsByNhanVienId(id)
+            || daoTaoRepository.existsByNhanVienId(id)
+            || khenThuongRepository.existsByNhanVienId(id)
+            || lichSuTrangThaiRepository.existsByNhanVienId(id)
+            || quaTrinhCongTacRepository.findByNhanVienIdOrderByTuNgayDesc(id).size() > 1;
+
+        Integer refSuKien = jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblNhanVienId\" = ?", Integer.class, id);
+        Integer refLuotKham = jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblLuotKham\" WHERE \"bacSiPhuTrachId\" = ?", Integer.class, id);
+
+        if (daPhatSinh || (refSuKien != null && refSuKien > 0) || (refLuotKham != null && refLuotKham > 0)) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Hồ sơ nhân viên đã phát sinh tài khoản, hợp đồng, giấy phép hoặc dữ liệu nghiệp vụ nên không thể xóa (BR-HR-02).");
+        }
+
+        try {
+            List<QuaTrinhCongTac> initial = quaTrinhCongTacRepository.findByNhanVienIdOrderByTuNgayDesc(id);
+            quaTrinhCongTacRepository.deleteAll(initial);
+            quaTrinhCongTacRepository.flush();
+            nhanVienRepository.delete(nv);
+            nhanVienRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw NgoaiLeHeThong.loiNghiepVu("Hồ sơ nhân viên đã có liên kết dữ liệu ở phân hệ khác, không thể xóa.");
+        }
+
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XOA, "NhanVien", nv.getMaNhanVien(),
+            Map.of("hoTen", nv.getHoTen()), null);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Xem hồ sơ chi tiết nhân viên gồm quá trình công tác, hợp đồng, giấy phép, đào tạo và kỷ luật (UC-HR-05, BR-HR-12)
+     */
+    @Transactional(readOnly = true)
+    public HrPhanHoiDto.NhanVienChiTietPhanHoi xemChiTietNhanVien(UUID id) {
+        NhanVien nv = nhanVienRepository.findWithDetailsById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
+        UUID khoaId = nv.getKhoaPhong() != null ? nv.getKhoaPhong().getId() : null;
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyenVaPhamVi(
+            "HR-05", khoaId, nv.getId(), null, "NhanVien", nv.getMaNhanVien()
+        );
+        boolean cheCanCuoc = !user.coPhamViToanVien("HR-05");
+        LocalDate today = LocalDate.now(VN_ZONE);
+
+        var quaTrinh = quaTrinhCongTacRepository.findByNhanVienIdOrderByTuNgayDesc(id).stream()
+            .map(q -> new HrPhanHoiDto.QuaTrinhCongTacPhanHoi(
+                q.getId(), q.getKhoaPhong().getId(), q.getKhoaPhong().getTenKhoa(),
+                q.getViTriViecLam().getId(), q.getViTriViecLam().getTenViTri(),
+                q.getTuNgay(), q.getDenNgay(),
+                q.getQuyetDinhNhanSu() != null ? q.getQuyetDinhNhanSu().getSoQuyetDinh() : null
+            )).toList();
+
+        var lichSu = lichSuTrangThaiRepository.findByNhanVienIdOrderByThoiDiemDesc(id).stream()
+            .map(l -> new HrPhanHoiDto.LichSuTrangThaiPhanHoi(
+                l.getId(), l.getTrangThaiCu(), l.getTrangThaiMoi(), l.getThoiDiem(),
+                l.getQuyetDinhNhanSu() != null ? l.getQuyetDinhNhanSu().getSoQuyetDinh() : null
+            )).toList();
+
+        var hopDong = hopDongRepository.findByNhanVienIdOrderByTuNgayDesc(id).stream()
+            .map(h -> new HrPhanHoiDto.HopDongPhanHoi(
+                h.getId(), h.getSoHopDong(), h.getLoaiHopDong(), h.getNgayKy(), h.getTuNgay(), h.getDenNgay(),
+                h.getTrangThai(), h.getLyDoChamDut(), h.getHopDongGoc() != null ? h.getHopDongGoc().getId() : null, h.getFileScan()
+            )).toList();
+
+        var giayPhep = giayPhepRepository.findByNhanVienIdOrderByNgayCapDesc(id).stream()
+            .map(g -> mapGiayPhep(g, today))
+            .toList();
+
+        List<DaoTaoLienTuc> daoTaoEntities = daoTaoRepository.findByNhanVienIdOrderByTuNgayDesc(id);
+        int tongTiet = daoTaoEntities.stream().mapToInt(d -> d.getSoTiet() == null ? 0 : d.getSoTiet()).sum();
+        var daoTao = daoTaoEntities.stream()
+            .map(d -> new HrPhanHoiDto.DaoTaoPhanHoi(
+                d.getId(), d.getTenKhoaHoc(), d.getDonViToChuc(), d.getTuNgay(), d.getDenNgay(),
+                d.getSoTiet(), d.getSoChungChi(), d.getFileScan()
+            )).toList();
+
+        var khenThuong = khenThuongRepository.findByNhanVienIdOrderByNgayQuyetDinhDesc(id).stream()
+            .map(k -> new HrPhanHoiDto.KhenThuongKyLuatPhanHoi(
+                k.getId(), k.getLoai(), k.getHinhThuc(), k.getSoQuyetDinh(), k.getNgayQuyetDinh(),
+                k.getLyDo(), k.getNguoiKy() != null ? k.getNguoiKy().getHoTen() : null, k.getFileScan()
+            )).toList();
+
+        return new HrPhanHoiDto.NhanVienChiTietPhanHoi(
+            mapTomTat(nv, cheCanCuoc), nv.getDiaChi(), nv.getNgayVaoLam(),
+            quaTrinh, lichSu, hopDong, giayPhep, daoTao, tongTiet, khenThuong
+        );
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Tìm kiếm danh sách khoa phòng kèm số lượng nhân viên đang làm việc (API phụ trợ UC-HR-07, 08)
+     */
+    @Transactional(readOnly = true)
+    public TrangPhanHoi<HrPhanHoiDto.KhoaPhongPhanHoi> danhSachKhoaPhong(
+        String tuKhoa, KhoaPhong.LoaiKhoa loaiKhoa, boolean chiHoatDong, int trang, int kichThuoc
+    ) {
+        kiemTraQuyenService.nguoiDungHienTai();
+        Page<KhoaPhong> page = khoaPhongRepository.timKiem(
+            ChuanHoaChuoi.khongDau(tuKhoa), loaiKhoa, chiHoatDong,
+            PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
+        );
+        return TrangPhanHoi.tuPage(page.map(this::mapKhoaPhong));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Thêm mới hoặc cập nhật thông tin khoa phòng (UC-HR-07, BR-HR-03)
+     */
+    @Transactional
+    public HrPhanHoiDto.KhoaPhongPhanHoi luuKhoaPhong(HrYeuCauDto.LuuKhoaPhongYeuCau yeuCau) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-07", "KhoaPhong", yeuCau.maKhoa());
+        String ma = yeuCau.maKhoa().trim().toUpperCase();
+        KhoaPhong kp;
+        if (yeuCau.id() == null) {
+            if (khoaPhongRepository.existsByMaKhoa(ma)) {
+                throw NgoaiLeHeThong.xungDot("Mã khoa phòng '" + ma + "' đã tồn tại.");
+            }
+            kp = new KhoaPhong();
+        } else {
+            kp = khoaPhongRepository.findById(yeuCau.id())
+                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy khoa phòng."));
+            if (yeuCau.phienBan() != null && !yeuCau.phienBan().equals(kp.getPhienBan())) {
+                throw NgoaiLeHeThong.xungDot("Khoa phòng đã được người dùng khác cập nhật. Vui lòng tải lại.");
+            }
+            if (khoaPhongRepository.existsByMaKhoaAndIdNot(ma, kp.getId())) {
+                throw NgoaiLeHeThong.xungDot("Mã khoa phòng '" + ma + "' đã tồn tại.");
+            }
+        }
+        kp.setMaKhoa(ma);
+        kp.setTenKhoa(yeuCau.tenKhoa().trim());
+        kp.setLoaiKhoa(yeuCau.loaiKhoa());
+        kp.setDangHoatDong(yeuCau.dangHoatDong() == null || yeuCau.dangHoatDong());
+        kp = khoaPhongRepository.save(kp);
+
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "KhoaPhong", ma,
+            null, Map.of("tenKhoa", kp.getTenKhoa(), "dangHoatDong", kp.isDangHoatDong()));
+        return mapKhoaPhong(kp);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Ngừng hoạt động khoa phòng sau khi kiểm tra không còn nhân viên đang làm việc (UC-HR-08, BR-HR-03)
+     */
+    @Transactional
+    public HrPhanHoiDto.KhoaPhongPhanHoi ngungKhoaPhong(UUID id) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-08", "KhoaPhong", id.toString());
+        KhoaPhong kp = khoaPhongRepository.findById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy khoa phòng."));
+        long activeCount = nhanVienRepository.countByKhoaPhongIdAndTrangThai(id, NhanVien.TrangThai.DANG_LAM_VIEC);
+        if (activeCount > 0) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Khoa phòng đang có " + activeCount + " nhân viên đang làm việc, hãy điều chuyển trước khi ngừng hoạt động.");
+        }
+        kp.setDangHoatDong(false);
+        kp = khoaPhongRepository.save(kp);
+
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "KhoaPhong", kp.getMaKhoa(),
+            Map.of("dangHoatDong", true), Map.of("dangHoatDong", false));
+        return mapKhoaPhong(kp);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Tìm kiếm danh mục vị trí việc làm có phân trang (API phụ trợ UC-HR-09)
+     */
+    @Transactional(readOnly = true)
+    public TrangPhanHoi<HrPhanHoiDto.ViTriViecLamPhanHoi> danhSachViTri(
+        String tuKhoa, boolean chiDangDung, int trang, int kichThuoc
+    ) {
+        kiemTraQuyenService.nguoiDungHienTai();
+        Page<ViTriViecLam> page = viTriRepository.timKiem(
+            ChuanHoaChuoi.khongDau(tuKhoa), chiDangDung,
+            PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
+        );
+        return TrangPhanHoi.tuPage(page.map(v -> new HrPhanHoiDto.ViTriViecLamPhanHoi(
+            v.getId(), v.getMaViTri(), v.getTenViTri(), v.isCanGiayPhep(),
+            v.getVaiTroMacDinh(), v.isDangDung(), v.getPhienBan()
+        )));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Thêm mới hoặc cập nhật vị trí việc làm gắn cờ yêu cầu giấy phép (UC-HR-09, BR-HR-14)
+     */
+    @Transactional
+    public HrPhanHoiDto.ViTriViecLamPhanHoi luuViTri(HrYeuCauDto.LuuViTriYeuCau yeuCau) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-09", "ViTriViecLam", yeuCau.maViTri());
+        String ma = yeuCau.maViTri().trim().toUpperCase();
+        ViTriViecLam vt;
+        if (yeuCau.id() == null) {
+            if (viTriRepository.existsByMaViTri(ma)) {
+                throw NgoaiLeHeThong.xungDot("Mã vị trí '" + ma + "' đã tồn tại.");
+            }
+            vt = new ViTriViecLam();
+        } else {
+            vt = viTriRepository.findById(yeuCau.id())
+                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm."));
+            if (yeuCau.phienBan() != null && !yeuCau.phienBan().equals(vt.getPhienBan())) {
+                throw NgoaiLeHeThong.xungDot("Vị trí việc làm đã được người dùng khác cập nhật. Vui lòng tải lại.");
+            }
+            if (viTriRepository.existsByMaViTriAndIdNot(ma, vt.getId())) {
+                throw NgoaiLeHeThong.xungDot("Mã vị trí '" + ma + "' đã tồn tại.");
+            }
+        }
+        vt.setMaViTri(ma);
+        vt.setTenViTri(yeuCau.tenViTri().trim());
+        vt.setCanGiayPhep(Boolean.TRUE.equals(yeuCau.canGiayPhep()));
+        vt.setVaiTroMacDinh(yeuCau.vaiTroMacDinh() != null && !yeuCau.vaiTroMacDinh().isBlank()
+            ? yeuCau.vaiTroMacDinh().trim().toUpperCase() : null);
+        vt.setDangDung(yeuCau.dangDung() == null || yeuCau.dangDung());
+        vt = viTriRepository.save(vt);
+
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "ViTriViecLam", ma,
+            null, Map.of("tenViTri", vt.getTenViTri(), "canGiayPhep", vt.isCanGiayPhep()));
+        return new HrPhanHoiDto.ViTriViecLamPhanHoi(
+            vt.getId(), vt.getMaViTri(), vt.getTenViTri(), vt.isCanGiayPhep(),
+            vt.getVaiTroMacDinh(), vt.isDangDung(), vt.getPhienBan()
+        );
+    }
+
+    private HrPhanHoiDto.NhanVienTomTatPhanHoi mapTomTat(NhanVien nv, boolean cheCanCuoc) {
+        return new HrPhanHoiDto.NhanVienTomTatPhanHoi(
+            nv.getId(),
+            nv.getMaNhanVien(),
+            nv.getHoTen(),
+            nv.getNgaySinh(),
+            nv.getGioiTinh(),
+            cheCanCuoc ? ChuanHoaChuoi.cheCanCuoc(nv.getSoCanCuoc()) : nv.getSoCanCuoc(),
+            nv.getEmail(),
+            nv.getSoDienThoai(),
+            nv.getKhoaPhong() != null ? nv.getKhoaPhong().getId() : null,
+            nv.getKhoaPhong() != null ? nv.getKhoaPhong().getTenKhoa() : null,
+            nv.getViTriViecLam() != null ? nv.getViTriViecLam().getId() : null,
+            nv.getViTriViecLam() != null ? nv.getViTriViecLam().getTenViTri() : null,
+            nv.getTrangThai(),
+            nv.getPhienBan()
+        );
+    }
+
+    private HrPhanHoiDto.KhoaPhongPhanHoi mapKhoaPhong(KhoaPhong kp) {
+        long count = nhanVienRepository.countByKhoaPhongIdAndTrangThai(kp.getId(), NhanVien.TrangThai.DANG_LAM_VIEC);
+        return new HrPhanHoiDto.KhoaPhongPhanHoi(
+            kp.getId(), kp.getMaKhoa(), kp.getTenKhoa(), kp.getLoaiKhoa(), kp.isDangHoatDong(), count, kp.getPhienBan()
+        );
+    }
+
+    private HrPhanHoiDto.GiayPhepPhanHoi mapGiayPhep(GiayPhepHanhNghe g, LocalDate today) {
+        Long conLai = g.getNgayHetHan() != null ? ChronoUnit.DAYS.between(today, g.getNgayHetHan()) : null;
+        return new HrPhanHoiDto.GiayPhepPhanHoi(
+            g.getId(),
+            g.getNhanVien().getId(),
+            g.getNhanVien().getMaNhanVien(),
+            g.getNhanVien().getHoTen(),
+            g.getNhanVien().getKhoaPhong() != null ? g.getNhanVien().getKhoaPhong().getTenKhoa() : null,
+            g.getSoGiayPhep(),
+            g.getPhamViHanhNghe(),
+            g.getNoiCap(),
+            g.getNgayCap(),
+            g.getNgayHetHan(),
+            g.getTrangThaiXacMinh(),
+            g.getLyDoThuHoi(),
+            g.getFileScan(),
+            conLai,
+            null
+        );
+    }
+}

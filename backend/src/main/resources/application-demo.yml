@@ -1,0 +1,10 @@
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+app:
+  security:
+    cookie-secure: ${APP_COOKIE_SECURE:false}
+    demo-otp-preview: true

@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:17.2-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smarthms}
+      POSTGRES_USER: ${POSTGRES_USER:-smarthms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smarthms_demo_pass}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+      PGTZ: ${TZ:-Asia/Ho_Chi_Minh}
+    volumes:
+      - smarthms_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smarthms} -d ${POSTGRES_DB:-smarthms}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - smarthms_internal
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-demo}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-smarthms}?currentSchema=smarthms
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-smarthms}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-smarthms_demo_pass}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-false}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/api/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 35s
+    restart: unless-stopped
+    networks:
+      - smarthms_internal
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:${HOST_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - smarthms_internal
+
+volumes:
+  smarthms_pg_data:
+
+networks:
+  smarthms_internal:
+    driver: bridge

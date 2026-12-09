@@ -1,0 +1,53 @@
+server:
+  port: 8081
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: smarthms-v2
+  jackson:
+    time-zone: Asia/Ho_Chi_Minh
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        default_schema: smarthms
+        globally_quoted_identifiers: true
+        jdbc:
+          time_zone: Asia/Ho_Chi_Minh
+  flyway:
+    enabled: true
+    schemas: smarthms
+    default-schema: smarthms
+    create-schemas: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      base-path: /api/actuator
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui/index.html
+
+app:
+  security:
+    cookie-name: SMARTHMS_SESSION
+    cookie-secure: ${APP_COOKIE_SECURE:false}
+    session-timeout-minutes: 30
+    demo-otp-preview: false

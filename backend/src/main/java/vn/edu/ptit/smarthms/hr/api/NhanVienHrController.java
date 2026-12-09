@@ -1,0 +1,181 @@
+package vn.edu.ptit.smarthms.hr.api;
+
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import vn.edu.ptit.smarthms.common.api.ApiPhanHoi;
+import vn.edu.ptit.smarthms.common.api.TrangPhanHoi;
+import vn.edu.ptit.smarthms.hr.api.dto.HrPhanHoiDto;
+import vn.edu.ptit.smarthms.hr.api.dto.HrYeuCauDto;
+import vn.edu.ptit.smarthms.hr.domain.NhanVien;
+import vn.edu.ptit.smarthms.hr.service.GiayPhepDaoTaoService;
+import vn.edu.ptit.smarthms.hr.service.HoSoNhanSuService;
+import vn.edu.ptit.smarthms.hr.service.QuyetDinhDieuChuyenService;
+
+import java.util.UUID;
+
+/**
+ * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Mục đích: Controller hồ sơ nhân viên và các tác vụ gắn trực tiếp trên nhân viên (UC-HR-01..06, 10, 13, 17, 18)
+ */
+@RestController
+@RequestMapping("/api/hr")
+public class NhanVienHrController {
+
+    private final HoSoNhanSuService hoSoService;
+    private final GiayPhepDaoTaoService giayPhepDaoTaoService;
+    private final QuyetDinhDieuChuyenService quyetDinhService;
+
+    public NhanVienHrController(
+        HoSoNhanSuService hoSoService,
+        GiayPhepDaoTaoService giayPhepDaoTaoService,
+        QuyetDinhDieuChuyenService quyetDinhService
+    ) {
+        this.hoSoService = hoSoService;
+        this.giayPhepDaoTaoService = giayPhepDaoTaoService;
+        this.quyetDinhService = quyetDinhService;
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Tìm, lọc danh sách nhân viên theo khoa, vị trí, trạng thái (UC-HR-01)
+     */
+    @GetMapping("/nhan-vien")
+    public ApiPhanHoi<TrangPhanHoi<HrPhanHoiDto.NhanVienTomTatPhanHoi>> danhSachNhanVien(
+        @RequestParam(required = false) String tuKhoa,
+        @RequestParam(required = false) UUID khoaId,
+        @RequestParam(required = false) UUID viTriId,
+        @RequestParam(required = false) NhanVien.TrangThai trangThai,
+        @RequestParam(defaultValue = "0") int trang,
+        @RequestParam(defaultValue = "10") int kichThuoc
+    ) {
+        return ApiPhanHoi.thanhCong(
+            "Tải danh sách nhân viên thành công.",
+            hoSoService.timDanhSachNhanVien(tuKhoa, khoaId, viTriId, trangThai, trang, kichThuoc)
+        );
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Thêm hồ sơ nhân viên mới (UC-HR-02)
+     */
+    @PostMapping("/nhan-vien")
+    public ApiPhanHoi<HrPhanHoiDto.NhanVienTomTatPhanHoi> themNhanVien(
+        @Valid @RequestBody HrYeuCauDto.LuuNhanVienYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Thêm hồ sơ nhân viên thành công.", hoSoService.themNhanVien(yeuCau));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Cập nhật hồ sơ nhân viên có khóa lạc quan phienBan (UC-HR-03)
+     */
+    @PutMapping("/nhan-vien/{id}")
+    public ApiPhanHoi<HrPhanHoiDto.NhanVienTomTatPhanHoi> suaNhanVien(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.LuuNhanVienYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Cập nhật hồ sơ nhân viên thành công.", hoSoService.suaNhanVien(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Xóa hồ sơ nhân viên nhập nhầm (UC-HR-04)
+     */
+    @DeleteMapping("/nhan-vien/{id}")
+    public ApiPhanHoi<Void> xoaNhanVien(@PathVariable UUID id) {
+        hoSoService.xoaNhanVien(id);
+        return ApiPhanHoi.thanhCong("Đã xóa hồ sơ nhân viên nhập nhầm.");
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Xem chi tiết hồ sơ, quá trình công tác, hợp đồng, giấy phép, đào tạo và khen thưởng (UC-HR-05)
+     */
+    @GetMapping("/nhan-vien/{id}")
+    public ApiPhanHoi<HrPhanHoiDto.NhanVienChiTietPhanHoi> chiTietNhanVien(@PathVariable UUID id) {
+        return ApiPhanHoi.thanhCong("Tải chi tiết hồ sơ nhân viên thành công.", hoSoService.xemChiTietNhanVien(id));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Lưu hoặc gia hạn hợp đồng lao động cho nhân viên (UC-HR-06)
+     */
+    @PostMapping("/nhan-vien/{id}/hop-dong")
+    public ApiPhanHoi<HrPhanHoiDto.HopDongPhanHoi> luuHopDong(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.LuuHopDongYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Lưu hợp đồng lao động thành công.", giayPhepDaoTaoService.luuHopDong(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Chấm dứt hợp đồng lao động (UC-HR-06)
+     */
+    @PostMapping("/hop-dong/{id}/cham-dut")
+    public ApiPhanHoi<HrPhanHoiDto.HopDongPhanHoi> chamDutHopDong(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.ChamDutHopDongYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Chấm dứt hợp đồng lao động thành công.", giayPhepDaoTaoService.chamDutHopDong(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Ghi nhận giấy phép hành nghề mới (UC-HR-10)
+     */
+    @PostMapping("/nhan-vien/{id}/giay-phep")
+    public ApiPhanHoi<HrPhanHoiDto.GiayPhepPhanHoi> ghiGiayPhep(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.GhiGiayPhepYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Ghi giấy phép hành nghề thành công.", giayPhepDaoTaoService.ghiGiayPhep(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Ghi nhận khóa đào tạo liên tục CME cho nhân viên (UC-HR-13)
+     */
+    @PostMapping("/nhan-vien/{id}/dao-tao")
+    public ApiPhanHoi<HrPhanHoiDto.DaoTaoPhanHoi> ghiDaoTao(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.GhiDaoTaoYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Ghi nhận đào tạo liên tục thành công.", giayPhepDaoTaoService.ghiDaoTao(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Ghi quyết định khen thưởng hoặc kỷ luật cho nhân viên (UC-HR-17)
+     */
+    @PostMapping("/nhan-vien/{id}/khen-thuong-ky-luat")
+    public ApiPhanHoi<HrPhanHoiDto.KhenThuongKyLuatPhanHoi> ghiKhenThuongKyLuat(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.GhiKhenThuongKyLuatYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong(
+            "Ghi nhận khen thưởng / kỷ luật thành công.",
+            quyetDinhService.ghiKhenThuongKyLuat(id, yeuCau)
+        );
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Điều chuyển công tác nhân viên và đồng bộ SYS (UC-HR-18)
+     */
+    @PostMapping("/nhan-vien/{id}/dieu-chuyen")
+    public ApiPhanHoi<HrPhanHoiDto.QuaTrinhCongTacPhanHoi> dieuChuyenNhanVien(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.DieuChuyenNhanVienYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Điều chuyển công tác thành công.", quyetDinhService.dieuChuyenNhanVien(id, yeuCau));
+    }
+}
