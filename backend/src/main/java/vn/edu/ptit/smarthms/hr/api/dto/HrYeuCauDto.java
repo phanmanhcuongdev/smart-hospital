@@ -127,6 +127,11 @@ public final class HrYeuCauDto {
         @Size(max = 500) String fileScan
     ) {}
 
+    public record DuyetKhenThuongKyLuatYeuCau(
+        @NotNull(message = "Phải chọn phê duyệt hoặc từ chối") Boolean pheDuyet,
+        String lyDoTuChoi
+    ) {}
+
     public record DieuChuyenNhanVienYeuCau(
         @NotNull(message = "Phải chọn khoa phòng mới") UUID khoaMoiId,
         @NotNull(message = "Phải chọn vị trí việc làm mới") UUID viTriMoiId,

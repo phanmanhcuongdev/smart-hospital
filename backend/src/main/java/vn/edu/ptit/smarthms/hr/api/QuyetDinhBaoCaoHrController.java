@@ -114,6 +114,19 @@ public class QuyetDinhBaoCaoHrController {
 
     /**
      * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ban Giám đốc duyệt bốn mắt (V4) hoặc từ chối khen thưởng/kỷ luật đang Chờ duyệt (UC-HR-17)
+     */
+    @PostMapping("/khen-thuong-ky-luat/{id}/duyet")
+    public ApiPhanHoi<HrPhanHoiDto.KhenThuongKyLuatPhanHoi> duyetKhenThuongKyLuat(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.DuyetKhenThuongKyLuatYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Xử lý duyệt khen thưởng/kỷ luật thành công.",
+            quyetDinhService.duyetKhenThuongKyLuat(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem báo cáo thống kê nhân lực theo khoa, vị trí và trạng thái (UC-HR-19)
      */
     @GetMapping("/bao-cao/nhan-luc")
@@ -123,14 +136,26 @@ public class QuyetDinhBaoCaoHrController {
 
     /**
      * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Xuất báo cáo nhân lực dạng tệp CSV UTF-8 (UC-HR-19)
+     * Mục đích: Xuất báo cáo nhân lực dạng tệp CSV UTF-8 hoặc XLSX theo tham số dinhDang (UC-HR-19)
      */
     @GetMapping("/bao-cao/nhan-luc/xuat")
-    public ResponseEntity<byte[]> xuatBaoCaoNhanLuc() {
-        byte[] csv = quyetDinhService.xuatBaoCaoNhanLucCsv();
+    public ResponseEntity<byte[]> xuatBaoCaoNhanLuc(
+        @RequestParam(required = false, defaultValue = "csv") String dinhDang
+    ) {
+        if ("xlsx".equalsIgnoreCase(dinhDang)) {
+            return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"bao-cao-nhan-luc.xlsx\"")
+                .contentType(MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(quyetDinhService.xuatBaoCaoNhanLucXlsx());
+        }
+        if (!"csv".equalsIgnoreCase(dinhDang)) {
+            throw vn.edu.ptit.smarthms.common.api.NgoaiLeHeThong.loiNghiepVu(
+                "Định dạng xuất báo cáo chỉ hỗ trợ csv hoặc xlsx.");
+        }
         return ResponseEntity.ok()
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"bao-cao-nhan-luc.csv\"")
             .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
-            .body(csv);
+            .body(quyetDinhService.xuatBaoCaoNhanLucCsv());
     }
 }

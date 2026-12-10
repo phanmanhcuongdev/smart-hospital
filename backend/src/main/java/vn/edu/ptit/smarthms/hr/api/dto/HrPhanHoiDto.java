@@ -107,7 +107,11 @@ public final class HrPhanHoiDto {
         LocalDate ngayQuyetDinh,
         String lyDo,
         String tenNguoiKy,
-        String fileScan
+        String fileScan,
+        KhenThuongKyLuat.TrangThai trangThai,
+        String tenNguoiDuyet,
+        java.time.OffsetDateTime ngayDuyet,
+        String lyDoTuChoi
     ) {}
 
     public record NhanVienChiTietPhanHoi(

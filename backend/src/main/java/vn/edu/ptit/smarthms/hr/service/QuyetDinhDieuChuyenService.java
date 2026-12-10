@@ -35,6 +35,9 @@ import vn.edu.ptit.smarthms.hr.repository.ViTriViecLamRepository;
 import vn.edu.ptit.smarthms.sys.domain.NhatKy;
 import vn.edu.ptit.smarthms.sys.service.QuanTriTaiKhoanService;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -43,6 +46,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Người thực hiện: Trần Hoàng Nam
@@ -378,7 +383,6 @@ public class QuyetDinhDieuChuyenService {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-17", "KhenThuongKyLuat", yeuCau.soQuyetDinh());
         NhanVien nv = nhanVienRepository.findById(nhanVienId)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
-        NhanVien nguoiKy = nhanVienRepository.findById(user.nhanVienId()).orElse(null);
         if (khenThuongRepository.existsBySoQuyetDinh(yeuCau.soQuyetDinh().trim().toUpperCase())) {
             throw NgoaiLeHeThong.xungDot("Số quyết định khen thưởng/kỷ luật '" + yeuCau.soQuyetDinh().trim().toUpperCase() + "' đã tồn tại.");
         }
@@ -390,15 +394,64 @@ public class QuyetDinhDieuChuyenService {
         kt.setSoQuyetDinh(yeuCau.soQuyetDinh().trim().toUpperCase());
         kt.setNgayQuyetDinh(yeuCau.ngayQuyetDinh());
         kt.setLyDo(yeuCau.lyDo().trim());
-        kt.setNguoiKy(nguoiKy);
         kt.setFileScan(yeuCau.fileScan());
+        kt.setTrangThai(KhenThuongKyLuat.TrangThai.CHO_DUYET);
         kt = khenThuongRepository.save(kt);
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.THEM, "KhenThuongKyLuat", kt.getSoQuyetDinh(),
-            null, Map.of("nhanVien", nv.getMaNhanVien(), "loai", kt.getLoai().name()));
+            null, Map.of("nhanVien", nv.getMaNhanVien(), "loai", kt.getLoai().name(), "trangThai", "CHO_DUYET"));
+        return mapKhenThuongKyLuat(kt);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ban Giám đốc duyệt bốn mắt (V4) hoặc từ chối khen thưởng/kỷ luật đang Chờ duyệt, người duyệt đồng thời là người ký (UC-HR-17)
+     */
+    @Transactional
+    public HrPhanHoiDto.KhenThuongKyLuatPhanHoi duyetKhenThuongKyLuat(
+        UUID id, HrYeuCauDto.DuyetKhenThuongKyLuatYeuCau yeuCau
+    ) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-15", "KhenThuongKyLuat", id.toString());
+        KhenThuongKyLuat kt = khenThuongRepository.findById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy bản ghi khen thưởng/kỷ luật."));
+        if (kt.getTrangThai() != KhenThuongKyLuat.TrangThai.CHO_DUYET) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Chỉ duyệt được khen thưởng/kỷ luật đang ở trạng thái Chờ duyệt; bản ghi này đã "
+                    + (kt.getTrangThai() == KhenThuongKyLuat.TrangThai.DA_DUYET ? "được duyệt." : "bị từ chối."));
+        }
+        kiemTraQuyenService.kiemTraBonMat(kt.getNguoiTao(), "HR-15",
+            "Người duyệt khen thưởng/kỷ luật phải khác người lập bản ghi (quy tắc bốn mắt V4).");
+        NhanVien nguoiDuyet = nhanVienRepository.findById(user.nhanVienId())
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy thông tin người duyệt."));
+        kt.setNguoiDuyet(nguoiDuyet);
+        kt.setNgayDuyet(OffsetDateTime.now(VN_ZONE));
+        if (Boolean.TRUE.equals(yeuCau.pheDuyet())) {
+            kt.setTrangThai(KhenThuongKyLuat.TrangThai.DA_DUYET);
+            kt.setNguoiKy(nguoiDuyet);
+            kt.setLyDoTuChoi(null);
+        } else {
+            if (yeuCau.lyDoTuChoi() == null || yeuCau.lyDoTuChoi().isBlank()) {
+                throw NgoaiLeHeThong.loiNghiepVu("Phải nhập lý do khi từ chối khen thưởng/kỷ luật.");
+            }
+            kt.setTrangThai(KhenThuongKyLuat.TrangThai.TU_CHOI);
+            kt.setLyDoTuChoi(yeuCau.lyDoTuChoi().trim());
+        }
+        kt = khenThuongRepository.save(kt);
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "KhenThuongKyLuat", kt.getSoQuyetDinh(),
+            Map.of("trangThai", "CHO_DUYET"), Map.of("trangThai", kt.getTrangThai().name()));
+        return mapKhenThuongKyLuat(kt);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ánh xạ bản ghi khen thưởng/kỷ luật sang DTO phản hồi kèm trạng thái duyệt (UC-HR-17)
+     */
+    private HrPhanHoiDto.KhenThuongKyLuatPhanHoi mapKhenThuongKyLuat(KhenThuongKyLuat kt) {
         return new HrPhanHoiDto.KhenThuongKyLuatPhanHoi(
             kt.getId(), kt.getLoai(), kt.getHinhThuc(), kt.getSoQuyetDinh(), kt.getNgayQuyetDinh(),
-            kt.getLyDo(), nguoiKy != null ? nguoiKy.getHoTen() : null, kt.getFileScan()
+            kt.getLyDo(), kt.getNguoiKy() != null ? kt.getNguoiKy().getHoTen() : null, kt.getFileScan(),
+            kt.getTrangThai(), kt.getNguoiDuyet() != null ? kt.getNguoiDuyet().getHoTen() : null,
+            kt.getNgayDuyet(), kt.getLyDoTuChoi()
         );
     }
 
@@ -530,21 +583,15 @@ public class QuyetDinhDieuChuyenService {
     @Transactional
     public byte[] xuatBaoCaoNhanLucCsv() {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-19", "BaoCaoNhanLuc", "EXPORT");
-        HrPhanHoiDto.BaoCaoNhanLucPhanHoi bc = baoCaoNhanLuc();
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("Nhóm,Tên,Số lượng\n");
-        sb.append("Tổng hợp,Tổng nhân viên,").append(bc.tongNhanVien()).append('\n');
-        sb.append("Tổng hợp,Đang làm việc,").append(bc.dangLamViec()).append('\n');
-        sb.append("Tổng hợp,Tạm đình chỉ,").append(bc.tamDinhChi()).append('\n');
-        sb.append("Tổng hợp,Đã nghỉ việc,").append(bc.daNghiViec()).append('\n');
-        sb.append("Tổng hợp,Chờ nhận việc,").append(bc.choNhanViec()).append('\n');
-        sb.append("Tổng hợp,Có giấy phép hợp lệ,").append(bc.soCoGiayPhepHopLe()).append('\n');
-        sb.append("Tổng hợp,Giấy phép sắp hết hạn 90 ngày,").append(bc.soSapHetHan90Ngay()).append('\n');
-        for (var k : bc.theoKhoa()) {
-            sb.append("Khoa phòng,\"").append(escapeCsv(k.ten())).append("\",").append(k.soLuong()).append('\n');
-        }
-        for (var v : bc.theoViTri()) {
-            sb.append("Vị trí,\"").append(escapeCsv(v.ten())).append("\",").append(v.soLuong()).append('\n');
+        List<String[]> cacDong = dongBaoCaoNhanLuc();
+        for (int i = 0; i < cacDong.size(); i++) {
+            String[] dong = cacDong.get(i);
+            if (i == 0) {
+                sb.append(dong[0]).append(',').append(dong[1]).append(',').append(dong[2]).append('\n');
+            } else {
+                sb.append(escapeCsv(dong[0])).append(",\"").append(escapeCsv(dong[1])).append("\",").append(dong[2]).append('\n');
+            }
         }
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XUAT, "BaoCaoNhanLuc", "CSV", null, null);
         return sb.toString().getBytes(StandardCharsets.UTF_8);
@@ -621,6 +668,125 @@ public class QuyetDinhDieuChuyenService {
         return qtMoi;
     }
 
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Xuất báo cáo nhân lực dạng tệp XLSX thật (OOXML) cùng số liệu với bản CSV (UC-HR-19)
+     */
+    @Transactional
+    public byte[] xuatBaoCaoNhanLucXlsx() {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-19", "BaoCaoNhanLuc", "EXPORT");
+        byte[] xlsx = taoXlsx(dongBaoCaoNhanLuc());
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XUAT, "BaoCaoNhanLuc", "XLSX", null, null);
+        return xlsx;
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Dựng các dòng báo cáo nhân lực dùng chung cho xuất CSV và XLSX (UC-HR-19)
+     */
+    private List<String[]> dongBaoCaoNhanLuc() {
+        HrPhanHoiDto.BaoCaoNhanLucPhanHoi bc = baoCaoNhanLuc();
+        List<String[]> dong = new java.util.ArrayList<>();
+        dong.add(new String[]{"Nhóm", "Tên", "Số lượng"});
+        dong.add(new String[]{"Tổng hợp", "Tổng nhân viên", String.valueOf(bc.tongNhanVien())});
+        dong.add(new String[]{"Tổng hợp", "Đang làm việc", String.valueOf(bc.dangLamViec())});
+        dong.add(new String[]{"Tổng hợp", "Tạm đình chỉ", String.valueOf(bc.tamDinhChi())});
+        dong.add(new String[]{"Tổng hợp", "Đã nghỉ việc", String.valueOf(bc.daNghiViec())});
+        dong.add(new String[]{"Tổng hợp", "Chờ nhận việc", String.valueOf(bc.choNhanViec())});
+        dong.add(new String[]{"Tổng hợp", "Có giấy phép hợp lệ", String.valueOf(bc.soCoGiayPhepHopLe())});
+        dong.add(new String[]{"Tổng hợp", "Giấy phép sắp hết hạn 90 ngày", String.valueOf(bc.soSapHetHan90Ngay())});
+        for (var k : bc.theoKhoa()) {
+            dong.add(new String[]{"Khoa phòng", k.ten(), String.valueOf(k.soLuong())});
+        }
+        for (var v : bc.theoViTri()) {
+            dong.add(new String[]{"Vị trí", v.ten(), String.valueOf(v.soLuong())});
+        }
+        return dong;
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Sinh tệp XLSX tối thiểu chuẩn OOXML bằng java.util.zip, không thêm thư viện ngoài (UC-HR-19)
+     */
+    private byte[] taoXlsx(List<String[]> dong) {
+        StringBuilder sheet = new StringBuilder();
+        sheet.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+        sheet.append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+        sheet.append("<sheetData>");
+        for (int r = 0; r < dong.size(); r++) {
+            sheet.append("<row r=\"").append(r + 1).append("\">");
+            String[] cot = dong.get(r);
+            for (int c = 0; c < cot.length; c++) {
+                String o = String.valueOf((char) ('A' + c)) + (r + 1);
+                if (c == 2 && r > 0) {
+                    sheet.append("<c r=\"").append(o).append("\"><v>").append(cot[c]).append("</v></c>");
+                } else {
+                    sheet.append("<c r=\"").append(o).append("\" t=\"inlineStr\"><is><t>")
+                        .append(escapeXml(cot[c])).append("</t></is></c>");
+                }
+            }
+            sheet.append("</row>");
+        }
+        sheet.append("</sheetData></worksheet>");
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            try (ZipOutputStream zip = new ZipOutputStream(baos, StandardCharsets.UTF_8)) {
+                ghiZip(zip, "[Content_Types].xml",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+                        + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+                        + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+                        + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+                        + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+                        + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+                        + "</Types>");
+                ghiZip(zip, "_rels/.rels",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+                        + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                        + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>"
+                        + "</Relationships>");
+                ghiZip(zip, "xl/workbook.xml",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+                        + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
+                        + " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+                        + "<sheets><sheet name=\"Bao cao nhan luc\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+                ghiZip(zip, "xl/_rels/workbook.xml.rels",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+                        + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                        + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
+                        + "</Relationships>");
+                ghiZip(zip, "xl/worksheets/sheet1.xml", sheet.toString());
+            }
+            return baos.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Không tạo được tệp XLSX báo cáo nhân lực.", e);
+        }
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ghi một phần XML vào gói ZIP của tệp XLSX (UC-HR-19)
+     */
+    private void ghiZip(ZipOutputStream zip, String ten, String noiDung) throws IOException {
+        zip.putNextEntry(new ZipEntry(ten));
+        zip.write(noiDung.getBytes(StandardCharsets.UTF_8));
+        zip.closeEntry();
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Escape ký tự đặc biệt XML và khử ký tự mở đầu công thức trong ô XLSX (UC-HR-19)
+     */
+    private String escapeXml(String value) {
+        String v = value == null ? "" : value;
+        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
+            v = "'" + v;
+        }
+        return v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&apos;");
+    }
+
+    /**
      * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Kiểm tra loại quyết định có hợp lệ với trạng thái hiện tại của nhân viên (BR-HR-08)
      */

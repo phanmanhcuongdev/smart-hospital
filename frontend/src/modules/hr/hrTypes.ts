@@ -12,6 +12,7 @@ export type TrangThaiGiayPhep = 'CHO_XAC_MINH' | 'DA_XAC_MINH' | 'TU_CHOI' | 'TH
 export type LoaiQuyetDinh = 'TIEP_NHAN' | 'DINH_CHI' | 'CHO_TRO_LAI' | 'NGHI_VIEC' | 'DIEU_CHUYEN';
 export type TrangThaiQuyetDinh = 'DU_THAO' | 'DA_DUYET' | 'DA_AP_DUNG' | 'DA_THU_HOI';
 export type LoaiKhenThuongKyLuat = 'KHEN_THUONG' | 'KY_LUAT';
+export type TrangThaiKhenThuongKyLuat = 'CHO_DUYET' | 'DA_DUYET' | 'TU_CHOI';
 
 export interface NhanVienTomTatPhanHoi {
   id: string;
@@ -101,6 +102,10 @@ export interface KhenThuongKyLuatPhanHoi {
   lyDo: string;
   tenNguoiKy: string | null;
   fileScan: string | null;
+  trangThai: TrangThaiKhenThuongKyLuat;
+  tenNguoiDuyet: string | null;
+  ngayDuyet: string | null;
+  lyDoTuChoi: string | null;
 }
 
 export interface NhanVienChiTietPhanHoi {
