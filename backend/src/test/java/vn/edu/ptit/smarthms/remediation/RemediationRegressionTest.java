@@ -1068,6 +1068,30 @@ class RemediationRegressionTest {
             .andReturn();
         String tempNvId = objectMapper.readTree(nvRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
 
+        // Hồ sơ mới ở trạng thái CHO_NHAN_VIEC (BR-HR-08): tiếp nhận chính thức trước khi điều chuyển/đình chỉ
+        MvcResult qdTnRes = mockMvc.perform(post("/api/hr/quyet-dinh")
+                .cookie(qlns.sessionCookie(), qlns.csrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-TIEPNHAN-99",
+                    "tblNhanVienId", tempNvId,
+                    "loaiQuyetDinh", "TIEP_NHAN",
+                    "ngayHieuLuc", LocalDate.now().toString(),
+                    "lyDo", "Tiếp nhận nhân viên mới NV-REVOKE-99"
+                ))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String qdTnId = objectMapper.readTree(qdTnRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + qdTnId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.csrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("pheDuyet", true))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_AP_DUNG"));
+
+
         MvcResult tkRes = mockMvc.perform(post("/api/sys/tai-khoan")
                 .cookie(qtht.sessionCookie(), qtht.csrfCookie())
                 .header("X-XSRF-TOKEN", qtht.csrfToken())
@@ -1098,29 +1122,6 @@ class RemediationRegressionTest {
         AuthSession tempUser = login("bs_rev99");
         mockMvc.perform(get("/api/sys/tai-khoan/cua-toi").cookie(tempUser.sessionCookie()))
             .andExpect(status().isOk());
-
-        // Hồ sơ mới ở trạng thái CHO_NHAN_VIEC (BR-HR-08): tiếp nhận chính thức trước khi điều chuyển/đình chỉ
-        MvcResult qdTnRes = mockMvc.perform(post("/api/hr/quyet-dinh")
-                .cookie(qlns.sessionCookie(), qlns.csrfCookie())
-                .header("X-XSRF-TOKEN", qlns.csrfToken())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of(
-                    "soQuyetDinh", "QD-TIEPNHAN-99",
-                    "tblNhanVienId", tempNvId,
-                    "loaiQuyetDinh", "TIEP_NHAN",
-                    "ngayHieuLuc", LocalDate.now().toString(),
-                    "lyDo", "Tiếp nhận nhân viên mới NV-REVOKE-99"
-                ))))
-            .andExpect(status().isOk())
-            .andReturn();
-        String qdTnId = objectMapper.readTree(qdTnRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
-        mockMvc.perform(post("/api/hr/quyet-dinh/" + qdTnId + "/duyet")
-                .cookie(bgd.sessionCookie(), bgd.csrfCookie())
-                .header("X-XSRF-TOKEN", bgd.csrfToken())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("pheDuyet", true))))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_AP_DUNG"));
 
         // Kích hoạt lỗi SYS có chủ đích khi đồng bộ điều chuyển thông qua trigger PostgreSQL tạm thời
         jdbcTemplate.execute(
