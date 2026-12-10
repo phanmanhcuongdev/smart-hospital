@@ -17,7 +17,7 @@ import java.time.ZoneId;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Dịch vụ nền tảng của HR phục vụ SYS và EMR giao tiếp đúng ranh giới tầng Service (NOI-HR-SYS-01, NOI-HR-EMR-01)
  */
 @Service
@@ -41,7 +41,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm nhân viên theo UUID kèm thông tin khoa phòng và vị trí việc làm
      */
     public NhanVien timNhanVienTheoId(UUID id) {
@@ -50,7 +50,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm khoa phòng theo UUID
      */
     public KhoaPhong timKhoaPhongTheoId(UUID id) {
@@ -59,7 +59,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tra cứu nhân viên đang làm việc chưa có tài khoản phục vụ UC-SYS-05
      */
     public Page<NhanVien> timNhanVienChuaCoTaiKhoan(String tuKhoa, int trang, int kichThuoc) {
@@ -71,7 +71,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tra cứu khoa phòng phục vụ các ô tìm kiếm có gợi ý liên module
      */
     public Page<KhoaPhong> traCuuKhoaPhong(String tuKhoa, KhoaPhong.LoaiKhoa loaiKhoa, boolean chiHoatDong, int trang, int kichThuoc) {
@@ -85,7 +85,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tra cứu nhân viên phục vụ autocomplete và giao tiếp nội bộ giữa HR, SYS, EMR
      */
     public Page<NhanVien> traCuuNhanVien(String tuKhoa, UUID khoaId, NhanVien.TrangThai trangThai, int trang, int kichThuoc) {
@@ -100,7 +100,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tra cứu bác sĩ đủ điều kiện và lọc giấy phép trước khi phân trang cho EMR (B5)
      */
     public Page<NhanVien> traCuuBacSiDuDieuKien(String tuKhoa, UUID khoaId, LocalDate ngayKiemTra, int trang, int kichThuoc) {
@@ -111,7 +111,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Kiểm tra bác sĩ/nhân viên y tế còn đang làm việc và có giấy phép hành nghề hợp lệ (NOI-HR-EMR-01)
      */
     public void kiemTraDuDieuKienHanhNghe(UUID nhanVienId, String hanhDong) {
@@ -126,7 +126,7 @@ public class NhanSuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Kiểm tra bác sĩ đúng vị trí, khoa và giấy phép còn hiệu lực trước khi mở lượt (B5)
      */
     public void kiemTraBacSiChoLuotKham(UUID bacSiId, UUID khoaId) {

@@ -15,7 +15,7 @@ import { hrApi } from './hrApi';
 import { GiayPhepPhanHoi, TrangThaiGiayPhep } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình xác minh/từ chối/thu hồi giấy phép hành nghề (TU_CHOI - DEV-001) và cảnh báo hết hạn 90/30/7 ngày (MH-HR-07, 08; UC-HR-11, 12)
  */
 export function LicenseAlertsPage() {
@@ -236,7 +236,7 @@ export function LicenseAlertsPage() {
                       <td>
                         {hasPerm('HR-11') ? (
                           <div className="row-actions">
-                            {gp.trangThaiXacMinh !== 'DA_XAC_MINH' && (
+                            {gp.trangThaiXacMinh === 'CHO_XAC_MINH' && (
                               <button
                                 type="button"
                                 className="btn btn-primary btn-sm"

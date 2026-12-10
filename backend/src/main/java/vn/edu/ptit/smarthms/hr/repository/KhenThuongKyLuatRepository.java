@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kho truy vấn bảng tblKhenThuongKyLuat quản lý quyết định khen thưởng và kỷ luật (UC-HR-17)
  */
 public interface KhenThuongKyLuatRepository extends JpaRepository<KhenThuongKyLuat, UUID> {
@@ -17,4 +17,6 @@ public interface KhenThuongKyLuatRepository extends JpaRepository<KhenThuongKyLu
     List<KhenThuongKyLuat> findByNhanVienIdOrderByNgayQuyetDinhDesc(UUID nhanVienId);
 
     boolean existsByNhanVienId(UUID nhanVienId);
+
+    boolean existsBySoQuyetDinh(String soQuyetDinh);
 }

@@ -15,7 +15,7 @@ import { hrApi } from './hrApi';
 import { KhoaPhongPhanHoi, LoaiKhoa, ViTriViecLamPhanHoi } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình quản lý khoa phòng (thêm, sửa, ngừng hoạt động) và vị trí việc làm (MH-HR-05, 06; UC-HR-07..09)
  */
 export function OrganizationPage() {
@@ -45,6 +45,7 @@ export function OrganizationPage() {
   const [maViTri, setMaViTri] = useState('');
   const [tenViTri, setTenViTri] = useState('');
   const [canGiayPhep, setCanGiayPhep] = useState(false);
+  const [dangDung, setDangDung] = useState(true);
   const [vaiTroMacDinh, setVaiTroMacDinh] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -117,6 +118,7 @@ export function OrganizationPage() {
         maViTri: maViTri.trim(),
         tenViTri: tenViTri.trim(),
         canGiayPhep,
+        dangDung,
         vaiTroMacDinh: vaiTroMacDinh.trim() || undefined,
         phienBan: editVtPhienBan,
       });
@@ -165,6 +167,7 @@ export function OrganizationPage() {
                 setMaViTri('');
                 setTenViTri('');
                 setCanGiayPhep(false);
+                setDangDung(true);
                 setVaiTroMacDinh('');
                 setVtModal(true);
               }}
@@ -338,6 +341,7 @@ export function OrganizationPage() {
                                 setMaViTri(vt.maViTri);
                                 setTenViTri(vt.tenViTri);
                                 setCanGiayPhep(vt.canGiayPhep);
+                                setDangDung(vt.dangDung);
                                 setVaiTroMacDinh(vt.vaiTroMacDinh ?? '');
                                 setVtModal(true);
                               }}
@@ -425,6 +429,10 @@ export function OrganizationPage() {
                 <label className="checkbox-inline">
                   <input type="checkbox" checked={canGiayPhep} onChange={(e) => setCanGiayPhep(e.target.checked)} />
                   <span>Yêu cầu giấy phép hành nghề</span>
+                </label>
+                <label className="checkbox-inline">
+                  <input type="checkbox" checked={dangDung} onChange={(e) => setDangDung(e.target.checked)} />
+                  <span>Đang sử dụng vị trí việc làm</span>
                 </label>
               </div>
               <div className="modal-footer">

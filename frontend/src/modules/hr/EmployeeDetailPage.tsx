@@ -28,13 +28,12 @@ import {
 } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình hồ sơ chi tiết nhân viên theo tab (quá trình công tác, hợp đồng, giấy phép, CME, khen thưởng/kỷ luật, điều chuyển) - MH-HR-03, 04, 07, 09, 11, 12
  */
 export function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { hasPerm } = useAuth();
-  const canSeeSensitiveHistory = hasPerm('HR-06') || hasPerm('HR-10') || hasPerm('HR-13') || hasPerm('HR-17');
 
   const [detail, setDetail] = useState<NhanVienChiTietPhanHoi | null>(null);
   const [loading, setLoading] = useState(true);
@@ -377,15 +376,21 @@ export function EmployeeDetailPage() {
         <button type="button" className={`tab-btn ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>
           Quá trình công tác & Trạng thái
         </button>
-        {canSeeSensitiveHistory && <button type="button" className={`tab-btn ${tab === 'contracts' ? 'active' : ''}`} onClick={() => setTab('contracts')}>
-          <FileSignature size={15} /> Hợp đồng ({detail.hopDong.length})
-        </button>}
-        {canSeeSensitiveHistory && <button type="button" className={`tab-btn ${tab === 'licenses' ? 'active' : ''}`} onClick={() => setTab('licenses')}>
-          <ShieldCheck size={15} /> Giấy phép ({detail.giayPhep.length}) & CME ({detail.tongSoTietCme} tiết)
-        </button>}
-        {canSeeSensitiveHistory && <button type="button" className={`tab-btn ${tab === 'rewards' ? 'active' : ''}`} onClick={() => setTab('rewards')}>
-          <Award size={15} /> Khen thưởng / Kỷ luật ({detail.khenThuongKyLuat.length})
-        </button>}
+        {hasPerm('HR-06') && (
+          <button type="button" className={`tab-btn ${tab === 'contracts' ? 'active' : ''}`} onClick={() => setTab('contracts')}>
+            <FileSignature size={15} /> Hợp đồng ({detail.hopDong.length})
+          </button>
+        )}
+        {(hasPerm('HR-10') || hasPerm('HR-11') || hasPerm('HR-13')) && (
+          <button type="button" className={`tab-btn ${tab === 'licenses' ? 'active' : ''}`} onClick={() => setTab('licenses')}>
+            <ShieldCheck size={15} /> Giấy phép ({detail.giayPhep.length}) & CME ({detail.tongSoTietCme} tiết)
+          </button>
+        )}
+        {hasPerm('HR-17') && (
+          <button type="button" className={`tab-btn ${tab === 'rewards' ? 'active' : ''}`} onClick={() => setTab('rewards')}>
+            <Award size={15} /> Khen thưởng / Kỷ luật ({detail.khenThuongKyLuat.length})
+          </button>
+        )}
       </div>
 
       {tab === 'overview' && (

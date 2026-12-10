@@ -42,7 +42,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Dịch vụ quản lý tổ chức (khoa phòng, vị trí) và hồ sơ nhân viên (UC-HR-01..05, 07..09)
  */
 @Service
@@ -98,7 +98,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm, lọc danh sách nhân viên có phân trang, ép phạm vi khoa và che CCCD với Trưởng khoa (UC-HR-01, BR-HR-12)
      */
     @Transactional(readOnly = true)
@@ -115,13 +115,14 @@ public class HoSoNhanSuService {
             effectiveKhoa,
             viTriId,
             trangThai,
+            toanVien,
             PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
         );
         return TrangPhanHoi.tuPage(page.map(nv -> mapTomTat(nv, cheCanCuoc)));
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Thêm hồ sơ nhân viên mới và tạo đồng thời bản ghi quá trình công tác ban đầu (UC-HR-02, BR-HR-01)
      */
     @Transactional
@@ -149,6 +150,12 @@ public class HoSoNhanSuService {
         }
         ViTriViecLam viTri = viTriRepository.findById(yeuCau.viTriViecLamId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm."));
+        if (!viTri.isDangDung()) {
+            throw NgoaiLeHeThong.loiNghiepVu("Vị trí việc làm đã ngừng sử dụng, không thể xếp nhân viên mới.");
+        }
+        if (yeuCau.ngaySinh().isAfter(LocalDate.now(VN_ZONE))) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày sinh không được ở tương lai.");
+        }
 
         NhanVien nv = new NhanVien();
         nv.setMaNhanVien(ma);
@@ -162,7 +169,8 @@ public class HoSoNhanSuService {
         nv.setNgayVaoLam(yeuCau.ngayVaoLam() != null ? yeuCau.ngayVaoLam() : LocalDate.now(VN_ZONE));
         nv.setKhoaPhong(khoa);
         nv.setViTriViecLam(viTri);
-        nv.setTrangThai(yeuCau.trangThai() != null ? yeuCau.trangThai() : NhanVien.TrangThai.DANG_LAM_VIEC);
+        // BR-HR-08: hồ sơ mới luôn ở trạng thái Chờ nhận việc, client không tự đặt trạng thái.
+        nv.setTrangThai(NhanVien.TrangThai.CHO_NHAN_VIEC);
         nv = nhanVienRepository.save(nv);
 
         QuaTrinhCongTac qt = new QuaTrinhCongTac();
@@ -178,7 +186,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Cập nhật hồ sơ nhân viên với kiểm tra khóa lạc quan phienBan (UC-HR-03)
      */
     @Transactional
@@ -188,6 +196,9 @@ public class HoSoNhanSuService {
         NhanVien nv = nhanVienRepository.findWithDetailsById(id)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
 
+        if (nv.getTrangThai() == NhanVien.TrangThai.DA_NGHI_VIEC) {
+            throw NgoaiLeHeThong.loiNghiepVu("Hồ sơ nhân viên đã nghỉ việc chỉ được xem, không sửa trực tiếp (BR-HR-08).");
+        }
         if (yeuCau.phienBan() == null || !yeuCau.phienBan().equals(nv.getPhienBan())) {
             throw NgoaiLeHeThong.xungDot("Hồ sơ nhân viên đã được người khác cập nhật. Vui lòng tải lại trước khi lưu.");
         }
@@ -215,6 +226,20 @@ public class HoSoNhanSuService {
         }
         ViTriViecLam viTri = viTriRepository.findById(yeuCau.viTriViecLamId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm."));
+        if (!ma.equals(nv.getMaNhanVien())) {
+            throw NgoaiLeHeThong.loiNghiepVu("Không được thay đổi mã nhân viên khi sửa hồ sơ (BR-HR-01).");
+        }
+        if (nv.getViTriViecLam() != null && !nv.getViTriViecLam().getId().equals(viTri.getId())) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Không được thay đổi vị trí việc làm trực tiếp khi sửa hồ sơ. Vui lòng thực hiện qua chức năng Điều chuyển công tác (UC-HR-18).");
+        }
+        if (yeuCau.ngaySinh().isAfter(LocalDate.now(VN_ZONE))) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày sinh không được ở tương lai.");
+        }
+        Map<String, Object> giaTriCu = Map.of(
+            "hoTen", nv.getHoTen(),
+            "soDienThoai", nv.getSoDienThoai() != null ? nv.getSoDienThoai() : "",
+            "diaChi", nv.getDiaChi() != null ? nv.getDiaChi() : "");
 
         nv.setMaNhanVien(ma);
         nv.setHoTen(yeuCau.hoTen().trim());
@@ -233,12 +258,14 @@ public class HoSoNhanSuService {
         nv = nhanVienRepository.save(nv);
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "NhanVien", ma,
-            null, Map.of("hoTen", nv.getHoTen(), "khoa", khoa.getMaKhoa()));
+            giaTriCu, Map.of("hoTen", nv.getHoTen(), "khoa", khoa.getMaKhoa(),
+                "soDienThoai", nv.getSoDienThoai() != null ? nv.getSoDienThoai() : "",
+                "diaChi", nv.getDiaChi() != null ? nv.getDiaChi() : ""));
         return mapTomTat(nv, false);
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Cung cấp dữ liệu gốc cho biểu mẫu sửa sau kiểm tra HR-03 và phạm vi, không dùng DTO đã che (B6)
      */
     @Transactional(readOnly = true)
@@ -251,7 +278,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xóa hồ sơ nhân viên nhập nhầm khi chưa phát sinh tài khoản hoặc dữ liệu nghiệp vụ (UC-HR-04, BR-HR-02)
      */
     @Transactional
@@ -260,6 +287,10 @@ public class HoSoNhanSuService {
         NhanVien nv = nhanVienRepository.findById(id)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
 
+        if (nv.getTrangThai() != NhanVien.TrangThai.CHO_NHAN_VIEC) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Chỉ xóa được hồ sơ nhập nhầm đang ở trạng thái Chờ nhận việc (UC-HR-04, BR-HR-02).");
+        }
         boolean daPhatSinh = taiKhoanRepository.existsByNhanVienId(id)
             || quyetDinhRepository.existsByNhanVienId(id)
             || giayPhepRepository.existsByNhanVienId(id)
@@ -294,7 +325,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem hồ sơ chi tiết nhân viên gồm quá trình công tác, hợp đồng, giấy phép, đào tạo và kỷ luật (UC-HR-05, BR-HR-12)
      */
     @Transactional(readOnly = true)
@@ -368,6 +399,13 @@ public class HoSoNhanSuService {
                 k.getLyDo(), k.getNguoiKy() != null ? k.getNguoiKy().getHoTen() : null, k.getFileScan()
             )).toList();
 
+        if (cheCanCuoc) {
+            // UC-HR-05/BR-HR-12: Trưởng khoa chỉ xem thông tin chung đã che và quá trình công tác.
+            return new HrPhanHoiDto.NhanVienChiTietPhanHoi(
+                mapTomTat(nv, true), null, nv.getNgayVaoLam(),
+                quaTrinh, List.of(), List.of(), List.of(), List.of(), 0, List.of()
+            );
+        }
         return new HrPhanHoiDto.NhanVienChiTietPhanHoi(
             mapTomTat(nv, cheCanCuoc), chiDuocHoSoCoBan ? null : nv.getDiaChi(), nv.getNgayVaoLam(),
             chiDuocHoSoCoBan ? List.of() : quaTrinhCoChoApDung, chiDuocHoSoCoBan ? List.of() : lichSu,
@@ -376,14 +414,14 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm kiếm danh sách khoa phòng kèm số lượng nhân viên đang làm việc (API phụ trợ UC-HR-07, 08)
      */
     @Transactional(readOnly = true)
     public TrangPhanHoi<HrPhanHoiDto.KhoaPhongPhanHoi> danhSachKhoaPhong(
         String tuKhoa, KhoaPhong.LoaiKhoa loaiKhoa, boolean chiHoatDong, int trang, int kichThuoc
     ) {
-        kiemTraQuyenService.nguoiDungHienTai();
+        yeuCauBatKyQuyenHr();
         Page<KhoaPhong> page = khoaPhongRepository.timKiem(
             ChuanHoaChuoi.khongDau(tuKhoa), loaiKhoa, chiHoatDong,
             PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
@@ -392,7 +430,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Từ chối ngày sinh ở tương lai theo ngày Việt Nam, không áp đặt ngưỡng tuổi tối thiểu (B9)
      */
     private void kiemTraNgaySinhKhongTuongLai(LocalDate ngaySinh) {
@@ -402,7 +440,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Thêm mới hoặc cập nhật thông tin khoa phòng (UC-HR-07, BR-HR-03)
      */
     @Transactional
@@ -425,10 +463,16 @@ public class HoSoNhanSuService {
                 throw NgoaiLeHeThong.xungDot("Mã khoa phòng '" + ma + "' đã tồn tại.");
             }
         }
+        if (yeuCau.id() != null && kp.isDangHoatDong() && Boolean.FALSE.equals(yeuCau.dangHoatDong())) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Ngừng hoạt động khoa phòng phải thực hiện qua chức năng Ngừng hoạt động để kiểm tra nhân viên còn thuộc khoa (UC-HR-08).");
+        }
         kp.setMaKhoa(ma);
         kp.setTenKhoa(yeuCau.tenKhoa().trim());
         kp.setLoaiKhoa(yeuCau.loaiKhoa());
-        kp.setDangHoatDong(yeuCau.dangHoatDong() == null || yeuCau.dangHoatDong());
+        kp.setDangHoatDong(yeuCau.id() == null
+            ? yeuCau.dangHoatDong() == null || yeuCau.dangHoatDong()
+            : yeuCau.dangHoatDong() == null ? kp.isDangHoatDong() : yeuCau.dangHoatDong());
         kp = khoaPhongRepository.save(kp);
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "KhoaPhong", ma,
@@ -437,7 +481,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ngừng hoạt động khoa phòng sau khi kiểm tra không còn nhân viên đang làm việc (UC-HR-08, BR-HR-03)
      */
     @Transactional
@@ -445,10 +489,10 @@ public class HoSoNhanSuService {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-08", "KhoaPhong", id.toString());
         KhoaPhong kp = khoaPhongRepository.findById(id)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy khoa phòng."));
-        long activeCount = nhanVienRepository.countByKhoaPhongIdAndTrangThai(id, NhanVien.TrangThai.DANG_LAM_VIEC);
+        long activeCount = nhanVienRepository.countByKhoaPhongIdAndTrangThaiNot(id, NhanVien.TrangThai.DA_NGHI_VIEC);
         if (activeCount > 0) {
             throw NgoaiLeHeThong.loiNghiepVu(
-                "Khoa phòng đang có " + activeCount + " nhân viên đang làm việc, hãy điều chuyển trước khi ngừng hoạt động.");
+                "Khoa phòng đang có " + activeCount + " nhân viên chưa nghỉ việc thuộc khoa, hãy điều chuyển trước khi ngừng hoạt động.");
         }
         kp.setDangHoatDong(false);
         kp = khoaPhongRepository.save(kp);
@@ -459,14 +503,14 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm kiếm danh mục vị trí việc làm có phân trang (API phụ trợ UC-HR-09)
      */
     @Transactional(readOnly = true)
     public TrangPhanHoi<HrPhanHoiDto.ViTriViecLamPhanHoi> danhSachViTri(
         String tuKhoa, boolean chiDangDung, int trang, int kichThuoc
     ) {
-        kiemTraQuyenService.nguoiDungHienTai();
+        yeuCauBatKyQuyenHr();
         Page<ViTriViecLam> page = viTriRepository.timKiem(
             ChuanHoaChuoi.khongDau(tuKhoa), chiDangDung,
             PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
@@ -478,7 +522,7 @@ public class HoSoNhanSuService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Thêm mới hoặc cập nhật vị trí việc làm gắn cờ yêu cầu giấy phép (UC-HR-09, BR-HR-14)
      */
     @Transactional
@@ -506,7 +550,9 @@ public class HoSoNhanSuService {
         vt.setCanGiayPhep(Boolean.TRUE.equals(yeuCau.canGiayPhep()));
         vt.setVaiTroMacDinh(yeuCau.vaiTroMacDinh() != null && !yeuCau.vaiTroMacDinh().isBlank()
             ? yeuCau.vaiTroMacDinh().trim().toUpperCase() : null);
-        vt.setDangDung(yeuCau.dangDung() == null || yeuCau.dangDung());
+        vt.setDangDung(yeuCau.id() == null
+            ? yeuCau.dangDung() == null || yeuCau.dangDung()
+            : yeuCau.dangDung() == null ? vt.isDangDung() : yeuCau.dangDung());
         vt = viTriRepository.save(vt);
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "ViTriViecLam", ma,
@@ -517,6 +563,24 @@ public class HoSoNhanSuService {
         );
     }
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Kiểm tra người dùng có ít nhất một mã quyền HR cho API danh mục phụ trợ khoa/vị trí
+     */
+    private void yeuCauBatKyQuyenHr() {
+        HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
+        for (int i = 1; i <= 19; i++) {
+            if (user.coQuyen(String.format("HR-%02d", i))) {
+                return;
+            }
+        }
+        throw NgoaiLeHeThong.khongCoQuyen("Bạn không có quyền tra cứu danh mục nhân sự.");
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ánh xạ tóm tắt nhân viên, che CCCD/email/SĐT khi người xem không có phạm vi toàn viện (BR-HR-12)
+     */
     private HrPhanHoiDto.NhanVienTomTatPhanHoi mapTomTat(NhanVien nv, boolean cheCanCuoc) {
         return new HrPhanHoiDto.NhanVienTomTatPhanHoi(
             nv.getId(),
@@ -536,6 +600,10 @@ public class HoSoNhanSuService {
         );
     }
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ánh xạ khoa phòng kèm số nhân viên đang làm việc
+     */
     private HrPhanHoiDto.KhoaPhongPhanHoi mapKhoaPhong(KhoaPhong kp) {
         long count = nhanVienRepository.countByKhoaPhongIdAndTrangThai(kp.getId(), NhanVien.TrangThai.DANG_LAM_VIEC);
         return new HrPhanHoiDto.KhoaPhongPhanHoi(
@@ -543,6 +611,10 @@ public class HoSoNhanSuService {
         );
     }
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ánh xạ giấy phép hành nghề kèm số ngày còn lại tới hạn
+     */
     private HrPhanHoiDto.GiayPhepPhanHoi mapGiayPhep(GiayPhepHanhNghe g, LocalDate today) {
         Long conLai = g.getNgayHetHan() != null ? ChronoUnit.DAYS.between(today, g.getNgayHetHan()) : null;
         return new HrPhanHoiDto.GiayPhepPhanHoi(

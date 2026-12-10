@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import vn.edu.ptit.smarthms.hr.domain.GiayPhepHanhNghe;
 import vn.edu.ptit.smarthms.hr.domain.HopDongLaoDong;
@@ -16,7 +18,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Tập hợp các DTO yêu cầu (*YeuCau) của module HR đúng quy chuẩn thiết kế IV.0 và IV.2.2
  */
 public final class HrYeuCauDto {
@@ -26,11 +28,11 @@ public final class HrYeuCauDto {
     public record LuuNhanVienYeuCau(
         @NotBlank(message = "Mã nhân viên không được để trống") @Size(max = 20) String maNhanVien,
         @NotBlank(message = "Họ tên không được để trống") @Size(max = 200) String hoTen,
-        @NotNull(message = "Ngày sinh không được để trống") LocalDate ngaySinh,
+        @NotNull(message = "Ngày sinh không được để trống") @Past(message = "Ngày sinh phải ở quá khứ") LocalDate ngaySinh,
         @NotNull(message = "Giới tính không được để trống") NhanVien.GioiTinh gioiTinh,
-        @NotBlank(message = "Số căn cước công dân không được để trống") @Size(min = 9, max = 12) String soCanCuoc,
+        @NotBlank(message = "Số căn cước công dân không được để trống") @Pattern(regexp = "^(\\d{9}|\\d{12})$", message = "Số căn cước công dân phải gồm 9 hoặc 12 chữ số") String soCanCuoc,
         @Email(message = "Email công vụ không đúng định dạng") @Size(max = 200) String email,
-        @Size(max = 15) String soDienThoai,
+        @Pattern(regexp = "^$|^0\\d{9}$", message = "Số điện thoại phải gồm 10 chữ số bắt đầu bằng 0") String soDienThoai,
         @Size(max = 300) String diaChi,
         LocalDate ngayVaoLam,
         @NotNull(message = "Phải chọn khoa phòng") UUID khoaPhongId,

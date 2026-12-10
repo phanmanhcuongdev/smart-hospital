@@ -22,7 +22,7 @@ import vn.edu.ptit.smarthms.hr.service.QuyetDinhDieuChuyenService;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Controller hồ sơ nhân viên và các tác vụ gắn trực tiếp trên nhân viên (UC-HR-01..06, 10, 13, 17, 18)
  */
 @RestController
@@ -44,7 +44,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm, lọc danh sách nhân viên theo khoa, vị trí, trạng thái (UC-HR-01)
      */
     @GetMapping("/nhan-vien")
@@ -63,7 +63,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Thêm hồ sơ nhân viên mới (UC-HR-02)
      */
     @PostMapping("/nhan-vien")
@@ -74,7 +74,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Cập nhật hồ sơ nhân viên có khóa lạc quan phienBan (UC-HR-03)
      */
     @PutMapping("/nhan-vien/{id}")
@@ -86,7 +86,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xóa hồ sơ nhân viên nhập nhầm (UC-HR-04)
      */
     @DeleteMapping("/nhan-vien/{id}")
@@ -96,7 +96,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem chi tiết hồ sơ, quá trình công tác, hợp đồng, giấy phép, đào tạo và khen thưởng (UC-HR-05)
      */
     @GetMapping("/nhan-vien/{id}")
@@ -105,7 +105,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tải dữ liệu gốc cho biểu mẫu sửa sau kiểm tra HR-03, tách khỏi DTO chi tiết đã che theo HR-05 (B6)
      */
     @GetMapping("/nhan-vien/{id}/chinh-sua")
@@ -114,7 +114,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Lưu hoặc gia hạn hợp đồng lao động cho nhân viên (UC-HR-06)
      */
     @PostMapping("/nhan-vien/{id}/hop-dong")
@@ -126,7 +126,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Chấm dứt hợp đồng lao động (UC-HR-06)
      */
     @PostMapping("/hop-dong/{id}/cham-dut")
@@ -138,7 +138,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ghi nhận giấy phép hành nghề mới (UC-HR-10)
      */
     @PostMapping("/nhan-vien/{id}/giay-phep")
@@ -150,7 +150,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ghi nhận khóa đào tạo liên tục CME cho nhân viên (UC-HR-13)
      */
     @PostMapping("/nhan-vien/{id}/dao-tao")
@@ -162,7 +162,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ghi quyết định khen thưởng hoặc kỷ luật cho nhân viên (UC-HR-17)
      */
     @PostMapping("/nhan-vien/{id}/khen-thuong-ky-luat")
@@ -177,7 +177,7 @@ public class NhanVienHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Điều chuyển công tác nhân viên và đồng bộ SYS (UC-HR-18)
      */
     @PostMapping("/nhan-vien/{id}/dieu-chuyen")

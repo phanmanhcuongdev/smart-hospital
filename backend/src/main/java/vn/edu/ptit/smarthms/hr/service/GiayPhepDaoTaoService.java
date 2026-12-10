@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Dịch vụ quản lý hợp đồng lao động, giấy phép hành nghề (TU_CHOI, mốc 90/30/7 ngày) và đào tạo CME (UC-HR-06, 10..13)
  */
 @Service
@@ -66,7 +66,7 @@ public class GiayPhepDaoTaoService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Lưu hoặc gia hạn hợp đồng lao động cho nhân viên (UC-HR-06)
      */
     @Transactional
@@ -78,8 +78,18 @@ public class GiayPhepDaoTaoService {
         if (hopDongRepository.existsBySoHopDong(soHd)) {
             throw NgoaiLeHeThong.xungDot("Số hợp đồng '" + soHd + "' đã tồn tại.");
         }
-        if (yeuCau.denNgay() != null && yeuCau.denNgay().isBefore(yeuCau.tuNgay())) {
-            throw NgoaiLeHeThong.loiNghiepVu("Ngày kết thúc hợp đồng không được nhỏ hơn ngày bắt đầu.");
+        if (yeuCau.denNgay() != null && !yeuCau.denNgay().isAfter(yeuCau.tuNgay())) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày kết thúc hợp đồng phải sau ngày bắt đầu hiệu lực.");
+        }
+        LocalDate denNgayKiemTra = yeuCau.denNgay() != null ? yeuCau.denNgay() : LocalDate.MAX;
+        boolean chongHopDong = hopDongRepository
+            .existsByNhanVienIdAndTrangThaiAndTuNgayLessThanEqualAndDenNgayGreaterThanEqual(
+                nhanVienId, HopDongLaoDong.TrangThai.HIEU_LUC, denNgayKiemTra, yeuCau.tuNgay())
+            || hopDongRepository.existsByNhanVienIdAndTrangThaiAndTuNgayLessThanEqualAndDenNgayIsNull(
+                nhanVienId, HopDongLaoDong.TrangThai.HIEU_LUC, denNgayKiemTra);
+        if (chongHopDong) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Nhân viên đã có hợp đồng đang hiệu lực chồng thời gian với hợp đồng mới (BR-HR-16). Hãy chấm dứt hoặc gia hạn hợp đồng hiện tại.");
         }
         List<HopDongLaoDong> hopDongCuaNhanVien = hopDongRepository.findByNhanVienIdOrderByTuNgayDesc(nhanVienId);
         HopDongLaoDong hopDongGoc = null;
@@ -119,7 +129,7 @@ public class GiayPhepDaoTaoService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Chấm dứt hợp đồng lao động kèm lý do bắt buộc (UC-HR-06)
      */
     @Transactional
@@ -140,7 +150,7 @@ public class GiayPhepDaoTaoService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ghi nhận giấy phép hành nghề mới với trạng thái khởi tạo CHO_XAC_MINH (UC-HR-10, BR-HR-04)
      */
     @Transactional
@@ -176,7 +186,7 @@ public class GiayPhepDaoTaoService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xác minh (DA_XAC_MINH), từ chối (TU_CHOI - DEV-001) hoặc thu hồi (THU_HOI) giấy phép hành nghề (UC-HR-11)
      */
     @Transactional
@@ -188,8 +198,20 @@ public class GiayPhepDaoTaoService {
         GiayPhepHanhNghe.TrangThaiXacMinh trangThaiCu = gp.getTrangThaiXacMinh();
         GiayPhepHanhNghe.TrangThaiXacMinh trangThaiMoi = yeuCau.trangThaiXacMinh();
 
-        if (trangThaiMoi == GiayPhepHanhNghe.TrangThaiXacMinh.CHO_XAC_MINH) {
-            throw NgoaiLeHeThong.loiNghiepVu("Không thể chuyển ngược về trạng thái Chờ xác minh.");
+        boolean chuyenHopLe = switch (trangThaiCu) {
+            case CHO_XAC_MINH -> trangThaiMoi == GiayPhepHanhNghe.TrangThaiXacMinh.DA_XAC_MINH
+                || trangThaiMoi == GiayPhepHanhNghe.TrangThaiXacMinh.TU_CHOI;
+            case DA_XAC_MINH -> trangThaiMoi == GiayPhepHanhNghe.TrangThaiXacMinh.THU_HOI;
+            case TU_CHOI, THU_HOI -> false;
+        };
+        if (!chuyenHopLe) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Không thể chuyển giấy phép từ " + trangThaiCu + " sang " + trangThaiMoi
+                    + ". Chỉ xác minh/từ chối giấy phép đang chờ, và thu hồi giấy phép đã xác minh (UC-HR-11).");
+        }
+        if (trangThaiMoi == GiayPhepHanhNghe.TrangThaiXacMinh.DA_XAC_MINH
+            && gp.getNgayHetHan() != null && gp.getNgayHetHan().isBefore(LocalDate.now(VN_ZONE))) {
+            throw NgoaiLeHeThong.loiNghiepVu("Giấy phép đã hết hạn, không thể xác minh hiệu lực hành nghề.");
         }
         if ((trangThaiMoi == GiayPhepHanhNghe.TrangThaiXacMinh.TU_CHOI
             || trangThaiMoi == GiayPhepHanhNghe.TrangThaiXacMinh.THU_HOI)
@@ -210,7 +232,7 @@ public class GiayPhepDaoTaoService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Liệt kê giấy phép hành nghề có phân trang phía server theo trạng thái xác minh (UC-HR-10, 11, 12)
      */
     @Transactional(readOnly = true)
@@ -230,7 +252,7 @@ public class GiayPhepDaoTaoService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem danh sách giấy phép hành nghề sắp hết hạn theo các mốc cấu hình 90, 30, 7 ngày (UC-HR-12, BR-HR-05, DEV-003)
      */
     @Transactional(readOnly = true)
@@ -240,7 +262,11 @@ public class GiayPhepDaoTaoService {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-12", "GiayPhepHanhNghe", null);
         List<Integer> mocList = docMocCanhBao();
         int maxMoc = mocList.stream().mapToInt(Integer::intValue).max().orElse(90);
-        int effectiveMoc = mocNgay != null && mocNgay > 0 ? mocNgay : maxMoc;
+        if (mocNgay != null && !mocList.contains(mocNgay)) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Mốc cảnh báo phải thuộc cấu hình hệ thống " + mocList + " ngày (BR-HR-05).");
+        }
+        int effectiveMoc = mocNgay != null ? mocNgay : maxMoc;
 
         LocalDate today = LocalDate.now(VN_ZONE);
         LocalDate denNgay = today.plusDays(effectiveMoc);
@@ -254,7 +280,7 @@ public class GiayPhepDaoTaoService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ghi nhận khóa đào tạo liên tục và chứng chỉ CME của nhân viên (UC-HR-13)
      */
     @Transactional
@@ -285,6 +311,10 @@ public class GiayPhepDaoTaoService {
         );
     }
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Đọc các mốc cảnh báo hết hạn giấy phép từ tham số hệ thống, mặc định 7/30/90 ngày
+     */
     private List<Integer> docMocCanhBao() {
         return thamSoRepository.findByTen("CANH_BAO_GIAY_PHEP_MOC_NGAY")
             .map(t -> Arrays.stream(t.getGiaTri().split(","))
@@ -297,6 +327,10 @@ public class GiayPhepDaoTaoService {
             .orElse(List.of(7, 30, 90));
     }
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ánh xạ hợp đồng lao động sang DTO phản hồi
+     */
     private HrPhanHoiDto.HopDongPhanHoi mapHopDong(HopDongLaoDong h) {
         return new HrPhanHoiDto.HopDongPhanHoi(
             h.getId(), h.getSoHopDong(), h.getLoaiHopDong(), h.getNgayKy(), h.getTuNgay(), h.getDenNgay(),
@@ -304,11 +338,15 @@ public class GiayPhepDaoTaoService {
         );
     }
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ánh xạ giấy phép hành nghề kèm số ngày còn lại và mức cảnh báo theo mốc cấu hình
+     */
     private HrPhanHoiDto.GiayPhepPhanHoi mapGiayPhep(GiayPhepHanhNghe g, LocalDate today, List<Integer> mocSorted) {
         Long conLai = g.getNgayHetHan() != null ? ChronoUnit.DAYS.between(today, g.getNgayHetHan()) : null;
         String mucCanhBao = null;
         if (conLai != null && g.getTrangThaiXacMinh() == GiayPhepHanhNghe.TrangThaiXacMinh.DA_XAC_MINH) {
-            if (conLai <= 0) {
+            if (conLai < 0) {
                 mucCanhBao = "Đã hết hạn";
             } else {
                 for (int m : mocSorted) {
