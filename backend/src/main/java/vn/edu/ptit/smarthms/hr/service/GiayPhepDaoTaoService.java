@@ -218,7 +218,7 @@ public class GiayPhepDaoTaoService {
 
     /**
      * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Liệt kê giấy phép hành nghề có phân trang phía server theo trạng thái xác minh (UC-HR-10, 11, 12)
+     * Mục đích: Liệt kê giấy phép theo trạng thái cho phạm vi toàn viện; Trưởng khoa chỉ xem sắp hết hạn trong khoa (UC-HR-11, 12)
      */
     @Transactional(readOnly = true)
     public TrangPhanHoi<HrPhanHoiDto.GiayPhepPhanHoi> danhSachTatCaGiayPhep(
@@ -227,12 +227,26 @@ public class GiayPhepDaoTaoService {
         HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
         String maQuyen = user.coQuyen("HR-11") ? "HR-11" : "HR-12";
         kiemTraQuyenService.yeuCauQuyen(maQuyen, "GiayPhepHanhNghe", null);
-        UUID filterKhoa = user.coPhamViToanVien(maQuyen) ? null : user.khoaPhongId();
         LocalDate today = LocalDate.now(VN_ZONE);
         List<Integer> moc = docMocCanhBao();
-        Page<GiayPhepHanhNghe> page = giayPhepRepository.timTheoTrangThai(
-            trangThai, filterKhoa, PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
-        );
+        PageRequest pageable = PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50));
+        if (!user.coPhamViToanVien(maQuyen)) {
+            // UC-HR-12: Trưởng khoa chỉ xem giấy phép đã xác minh sắp hết hạn trong khoa của mình,
+            // không xem mọi trạng thái qua API phụ trợ của tab xác minh HR-11.
+            if (user.khoaPhongId() == null) {
+                throw NgoaiLeHeThong.khongCoQuyen(
+                    "Không xác định được khoa phụ trách để giới hạn phạm vi xem giấy phép sắp hết hạn.");
+            }
+            if (trangThai != null && trangThai != GiayPhepHanhNghe.TrangThaiXacMinh.DA_XAC_MINH) {
+                return TrangPhanHoi.tuPage(Page.empty(pageable));
+            }
+            int maxMoc = moc.stream().mapToInt(Integer::intValue).max().orElse(90);
+            Page<GiayPhepHanhNghe> page = giayPhepRepository.timHetHanTruoc(
+                today, today.plusDays(maxMoc), user.khoaPhongId(), pageable
+            );
+            return TrangPhanHoi.tuPage(page.map(g -> mapGiayPhep(g, today, moc)));
+        }
+        Page<GiayPhepHanhNghe> page = giayPhepRepository.timTheoTrangThai(trangThai, null, pageable);
         return TrangPhanHoi.tuPage(page.map(g -> mapGiayPhep(g, today, moc)));
     }
 

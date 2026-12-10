@@ -272,10 +272,37 @@ export const hrApi = {
     });
   },
 
-  duyetQuyetDinh(id: string, pheDuyet: boolean, lyDoThuHoi?: string): Promise<QuyetDinhNhanSuPhanHoi> {
+  suaQuyetDinhDuThao(
+    id: string,
+    payload: {
+      soQuyetDinh: string;
+      tblNhanVienId: string;
+      loaiQuyetDinh: LoaiQuyetDinh;
+      ngayHieuLuc: string;
+      lyDo: string;
+      khoaMoiId?: string;
+      viTriMoiId?: string;
+    }
+  ): Promise<QuyetDinhNhanSuPhanHoi> {
+    return apiRequest(`/api/hr/quyet-dinh/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  xoaQuyetDinhDuThao(id: string): Promise<void> {
+    return apiRequest(`/api/hr/quyet-dinh/${id}`, { method: 'DELETE' });
+  },
+
+  duyetQuyetDinh(
+    id: string,
+    pheDuyet: boolean,
+    lyDoThuHoi?: string,
+    traLai?: boolean
+  ): Promise<QuyetDinhNhanSuPhanHoi> {
     return apiRequest(`/api/hr/quyet-dinh/${id}/duyet`, {
       method: 'POST',
-      body: JSON.stringify({ pheDuyet, lyDoThuHoi }),
+      body: JSON.stringify({ pheDuyet, lyDoThuHoi, traLai }),
     });
   },
 

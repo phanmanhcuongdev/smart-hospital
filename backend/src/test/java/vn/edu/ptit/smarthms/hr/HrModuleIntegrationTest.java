@@ -551,4 +551,191 @@ class HrModuleIntegrationTest {
                 .content("{\"trangThaiXacMinh\":\"DA_XAC_MINH\"}"))
             .andExpect(status().isBadRequest());
     }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Hồi quy AUD-01/02/05: chặn oracle CCCD qua API phụ trợ, Trưởng khoa chỉ xem giấy phép sắp hết hạn, sửa/xóa/trả lại dự thảo quyết định
+     */
+    @Test
+    void shouldFixAud010205LookupLicenseScopeAndDraftDecisions() throws Exception {
+        AuthSession qlns = loginAs("qlns01", "SmartHMS@2026");
+        AuthSession bgd = loginAs("bgd01", "SmartHMS@2026");
+        AuthSession bs01 = loginAs("bs01", "SmartHMS@2026");
+        AuthSession qtht = loginAs("qtht01", "SmartHMS@2026");
+        String bs02EmpId = jdbcTemplate.queryForObject(
+            "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs02'", String.class);
+        String bs02Cccd = jdbcTemplate.queryForObject(
+            "SELECT \"soCanCuoc\" FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs02EmpId);
+        String bs02Ma = jdbcTemplate.queryForObject(
+            "SELECT \"maNhanVien\" FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs02EmpId);
+        String bs02KhoaId = jdbcTemplate.queryForObject(
+            "SELECT \"tblKhoaPhongId\"::text FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs02EmpId);
+        String bs02ViTriId = jdbcTemplate.queryForObject(
+            "SELECT \"tblViTriViecLamId\"::text FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs02EmpId);
+        String doanCccd = bs02Cccd.substring(3, 11);
+
+        // AUD-01: Trưởng khoa gõ đoạn CCCD qua API phụ trợ SYS/EMR không khớp, tìm theo mã vẫn được
+        mockMvc.perform(get("/api/sys/tra-cuu/nhan-vien?tuKhoa=" + doanCccd).cookie(bs01.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.tongSoPhanTu").value(0));
+        mockMvc.perform(get("/api/emr/bac-si?tuKhoa=" + doanCccd).cookie(bs01.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.tongSoPhanTu").value(0));
+        mockMvc.perform(get("/api/sys/tra-cuu/nhan-vien?tuKhoa=" + bs02Ma).cookie(bs01.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.tongSoPhanTu").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+        // AUD-01: QTHT bị chặn khỏi API tra cứu nhân sự, QLNS toàn viện vẫn tìm theo CCCD được
+        mockMvc.perform(get("/api/sys/tra-cuu/nhan-vien?tuKhoa=" + bs02Ma).cookie(qtht.sessionCookie()))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/sys/tra-cuu/nhan-vien?tuKhoa=" + doanCccd).cookie(qlns.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.tongSoPhanTu").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+
+        // AUD-02: giấy phép chờ xác minh sắp hết hạn không lộ với Trưởng khoa qua API phụ trợ
+        MvcResult gpChoRes = mockMvc.perform(post("/api/hr/nhan-vien/" + bs02EmpId + "/giay-phep")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soGiayPhep", "CCHN-AUD02-CHO", "phamViHanhNghe", "Khám chữa bệnh Nội khoa",
+                    "ngayCap", LocalDate.now().minusYears(1).toString(),
+                    "ngayHetHan", LocalDate.now().plusDays(30).toString()))))
+            .andExpect(status().isOk())
+            .andReturn();
+        assertThat(objectMapper.readTree(gpChoRes.getResponse().getContentAsString())
+            .get("duLieu").get("trangThaiXacMinh").asText()).isEqualTo("CHO_XAC_MINH");
+        mockMvc.perform(get("/api/hr/giay-phep?trangThai=CHO_XAC_MINH&kichThuoc=50").cookie(bs01.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.tongSoPhanTu").value(0));
+        MvcResult gpTkRes = mockMvc.perform(get("/api/hr/giay-phep?kichThuoc=50").cookie(bs01.sessionCookie()))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode gpTkList = objectMapper.readTree(gpTkRes.getResponse().getContentAsString())
+            .get("duLieu").get("danhSach");
+        for (JsonNode gp : gpTkList) {
+            assertThat(gp.get("trangThaiXacMinh").asText()).isEqualTo("DA_XAC_MINH");
+            assertThat(LocalDate.parse(gp.get("ngayHetHan").asText()))
+                .isBetween(LocalDate.now(), LocalDate.now().plusDays(90));
+        }
+        mockMvc.perform(get("/api/hr/giay-phep?trangThai=CHO_XAC_MINH&kichThuoc=50").cookie(qlns.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.tongSoPhanTu").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+
+        // AUD-05: tạo nhân viên, tiếp nhận, soạn dự thảo đình chỉ hiệu lực tương lai
+        MvcResult nvRes = mockMvc.perform(post("/api/hr/nhan-vien")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.ofEntries(
+                    Map.entry("maNhanVien", "NVAUD05"),
+                    Map.entry("hoTen", "Nhân Viên AUD05"),
+                    Map.entry("ngaySinh", "1996-02-20"),
+                    Map.entry("gioiTinh", "NU"),
+                    Map.entry("soCanCuoc", "001096009905"),
+                    Map.entry("khoaPhongId", bs02KhoaId),
+                    Map.entry("viTriViecLamId", bs02ViTriId)))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String nvId = objectMapper.readTree(nvRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        MvcResult tnRes = mockMvc.perform(post("/api/hr/quyet-dinh")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-AUD05-TN", "tblNhanVienId", nvId, "loaiQuyetDinh", "TIEP_NHAN",
+                    "ngayHieuLuc", LocalDate.now().toString(), "lyDo", "Tiếp nhận nhân viên AUD05"))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String tnId = objectMapper.readTree(tnRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + tnId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_AP_DUNG"));
+        // Quyết định đã áp dụng không sửa/xóa được
+        mockMvc.perform(put("/api/hr/quyet-dinh/" + tnId)
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-AUD05-TN", "tblNhanVienId", nvId, "loaiQuyetDinh", "TIEP_NHAN",
+                    "ngayHieuLuc", LocalDate.now().toString(), "lyDo", "Sửa quyết định đã áp dụng"))))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/api/hr/quyet-dinh/" + tnId)
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken()))
+            .andExpect(status().isBadRequest());
+
+        MvcResult dcRes = mockMvc.perform(post("/api/hr/quyet-dinh")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-AUD05-DC", "tblNhanVienId", nvId, "loaiQuyetDinh", "DINH_CHI",
+                    "ngayHieuLuc", LocalDate.now().plusDays(10).toString(), "lyDo", "Đình chỉ dự thảo AUD05"))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String dcId = objectMapper.readTree(dcRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+
+        // AUD-05: BGĐ Trả lại giữ DU_THAO kèm ý kiến, QLNS sửa tiếp được
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + dcId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":false,\"traLai\":true,\"lyDoThuHoi\":\"Bổ sung căn cứ đình chỉ\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DU_THAO"))
+            .andExpect(jsonPath("$.duLieu.lyDoThuHoi").value("Bổ sung căn cứ đình chỉ"));
+        mockMvc.perform(put("/api/hr/quyet-dinh/" + dcId)
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-AUD05-DC", "tblNhanVienId", nvId, "loaiQuyetDinh", "DINH_CHI",
+                    "ngayHieuLuc", LocalDate.now().plusDays(20).toString(),
+                    "lyDo", "Đình chỉ dự thảo AUD05 đã bổ sung căn cứ"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DU_THAO"))
+            .andExpect(jsonPath("$.duLieu.lyDoThuHoi").value(org.hamcrest.Matchers.nullValue()));
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + dcId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_DUYET"));
+        // Đã duyệt chờ áp dụng không sửa/xóa được, thu hồi theo UC-HR-16
+        mockMvc.perform(delete("/api/hr/quyet-dinh/" + dcId)
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken()))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + dcId + "/thu-hoi")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lyDoThuHoi\":\"Hủy đình chỉ AUD05\"}"))
+            .andExpect(status().isOk());
+
+        // AUD-05: xóa được dự thảo của chính người soạn
+        MvcResult nvDraftRes = mockMvc.perform(post("/api/hr/quyet-dinh")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-AUD05-XOA", "tblNhanVienId", nvId, "loaiQuyetDinh", "NGHI_VIEC",
+                    "ngayHieuLuc", LocalDate.now().plusDays(15).toString(), "lyDo", "Dự thảo sẽ xóa AUD05"))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String xoaId = objectMapper.readTree(nvDraftRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        mockMvc.perform(delete("/api/hr/quyet-dinh/" + xoaId)
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken()))
+            .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/hr/quyet-dinh/" + xoaId)
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken()))
+            .andExpect(status().isNotFound());
+    }
 }

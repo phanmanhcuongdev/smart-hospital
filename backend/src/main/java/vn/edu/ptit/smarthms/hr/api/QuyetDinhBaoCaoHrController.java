@@ -4,9 +4,11 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,6 +63,29 @@ public class QuyetDinhBaoCaoHrController {
         @Valid @RequestBody HrYeuCauDto.SoanQuyetDinhYeuCau yeuCau
     ) {
         return ApiPhanHoi.thanhCong("Soạn quyết định nhân sự thành công.", quyetDinhService.soanQuyetDinh(yeuCau));
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Sửa quyết định còn Dự thảo của chính người soạn (UC-HR-14, BR-HR-07)
+     */
+    @PutMapping("/quyet-dinh/{id}")
+    public ApiPhanHoi<HrPhanHoiDto.QuyetDinhNhanSuPhanHoi> suaQuyetDinhDuThao(
+        @PathVariable UUID id,
+        @Valid @RequestBody HrYeuCauDto.SoanQuyetDinhYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Sửa dự thảo quyết định nhân sự thành công.",
+            quyetDinhService.suaQuyetDinhDuThao(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Xóa quyết định còn Dự thảo của chính người soạn (UC-HR-14, BR-HR-07)
+     */
+    @DeleteMapping("/quyet-dinh/{id}")
+    public ApiPhanHoi<Void> xoaQuyetDinhDuThao(@PathVariable UUID id) {
+        quyetDinhService.xoaQuyetDinhDuThao(id);
+        return ApiPhanHoi.thanhCong("Xóa dự thảo quyết định nhân sự thành công.", null);
     }
 
     /**

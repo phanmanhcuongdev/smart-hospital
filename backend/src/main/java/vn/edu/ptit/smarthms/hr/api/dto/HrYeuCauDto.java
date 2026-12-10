@@ -110,7 +110,8 @@ public final class HrYeuCauDto {
 
     public record DuyetQuyetDinhYeuCau(
         @NotNull(message = "Phải chọn phê duyệt hoặc từ chối") Boolean pheDuyet,
-        String lyDoThuHoi
+        String lyDoThuHoi,
+        Boolean traLai
     ) {}
 
     public record ThuHoiQuyetDinhYeuCau(
