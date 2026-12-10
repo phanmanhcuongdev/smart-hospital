@@ -358,7 +358,9 @@ public class HoSoNhanSuService {
         var khenThuong = khenThuongRepository.findByNhanVienIdOrderByNgayQuyetDinhDesc(id).stream()
             .map(k -> new HrPhanHoiDto.KhenThuongKyLuatPhanHoi(
                 k.getId(), k.getLoai(), k.getHinhThuc(), k.getSoQuyetDinh(), k.getNgayQuyetDinh(),
-                k.getLyDo(), k.getNguoiKy() != null ? k.getNguoiKy().getHoTen() : null, k.getFileScan()
+                k.getLyDo(), k.getNguoiKy() != null ? k.getNguoiKy().getHoTen() : null, k.getFileScan(),
+                k.getTrangThai(), k.getNguoiDuyet() != null ? k.getNguoiDuyet().getHoTen() : null,
+                k.getNgayDuyet(), k.getLyDoTuChoi()
             )).toList();
 
         if (cheCanCuoc) {

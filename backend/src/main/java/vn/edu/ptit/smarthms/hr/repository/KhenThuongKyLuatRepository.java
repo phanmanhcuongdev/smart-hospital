@@ -13,7 +13,7 @@ import java.util.UUID;
  */
 public interface KhenThuongKyLuatRepository extends JpaRepository<KhenThuongKyLuat, UUID> {
 
-    @EntityGraph(attributePaths = {"nhanVien", "nguoiKy"})
+    @EntityGraph(attributePaths = {"nhanVien", "nguoiKy", "nguoiDuyet"})
     List<KhenThuongKyLuat> findByNhanVienIdOrderByNgayQuyetDinhDesc(UUID nhanVienId);
 
     boolean existsByNhanVienId(UUID nhanVienId);

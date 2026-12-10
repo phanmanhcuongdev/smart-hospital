@@ -738,4 +738,168 @@ class HrModuleIntegrationTest {
                 .header("X-XSRF-TOKEN", qlns.csrfToken()))
             .andExpect(status().isNotFound());
     }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Hồi quy UAT-HR-04/05: duyệt khen thưởng V4 bởi Ban Giám đốc, chặn tự duyệt và duyệt lại, xuất XLSX thật và CSV vẫn đúng
+     */
+    @Test
+    void shouldApproveRewardFourEyesAndExportRealXlsx() throws Exception {
+        AuthSession qlns = loginAs("qlns01", "SmartHMS@2026");
+        AuthSession bgd = loginAs("bgd01", "SmartHMS@2026");
+        String bs02EmpId = jdbcTemplate.queryForObject(
+            "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs02'", String.class);
+
+        // QLNS lập khen thưởng -> Chờ duyệt, chưa có người ký
+        MvcResult ktRes = mockMvc.perform(post("/api/hr/nhan-vien/" + bs02EmpId + "/khen-thuong-ky-luat")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "loai", "KHEN_THUONG",
+                    "hinhThuc", "Giấy khen UAT-HR-04",
+                    "soQuyetDinh", "QD-KT-UAT04-01",
+                    "ngayQuyetDinh", LocalDate.now().toString(),
+                    "lyDo", "Hoàn thành tốt nhiệm vụ UAT-HR-04"
+                ))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("CHO_DUYET"))
+            .andExpect(jsonPath("$.duLieu.tenNguoiKy").value(org.hamcrest.Matchers.nullValue()))
+            .andReturn();
+        String ktId = objectMapper.readTree(ktRes.getResponse().getContentAsString())
+            .get("duLieu").get("id").asText();
+
+        // QLNS không có quyền HR-15 nên không tự duyệt được
+        mockMvc.perform(post("/api/hr/khen-thuong-ky-luat/" + ktId + "/duyet")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isForbidden());
+
+        // Ban Giám đốc lập bản ghi của mình thì bị bốn mắt V4 chặn tự duyệt
+        MvcResult ktBgdRes = mockMvc.perform(post("/api/hr/nhan-vien/" + bs02EmpId + "/khen-thuong-ky-luat")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "loai", "KHEN_THUONG",
+                    "hinhThuc", "Giấy khen tự lập UAT-HR-04",
+                    "soQuyetDinh", "QD-KT-UAT04-02",
+                    "ngayQuyetDinh", LocalDate.now().toString(),
+                    "lyDo", "Kiểm tra chặn tự duyệt V4"
+                ))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String ktBgdId = objectMapper.readTree(ktBgdRes.getResponse().getContentAsString())
+            .get("duLieu").get("id").asText();
+        mockMvc.perform(post("/api/hr/khen-thuong-ky-luat/" + ktBgdId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isForbidden());
+
+        // Ban Giám đốc duyệt bản ghi của QLNS -> Đã duyệt, người duyệt là người ký
+        mockMvc.perform(post("/api/hr/khen-thuong-ky-luat/" + ktId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_DUYET"))
+            .andExpect(jsonPath("$.duLieu.tenNguoiDuyet").isNotEmpty())
+            .andExpect(jsonPath("$.duLieu.tenNguoiKy").isNotEmpty())
+            .andExpect(jsonPath("$.duLieu.ngayDuyet").isNotEmpty());
+
+        // Duyệt lại bản ghi đã duyệt bị chặn
+        mockMvc.perform(post("/api/hr/khen-thuong-ky-luat/" + ktId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isBadRequest());
+
+        // Từ chối phải có lý do; từ chối xong không duyệt lại được
+        MvcResult kt2Res = mockMvc.perform(post("/api/hr/nhan-vien/" + bs02EmpId + "/khen-thuong-ky-luat")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "loai", "KY_LUAT",
+                    "hinhThuc", "Khiển trách UAT-HR-04",
+                    "soQuyetDinh", "QD-KL-UAT04-03",
+                    "ngayQuyetDinh", LocalDate.now().toString(),
+                    "lyDo", "Kiểm tra luồng từ chối"
+                ))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String kt2Id = objectMapper.readTree(kt2Res.getResponse().getContentAsString())
+            .get("duLieu").get("id").asText();
+        mockMvc.perform(post("/api/hr/khen-thuong-ky-luat/" + kt2Id + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":false}"))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/hr/khen-thuong-ky-luat/" + kt2Id + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":false,\"lyDoTuChoi\":\"Chưa đủ căn cứ UAT-HR-04\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("TU_CHOI"))
+            .andExpect(jsonPath("$.duLieu.lyDoTuChoi").value("Chưa đủ căn cứ UAT-HR-04"));
+        mockMvc.perform(post("/api/hr/khen-thuong-ky-luat/" + kt2Id + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isBadRequest());
+
+        // UAT-HR-05: xuất XLSX là tệp ZIP/OOXML thật, đọc lại được sheet và đủ dòng tổng hợp
+        MvcResult xlsxRes = mockMvc.perform(get("/api/hr/bao-cao/nhan-luc/xuat?dinhDang=xlsx")
+                .cookie(qlns.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type",
+                org.hamcrest.Matchers.containsString("spreadsheetml.sheet")))
+            .andExpect(header().string("Content-Disposition",
+                org.hamcrest.Matchers.containsString("bao-cao-nhan-luc.xlsx")))
+            .andReturn();
+        byte[] xlsx = xlsxRes.getResponse().getContentAsByteArray();
+        assertThat(xlsx.length).isGreaterThan(4);
+        assertThat(xlsx[0]).isEqualTo((byte) 'P');
+        assertThat(xlsx[1]).isEqualTo((byte) 'K');
+        String sheetXml = null;
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(xlsx))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if ("xl/worksheets/sheet1.xml".equals(entry.getName())) {
+                    sheetXml = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }
+        }
+        assertThat(sheetXml).isNotNull()
+            .contains("Tổng nhân viên")
+            .contains("Khoa phòng");
+        long soDongXlsx = sheetXml.split("<row ").length - 1;
+        assertThat(soDongXlsx).isGreaterThanOrEqualTo(9);
+
+        // CSV giữ nguyên hành vi: BOM, tiêu đề tiếng Việt, đủ dòng như XLSX
+        MvcResult csvRes = mockMvc.perform(get("/api/hr/bao-cao/nhan-luc/xuat?dinhDang=csv")
+                .cookie(qlns.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", org.hamcrest.Matchers.containsString("text/csv")))
+            .andReturn();
+        String csv = csvRes.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).startsWith("\uFEFFNhóm,Tên,Số lượng")
+            .contains("Tổng hợp,\"Tổng nhân viên\",");
+        assertThat(csv.lines().count()).isEqualTo(soDongXlsx);
+
+        // Định dạng lạ bị chặn thay vì trả CSV lặng lẽ
+        mockMvc.perform(get("/api/hr/bao-cao/nhan-luc/xuat?dinhDang=pdf")
+                .cookie(qlns.sessionCookie()))
+            .andExpect(status().isBadRequest());
+    }
 }

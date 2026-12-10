@@ -189,10 +189,19 @@ export function HrDecisionsReportPage() {
     }
   };
 
-  const handleExportCsv = async () => {
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Tải báo cáo nhân lực dạng CSV hoặc Excel XLSX (UC-HR-19)
+   */
+  const handleExport = async (dinhDang: 'csv' | 'xlsx') => {
     try {
-      await hrApi.xuatBaoCaoNhanLuc();
-      setToast({ type: 'success', message: 'Đang tải xuống báo cáo nhân lực CSV.' });
+      await hrApi.xuatBaoCaoNhanLuc(dinhDang);
+      setToast({
+        type: 'success',
+        message: dinhDang === 'xlsx'
+          ? 'Đang tải xuống báo cáo nhân lực Excel.'
+          : 'Đang tải xuống báo cáo nhân lực CSV.',
+      });
     } catch (err) {
       setToast({ type: 'error', message: err instanceof Error ? err.message : 'Xuất báo cáo thất bại.' });
     }
@@ -215,10 +224,16 @@ export function HrDecisionsReportPage() {
             </button>
           )}
           {tab === 'report' && canViewReport && (
-            <button type="button" className="btn btn-secondary" onClick={() => void handleExportCsv()}>
-              <Download size={16} />
-              <span>Xuất báo cáo CSV</span>
-            </button>
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => void handleExport('csv')}>
+                <Download size={16} />
+                <span>Xuất báo cáo CSV</span>
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => void handleExport('xlsx')}>
+                <Download size={16} />
+                <span>Xuất báo cáo Excel</span>
+              </button>
+            </>
           )}
         </div>
       </div>

@@ -330,6 +330,17 @@ export const hrApi = {
     });
   },
 
+  duyetKhenThuongKyLuat(
+    id: string,
+    pheDuyet: boolean,
+    lyDoTuChoi?: string
+  ): Promise<KhenThuongKyLuatPhanHoi> {
+    return apiRequest(`/api/hr/khen-thuong-ky-luat/${id}/duyet`, {
+      method: 'POST',
+      body: JSON.stringify({ pheDuyet, lyDoTuChoi }),
+    });
+  },
+
   dieuChuyenNhanVien(
     nhanVienId: string,
     payload: {
@@ -350,7 +361,10 @@ export const hrApi = {
     return apiRequest('/api/hr/bao-cao/nhan-luc');
   },
 
-  xuatBaoCaoNhanLuc(): Promise<void> {
-    return downloadFile('/api/hr/bao-cao/nhan-luc/xuat', 'bao-cao-nhan-luc.csv');
+  xuatBaoCaoNhanLuc(dinhDang: 'csv' | 'xlsx' = 'csv'): Promise<void> {
+    return downloadFile(
+      `/api/hr/bao-cao/nhan-luc/xuat?dinhDang=${dinhDang}`,
+      `bao-cao-nhan-luc.${dinhDang}`
+    );
   },
 };

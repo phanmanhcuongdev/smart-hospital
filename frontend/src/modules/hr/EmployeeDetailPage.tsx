@@ -19,6 +19,7 @@ import { ErrorState, LoadingState, StatusBadge, ToastBanner } from '../../common
 import { hrApi } from './hrApi';
 import {
   GiayPhepPhanHoi,
+  KhenThuongKyLuatPhanHoi,
   KhoaPhongPhanHoi,
   LoaiHopDong,
   LoaiKhenThuongKyLuat,
@@ -76,6 +77,7 @@ export function EmployeeDetailPage() {
   const [soQuyetDinhKt, setSoQuyetDinhKt] = useState('');
   const [ngayQuyetDinhKt, setNgayQuyetDinhKt] = useState(() => new Date().toISOString().slice(0, 10));
   const [lyDoKt, setLyDoKt] = useState('');
+  const [duyetKtTarget, setDuyetKtTarget] = useState<{ kt: KhenThuongKyLuatPhanHoi; pheDuyet: boolean } | null>(null);
 
   // Transfer modal
   const [dcOpen, setDcOpen] = useState(false);
@@ -258,6 +260,34 @@ export function EmployeeDetailPage() {
       await loadDetail();
     } catch (err) {
       setToast({ type: 'error', message: err instanceof Error ? err.message : 'Lưu khen thưởng / kỷ luật thất bại.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Ban Giám đốc duyệt hoặc từ chối khen thưởng/kỷ luật đang Chờ duyệt (UC-HR-17, V4)
+   */
+  const handleDuyetKhenThuong = async (reason: string) => {
+    if (!duyetKtTarget) return;
+    setSubmitting(true);
+    try {
+      await hrApi.duyetKhenThuongKyLuat(
+        duyetKtTarget.kt.id,
+        duyetKtTarget.pheDuyet,
+        duyetKtTarget.pheDuyet ? undefined : reason
+      );
+      setDuyetKtTarget(null);
+      setToast({
+        type: 'success',
+        message: duyetKtTarget.pheDuyet
+          ? 'Đã duyệt khen thưởng / kỷ luật.'
+          : 'Đã từ chối khen thưởng / kỷ luật.',
+      });
+      await loadDetail();
+    } catch (err) {
+      setToast({ type: 'error', message: err instanceof Error ? err.message : 'Duyệt khen thưởng / kỷ luật thất bại.' });
     } finally {
       setSubmitting(false);
     }
@@ -671,11 +701,13 @@ export function EmployeeDetailPage() {
                   <th>Ngày quyết định</th>
                   <th>Lý do</th>
                   <th>Người ký</th>
+                  <th>Trạng thái duyệt</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {detail.khenThuongKyLuat.length === 0 ? (
-                  <tr><td colSpan={6} className="muted-text">Chưa có dữ liệu khen thưởng / kỷ luật.</td></tr>
+                  <tr><td colSpan={8} className="muted-text">Chưa có dữ liệu khen thưởng / kỷ luật.</td></tr>
                 ) : detail.khenThuongKyLuat.map((kt) => (
                   <tr key={kt.id}>
                     <td>
@@ -689,6 +721,44 @@ export function EmployeeDetailPage() {
                     <td>{kt.ngayQuyetDinh}</td>
                     <td>{kt.lyDo}</td>
                     <td>{kt.tenNguoiKy || '-'}</td>
+                    <td>
+                      <StatusBadge
+                        label={
+                          kt.trangThai === 'DA_DUYET'
+                            ? 'Đã duyệt'
+                            : kt.trangThai === 'TU_CHOI'
+                              ? 'Từ chối'
+                              : 'Chờ duyệt'
+                        }
+                        tone={kt.trangThai === 'DA_DUYET' ? 'success' : kt.trangThai === 'TU_CHOI' ? 'danger' : 'warning'}
+                      />
+                      {kt.trangThai === 'TU_CHOI' && kt.lyDoTuChoi && (
+                        <div className="muted-text">{kt.lyDoTuChoi}</div>
+                      )}
+                      {kt.trangThai === 'DA_DUYET' && kt.tenNguoiDuyet && (
+                        <div className="muted-text">Duyệt: {kt.tenNguoiDuyet}</div>
+                      )}
+                    </td>
+                    <td>
+                      {hasPerm('HR-15') && kt.trangThai === 'CHO_DUYET' && (
+                        <div className="inline-actions">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setDuyetKtTarget({ kt, pheDuyet: true })}
+                          >
+                            <CheckCircle size={14} /> Duyệt
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setDuyetKtTarget({ kt, pheDuyet: false })}
+                          >
+                            <XCircle size={14} /> Từ chối
+                          </button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -956,6 +1026,24 @@ export function EmployeeDetailPage() {
         submitting={submitting}
         onConfirm={(r) => void handleVerifyLicense(r)}
         onCancel={() => setVerifyTarget(null)}
+      />
+
+      <ConfirmModal
+        open={!!duyetKtTarget}
+        title={duyetKtTarget?.pheDuyet ? 'Duyệt khen thưởng / kỷ luật' : 'Từ chối khen thưởng / kỷ luật'}
+        description={
+          <span>
+            Quyết định <strong>{duyetKtTarget?.kt.soQuyetDinh}</strong> ({duyetKtTarget?.kt.hinhThuc}) của{' '}
+            <strong>{nv.hoTen}</strong>. Người duyệt phải khác người lập bản ghi (bốn mắt V4).
+          </span>
+        }
+        confirmLabel={duyetKtTarget?.pheDuyet ? 'Duyệt' : 'Từ chối'}
+        danger={!duyetKtTarget?.pheDuyet}
+        requireReason={!duyetKtTarget?.pheDuyet}
+        reasonLabel="Lý do từ chối"
+        submitting={submitting}
+        onConfirm={(r) => void handleDuyetKhenThuong(r)}
+        onCancel={() => setDuyetKtTarget(null)}
       />
     </div>
   );
