@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kho truy vấn bảng tblLichSuTrangThai phục vụ xem lịch sử biến động trạng thái nhân viên
  */
 public interface LichSuTrangThaiRepository extends JpaRepository<LichSuTrangThai, UUID> {

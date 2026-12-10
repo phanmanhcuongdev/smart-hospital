@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kho truy vấn bảng tblQuyetDinhNhanSu phục vụ soạn, duyệt V4 và thu hồi quyết định (UC-HR-14..16)
  */
 public interface QuyetDinhNhanSuRepository extends JpaRepository<QuyetDinhNhanSu, UUID>, JpaSpecificationExecutor<QuyetDinhNhanSu> {
@@ -25,12 +25,20 @@ public interface QuyetDinhNhanSuRepository extends JpaRepository<QuyetDinhNhanSu
 
     boolean existsByNhanVienId(UUID nhanVienId);
 
+    boolean existsByNhanVienIdAndLoaiQuyetDinhAndTrangThaiIn(
+        UUID nhanVienId, QuyetDinhNhanSu.LoaiQuyetDinh loaiQuyetDinh,
+        java.util.Collection<QuyetDinhNhanSu.TrangThai> trangThai);
+
+    @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong", "khoaMoi", "viTriMoi", "nguoiSoan", "nguoiDuyet"})
+    java.util.List<QuyetDinhNhanSu> findByTrangThaiAndNgayHieuLucLessThanEqualOrderByNgayHieuLucAsc(
+        QuyetDinhNhanSu.TrangThai trangThai, java.time.LocalDate ngayHieuLuc);
+
     @Override
     @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong", "khoaMoi", "viTriMoi", "nguoiSoan", "nguoiDuyet"})
     Page<QuyetDinhNhanSu> findAll(Specification<QuyetDinhNhanSu> spec, Pageable pageable);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm kiếm quyết định nhân sự theo trạng thái, loại quyết định và nhân viên
      */
     default Page<QuyetDinhNhanSu> timTheoBoLoc(

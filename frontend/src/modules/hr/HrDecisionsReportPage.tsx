@@ -24,7 +24,7 @@ import {
 } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình soạn, phê duyệt bốn mắt V4, thu hồi quyết định nhân sự và xem/xuất báo cáo nhân lực (MH-HR-10, 13; UC-HR-14, 15, 16, 19)
  */
 export function HrDecisionsReportPage() {
@@ -315,6 +315,8 @@ export function HrDecisionsReportPage() {
                                   <button
                                     type="button"
                                     className="btn btn-secondary btn-sm danger-text"
+                                    disabled={sameCreator}
+                                    title={sameCreator ? 'Nguyên tắc bốn mắt V4: không thể tự từ chối quyết định do mình soạn' : undefined}
                                     onClick={() => setConfirmAction({ qd, mode: 'REJECT' })}
                                   >
                                     <XCircle size={14} /> Từ chối

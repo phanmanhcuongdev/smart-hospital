@@ -16,7 +16,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Thực thể ánh xạ bảng tblSuKienNhanSu phục vụ đồng bộ sự kiện HR sang SYS (NOI-HR-SYS-01)
  */
 @Entity

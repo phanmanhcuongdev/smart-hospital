@@ -23,7 +23,7 @@ import {
 } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình tìm kiếm, lọc, thêm, sửa, xóa nhập nhầm hồ sơ nhân viên (MH-HR-01, 02; UC-HR-01..04)
  */
 export function EmployeeListPage() {
@@ -325,7 +325,7 @@ export function EmployeeListPage() {
                               <span>Hồ sơ</span>
                             </Link>
                           )}
-                          {hasPerm('HR-03') && (
+                          {hasPerm('HR-03') && nv.trangThai !== 'DA_NGHI_VIEC' && (
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
@@ -337,7 +337,7 @@ export function EmployeeListPage() {
                               <span>Sửa</span>
                             </button>
                           )}
-                          {hasPerm('HR-04') && (
+                          {hasPerm('HR-04') && nv.trangThai === 'CHO_NHAN_VIEC' && (
                             <button
                               type="button"
                               className="btn btn-danger btn-sm"

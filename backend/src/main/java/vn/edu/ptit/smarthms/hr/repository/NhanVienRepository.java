@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kho truy vấn dữ liệu bảng tblNhanVien phục vụ cả HR, SYS và EMR
  */
 public interface NhanVienRepository extends JpaRepository<NhanVien, UUID>, JpaSpecificationExecutor<NhanVien> {
@@ -44,12 +44,14 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, UUID>, JpaSp
 
     long countByKhoaPhongIdAndTrangThai(UUID khoaPhongId, NhanVien.TrangThai trangThai);
 
+    long countByKhoaPhongIdAndTrangThaiNot(UUID khoaPhongId, NhanVien.TrangThai trangThai);
+
     @Override
     @EntityGraph(attributePaths = {"khoaPhong", "viTriViecLam"})
     Page<NhanVien> findAll(Specification<NhanVien> spec, Pageable pageable);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm kiếm nhân viên theo khoa, vị trí, trạng thái và từ khóa không dấu
      */
     default Page<NhanVien> timTheoBoLoc(
@@ -57,6 +59,21 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, UUID>, JpaSp
         UUID khoaId,
         UUID viTriId,
         NhanVien.TrangThai trangThai,
+        Pageable pageable
+    ) {
+        return timTheoBoLoc(tuKhoaKhongDau, khoaId, viTriId, trangThai, true, pageable);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Tìm nhân viên theo bộ lọc, chỉ khớp số CCCD khi người dùng có phạm vi toàn viện (BR-HR-12)
+     */
+    default Page<NhanVien> timTheoBoLoc(
+        String tuKhoaKhongDau,
+        UUID khoaId,
+        UUID viTriId,
+        NhanVien.TrangThai trangThai,
+        boolean choPhepTimTheoCanCuoc,
         Pageable pageable
     ) {
         Specification<NhanVien> spec = (root, query, cb) -> {
@@ -71,11 +88,14 @@ public interface NhanVienRepository extends JpaRepository<NhanVien, UUID>, JpaSp
                 predicates.add(cb.equal(root.get("trangThai"), trangThai));
             }
             if (tuKhoaKhongDau != null && !tuKhoaKhongDau.isBlank()) {
-                predicates.add(cb.or(
+                List<Predicate> tuKhoaPredicates = new ArrayList<>(List.of(
                     cb.like(cb.lower(root.get("maNhanVien")), "%" + tuKhoaKhongDau + "%"),
-                    ChuanHoaChuoi.likeKhongDau(cb, root.get("hoTen"), tuKhoaKhongDau),
-                    cb.like(root.get("soCanCuoc"), "%" + tuKhoaKhongDau + "%")
+                    ChuanHoaChuoi.likeKhongDau(cb, root.get("hoTen"), tuKhoaKhongDau)
                 ));
+                if (choPhepTimTheoCanCuoc) {
+                    tuKhoaPredicates.add(cb.like(root.get("soCanCuoc"), "%" + tuKhoaKhongDau + "%"));
+                }
+                predicates.add(cb.or(tuKhoaPredicates.toArray(Predicate[]::new)));
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };

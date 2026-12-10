@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kho truy vấn dữ liệu bảng tblViTriViecLam
  */
 public interface ViTriViecLamRepository extends JpaRepository<ViTriViecLam, UUID> {

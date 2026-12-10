@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Tập hợp các DTO phản hồi (*PhanHoi) của module HR đúng chuẩn bảo mật che CCCD và IV.0
  */
 public final class HrPhanHoiDto {

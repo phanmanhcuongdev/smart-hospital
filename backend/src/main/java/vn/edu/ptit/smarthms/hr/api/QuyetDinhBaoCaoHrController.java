@@ -21,7 +21,7 @@ import vn.edu.ptit.smarthms.hr.service.QuyetDinhDieuChuyenService;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Controller quyết định nhân sự (soạn, duyệt V4, thu hồi) và báo cáo nhân lực (UC-HR-14..16, 19)
  */
 @RestController
@@ -35,7 +35,7 @@ public class QuyetDinhBaoCaoHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem danh sách quyết định nhân sự theo bộ lọc (API phụ trợ UC-HR-14..16)
      */
     @GetMapping("/quyet-dinh")
@@ -53,7 +53,7 @@ public class QuyetDinhBaoCaoHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Soạn quyết định nhân sự chờ phê duyệt (UC-HR-14)
      */
     @PostMapping("/quyet-dinh")
@@ -64,7 +64,7 @@ public class QuyetDinhBaoCaoHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ban Giám đốc duyệt bốn mắt (V4) quyết định nhân sự và kích hoạt đồng bộ SYS (UC-HR-15)
      */
     @PostMapping("/quyet-dinh/{id}/duyet")
@@ -76,7 +76,7 @@ public class QuyetDinhBaoCaoHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Thu hồi quyết định nhân sự (UC-HR-16)
      */
     @PostMapping("/quyet-dinh/{id}/thu-hoi")
@@ -88,7 +88,7 @@ public class QuyetDinhBaoCaoHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem báo cáo thống kê nhân lực theo khoa, vị trí và trạng thái (UC-HR-19)
      */
     @GetMapping("/bao-cao/nhan-luc")
@@ -97,7 +97,7 @@ public class QuyetDinhBaoCaoHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xuất báo cáo nhân lực dạng tệp CSV UTF-8 (UC-HR-19)
      */
     @GetMapping("/bao-cao/nhan-luc/xuat")
