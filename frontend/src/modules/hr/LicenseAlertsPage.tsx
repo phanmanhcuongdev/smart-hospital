@@ -94,14 +94,16 @@ export function LicenseAlertsPage() {
           <AlertTriangle size={16} />
           <span>Sắp hết hạn (UC-HR-12)</span>
         </button>
-        <button
-          type="button"
-          className={`btn ${tab === 'verify' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setTab('verify')}
-        >
-          <ShieldAlert size={16} />
-          <span>Xác minh & Thu hồi (UC-HR-11)</span>
-        </button>
+        {hasPerm('HR-11') && (
+          <button
+            type="button"
+            className={`btn ${tab === 'verify' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setTab('verify')}
+          >
+            <ShieldAlert size={16} />
+            <span>Xác minh & Thu hồi (UC-HR-11)</span>
+          </button>
+        )}
       </div>
 
       <div className="card">

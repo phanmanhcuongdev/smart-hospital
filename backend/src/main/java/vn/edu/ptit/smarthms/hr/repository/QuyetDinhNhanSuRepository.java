@@ -29,6 +29,8 @@ public interface QuyetDinhNhanSuRepository extends JpaRepository<QuyetDinhNhanSu
 
     boolean existsBySoQuyetDinh(String soQuyetDinh);
 
+    boolean existsBySoQuyetDinhAndIdNot(String soQuyetDinh, UUID id);
+
     boolean existsByNhanVienId(UUID nhanVienId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -53,6 +55,10 @@ public interface QuyetDinhNhanSuRepository extends JpaRepository<QuyetDinhNhanSu
     boolean existsByNhanVienIdAndLoaiQuyetDinhAndTrangThaiIn(
         UUID nhanVienId, QuyetDinhNhanSu.LoaiQuyetDinh loaiQuyetDinh,
         java.util.Collection<QuyetDinhNhanSu.TrangThai> trangThai);
+
+    boolean existsByNhanVienIdAndLoaiQuyetDinhAndTrangThaiInAndIdNot(
+        UUID nhanVienId, QuyetDinhNhanSu.LoaiQuyetDinh loaiQuyetDinh,
+        java.util.Collection<QuyetDinhNhanSu.TrangThai> trangThai, UUID id);
 
     @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong", "khoaMoi", "viTriMoi", "nguoiSoan", "nguoiDuyet"})
     java.util.List<QuyetDinhNhanSu> findByTrangThaiAndNgayHieuLucLessThanEqualOrderByNgayHieuLucAsc(

@@ -176,6 +176,91 @@ public class QuyetDinhDieuChuyenService {
 
     /**
      * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Sửa quyết định còn Dự thảo của chính người soạn, validate lại đầy đủ (UC-HR-14, BR-HR-07/08)
+     */
+    @Transactional
+    public HrPhanHoiDto.QuyetDinhNhanSuPhanHoi suaQuyetDinhDuThao(UUID id, HrYeuCauDto.SoanQuyetDinhYeuCau yeuCau) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-14", "QuyetDinhNhanSu", id.toString());
+        QuyetDinhNhanSu qd = quyetDinhRepository.findById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy quyết định nhân sự."));
+        kiemTraDuThaoCuaNguoiSoan(qd, user);
+        String soQd = yeuCau.soQuyetDinh().trim().toUpperCase();
+        if (quyetDinhRepository.existsBySoQuyetDinhAndIdNot(soQd, id)) {
+            throw NgoaiLeHeThong.xungDot("Số quyết định '" + soQd + "' đã tồn tại.");
+        }
+        NhanVien nv = nhanVienRepository.findWithDetailsById(yeuCau.tblNhanVienId())
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
+        if (yeuCau.ngayHieuLuc().isBefore(LocalDate.now(VN_ZONE))) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày hiệu lực quyết định không được ở quá khứ.");
+        }
+        kiemTraChuyenTrangThai(nv, yeuCau.loaiQuyetDinh());
+        if (quyetDinhRepository.existsByNhanVienIdAndLoaiQuyetDinhAndTrangThaiInAndIdNot(
+                nv.getId(), yeuCau.loaiQuyetDinh(),
+                List.of(QuyetDinhNhanSu.TrangThai.DU_THAO, QuyetDinhNhanSu.TrangThai.DA_DUYET), id)) {
+            throw NgoaiLeHeThong.xungDot(
+                "Nhân viên đã có quyết định cùng loại đang chờ duyệt hoặc chờ áp dụng, không soạn trùng.");
+        }
+        KhoaPhong khoaMoi = null;
+        ViTriViecLam viTriMoi = null;
+        if (yeuCau.loaiQuyetDinh() == QuyetDinhNhanSu.LoaiQuyetDinh.DIEU_CHUYEN) {
+            if (yeuCau.khoaMoiId() == null || yeuCau.viTriMoiId() == null) {
+                throw NgoaiLeHeThong.loiNghiepVu("Quyết định điều chuyển phải chỉ định khoa phòng mới và vị trí việc làm mới.");
+            }
+            khoaMoi = khoaPhongRepository.findById(yeuCau.khoaMoiId())
+                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy khoa phòng mới."));
+            viTriMoi = viTriRepository.findById(yeuCau.viTriMoiId())
+                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm mới."));
+            kiemTraKhoaDenDieuChuyen(nv, khoaMoi, viTriMoi);
+        }
+        String soQdCu = qd.getSoQuyetDinh();
+        qd.setSoQuyetDinh(soQd);
+        qd.setNhanVien(nv);
+        qd.setLoaiQuyetDinh(yeuCau.loaiQuyetDinh());
+        qd.setNgayHieuLuc(yeuCau.ngayHieuLuc());
+        qd.setLyDo(yeuCau.lyDo().trim());
+        qd.setKhoaMoi(khoaMoi);
+        qd.setViTriMoi(viTriMoi);
+        qd.setNguoiDuyet(null);
+        qd.setLyDoThuHoi(null);
+        qd = quyetDinhRepository.save(qd);
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "QuyetDinhNhanSu", soQd,
+            Map.of("soQuyetDinhCu", soQdCu, "trangThai", "DU_THAO"),
+            Map.of("loai", qd.getLoaiQuyetDinh().name(), "nhanVien", nv.getMaNhanVien()));
+        return mapQuyetDinh(qd);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Xóa quyết định còn Dự thảo của chính người soạn (UC-HR-14, BR-HR-07)
+     */
+    @Transactional
+    public void xoaQuyetDinhDuThao(UUID id) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-14", "QuyetDinhNhanSu", id.toString());
+        QuyetDinhNhanSu qd = quyetDinhRepository.findById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy quyết định nhân sự."));
+        kiemTraDuThaoCuaNguoiSoan(qd, user);
+        String soQd = qd.getSoQuyetDinh();
+        quyetDinhRepository.delete(qd);
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XOA, "QuyetDinhNhanSu", soQd,
+            Map.of("trangThai", "DU_THAO"), null);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Chặn sửa/xóa quyết định không còn Dự thảo hoặc không phải của người soạn (BR-HR-07)
+     */
+    private void kiemTraDuThaoCuaNguoiSoan(QuyetDinhNhanSu qd, HmsUserPrincipal user) {
+        if (qd.getTrangThai() != QuyetDinhNhanSu.TrangThai.DU_THAO) {
+            throw NgoaiLeHeThong.loiNghiepVu(
+                "Chỉ sửa/xóa được quyết định đang ở trạng thái Dự thảo (BR-HR-07).");
+        }
+        if (!qd.getNguoiSoan().getId().equals(user.nhanVienId())) {
+            throw NgoaiLeHeThong.khongCoQuyen("Chỉ người soạn mới được sửa/xóa dự thảo quyết định của mình.");
+        }
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ban Giám đốc duyệt bốn mắt (V4) quyết định nhân sự, cập nhật trạng thái và phát sự kiện NOI-HR-SYS-01 (UC-HR-15)
      */
     @Transactional
@@ -194,6 +279,19 @@ public class QuyetDinhDieuChuyenService {
         NhanVien nguoiDuyet = nhanVienRepository.findById(user.nhanVienId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy thông tin người duyệt."));
         qd.setNguoiDuyet(nguoiDuyet);
+
+        if (Boolean.TRUE.equals(yeuCau.traLai())) {
+            // UC-HR-15: Trả lại kèm ý kiến để QLNS sửa tiếp; enum thiết kế không có trạng thái
+            // trả lại nên giữ DU_THAO và lưu lý do trả lại vào lyDoThuHoi.
+            if (yeuCau.lyDoThuHoi() == null || yeuCau.lyDoThuHoi().isBlank()) {
+                throw NgoaiLeHeThong.loiNghiepVu("Phải nhập ý kiến khi trả lại quyết định nhân sự.");
+            }
+            qd.setLyDoThuHoi(yeuCau.lyDoThuHoi().trim());
+            qd = quyetDinhRepository.save(qd);
+            nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "QuyetDinhNhanSu", qd.getSoQuyetDinh(),
+                Map.of("trangThai", "DU_THAO"), Map.of("trangThai", "DU_THAO", "traLai", qd.getLyDoThuHoi()));
+            return mapQuyetDinh(qd);
+        }
 
         if (!Boolean.TRUE.equals(yeuCau.pheDuyet())) {
             if (yeuCau.lyDoThuHoi() == null || yeuCau.lyDoThuHoi().isBlank()) {

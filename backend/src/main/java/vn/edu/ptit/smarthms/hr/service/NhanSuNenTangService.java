@@ -5,6 +5,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.smarthms.common.api.NgoaiLeHeThong;
+import vn.edu.ptit.smarthms.common.security.HmsUserPrincipal;
+import vn.edu.ptit.smarthms.common.security.KiemTraQuyenService;
 import vn.edu.ptit.smarthms.common.util.ChuanHoaChuoi;
 import vn.edu.ptit.smarthms.hr.domain.KhoaPhong;
 import vn.edu.ptit.smarthms.hr.domain.NhanVien;
@@ -29,15 +31,18 @@ public class NhanSuNenTangService {
     private final NhanVienRepository nhanVienRepository;
     private final KhoaPhongRepository khoaPhongRepository;
     private final GiayPhepHanhNgheRepository giayPhepHanhNgheRepository;
+    private final KiemTraQuyenService kiemTraQuyenService;
 
     public NhanSuNenTangService(
         NhanVienRepository nhanVienRepository,
         KhoaPhongRepository khoaPhongRepository,
-        GiayPhepHanhNgheRepository giayPhepHanhNgheRepository
+        GiayPhepHanhNgheRepository giayPhepHanhNgheRepository,
+        KiemTraQuyenService kiemTraQuyenService
     ) {
         this.nhanVienRepository = nhanVienRepository;
         this.khoaPhongRepository = khoaPhongRepository;
         this.giayPhepHanhNgheRepository = giayPhepHanhNgheRepository;
+        this.kiemTraQuyenService = kiemTraQuyenService;
     }
 
     /**
@@ -86,15 +91,22 @@ public class NhanSuNenTangService {
 
     /**
      * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Tra cứu nhân viên phục vụ autocomplete và giao tiếp nội bộ giữa HR, SYS, EMR
+     * Mục đích: Tra cứu nhân viên phục vụ autocomplete HR, SYS, EMR; chỉ khớp CCCD khi có phạm vi toàn viện HR-01 và chặn QTHT (BR-HR-12/15, PQ-04)
      */
     public Page<NhanVien> traCuuNhanVien(String tuKhoa, UUID khoaId, NhanVien.TrangThai trangThai, int trang, int kichThuoc) {
+        HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
+        if (user.roleCodes().contains("ROLE_QTHT")) {
+            throw NgoaiLeHeThong.khongCoQuyen(
+                "Quản trị hệ thống không truy cập dữ liệu nhân sự qua API tra cứu phụ trợ (PQ-04).");
+        }
+        boolean choPhepTimTheoCanCuoc = user.coPhamViToanVien("HR-01");
         int size = Math.min(Math.max(kichThuoc, 1), 50);
         return nhanVienRepository.timTheoBoLoc(
             ChuanHoaChuoi.khongDau(tuKhoa),
             khoaId,
             null,
             trangThai,
+            choPhepTimTheoCanCuoc,
             PageRequest.of(Math.max(trang, 0), size)
         );
     }
