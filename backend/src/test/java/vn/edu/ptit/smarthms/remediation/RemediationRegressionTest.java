@@ -1305,6 +1305,29 @@ class RemediationRegressionTest {
         mockMvc.perform(get("/api/sys/tai-khoan/cua-toi").cookie(tempUser.sessionCookie()))
             .andExpect(status().isOk());
 
+        // Hồ sơ mới ở trạng thái CHO_NHAN_VIEC (BR-HR-08): tiếp nhận chính thức trước khi điều chuyển/đình chỉ
+        MvcResult qdTnRes = mockMvc.perform(post("/api/hr/quyet-dinh")
+                .cookie(qlns.sessionCookie(), qlns.csrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-TIEPNHAN-99",
+                    "tblNhanVienId", tempNvId,
+                    "loaiQuyetDinh", "TIEP_NHAN",
+                    "ngayHieuLuc", LocalDate.now().toString(),
+                    "lyDo", "Tiếp nhận nhân viên mới NV-REVOKE-99"
+                ))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String qdTnId = objectMapper.readTree(qdTnRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + qdTnId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.csrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("pheDuyet", true))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_AP_DUNG"));
+
         // Kích hoạt lỗi SYS có chủ đích khi đồng bộ điều chuyển thông qua trigger PostgreSQL tạm thời
         jdbcTemplate.execute(
             "CREATE OR REPLACE FUNCTION smarthms.fn_test_fail_sys_sync() RETURNS TRIGGER AS $$ "
