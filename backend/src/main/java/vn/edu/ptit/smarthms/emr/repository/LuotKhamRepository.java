@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý lượt khám ngoại trú và đợt điều trị nội trú (UC-EMR-01..03, 09, 19, 20)
  */
 public interface LuotKhamRepository extends JpaRepository<LuotKham, UUID>, JpaSpecificationExecutor<LuotKham> {

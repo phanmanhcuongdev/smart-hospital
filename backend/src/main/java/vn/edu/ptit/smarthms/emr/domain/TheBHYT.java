@@ -14,7 +14,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Ánh xạ tối thiểu bảng tblTheBHYT phục vụ tra cứu thẻ BHYT khi mở lượt khám EMR (NOI-PAT-EMR-01)
  */
 @Entity

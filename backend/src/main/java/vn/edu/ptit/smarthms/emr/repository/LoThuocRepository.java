@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository tra cứu tồn kho lô thuốc tối thiểu khi bác sĩ kê đơn (NOI-PHA-EMR-01)
  */
 public interface LoThuocRepository extends JpaRepository<LoThuoc, UUID> {

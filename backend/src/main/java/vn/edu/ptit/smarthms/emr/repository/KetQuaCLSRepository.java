@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý kết quả cận lâm sàng có phân phiên bản (UC-EMR-13, 14)
  */
 public interface KetQuaCLSRepository extends JpaRepository<KetQuaCLS, UUID> {

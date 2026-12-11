@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý danh sách người bệnh lưu ý trong biên bản giao ca (UC-EMR-26)
  */
 public interface DongGiaoCaRepository extends JpaRepository<DongGiaoCa, UUID> {

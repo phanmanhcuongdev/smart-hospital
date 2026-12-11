@@ -51,7 +51,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Dịch vụ khám bệnh, sinh hiệu, bệnh sử, chẩn đoán, kết thúc ngoại trú và gợi ý ICD-10 tất định (UC-EMR-01..09, 19, 36)
  */
 @Service
@@ -123,7 +123,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lọc danh sách lượt khám theo đúng phạm vi R/K/V/T của người dùng (UC-EMR-01)
      */
     @Transactional(readOnly = true)
@@ -171,7 +171,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Mở lượt khám mới kèm kiểm tra điều kiện hành nghề BS và khởi tạo bệnh án dự thảo (UC-EMR-02, NOI-HR-EMR-01)
      */
     @Transactional
@@ -220,7 +220,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Cập nhật trạng thái lượt khám (gọi vào khám, vắng, hủy kèm lý do) - UC-EMR-03
      */
     @Transactional
@@ -246,7 +246,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ghi sinh hiệu và tự phát cảnh báo sinh hiệu bất thường (hạn 10 phút UC-EMR-25) - UC-EMR-04
      */
     @Transactional
@@ -294,7 +294,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem diễn biến sinh hiệu theo thời gian đo (UC-EMR-05)
      */
     @Transactional(readOnly = true)
@@ -305,7 +305,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lưu bệnh sử và kết quả khám thành phiên bản mới trong tblPhienBanBenhAn (UC-EMR-06)
      */
     @Transactional
@@ -350,7 +350,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ghi chẩn đoán gắn mã ICD-10 ở trạng thái Sơ bộ (UC-EMR-07)
      */
     @Transactional
@@ -379,7 +379,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận chẩn đoán chính thức và cập nhật trạng thái lượt khám (UC-EMR-08, NOI-HR-EMR-01)
      */
     @Transactional
@@ -403,7 +403,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem lịch sử khám của người bệnh kèm kiểm tra phạm vi R/K/V/T và ghi dấu vết xem hồ sơ (UC-EMR-09)
      */
     @Transactional
@@ -425,7 +425,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Kết thúc lượt khám ngoại trú sau khi đã có chẩn đoán và đồng bộ adapter BIL/APT tối thiểu (UC-EMR-19)
      */
     @Transactional
@@ -454,7 +454,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Gợi ý mã ICD-10 tất định bằng luật/từ khóa từ bệnh sử lâm sàng (UC-EMR-36, TD-ISS-05)
      */
     @Transactional
@@ -506,7 +506,7 @@ public class KhamBenhChanDoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Đánh dấu bác sĩ đã chọn gợi ý ICD-10 từ UC-EMR-36 và chuyển sang chẩn đoán sơ bộ
      */
     @Transactional

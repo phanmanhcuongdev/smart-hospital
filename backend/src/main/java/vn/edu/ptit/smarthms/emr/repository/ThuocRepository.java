@@ -7,7 +7,7 @@ import vn.edu.ptit.smarthms.emr.domain.Thuoc;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository tra cứu danh mục thuốc tối thiểu phục vụ kê đơn và y lệnh (NOI-PHA-EMR-01)
  */
 public interface ThuocRepository extends JpaRepository<Thuoc, UUID>, JpaSpecificationExecutor<Thuoc> {

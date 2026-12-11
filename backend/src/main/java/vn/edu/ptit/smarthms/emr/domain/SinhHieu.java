@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể sinh hiệu người bệnh tại mỗi thời điểm đo (tblSinhHieu, UC-EMR-04, 05, 25)
  */
 @Entity

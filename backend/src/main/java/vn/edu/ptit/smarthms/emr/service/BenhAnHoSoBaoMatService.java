@@ -56,7 +56,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Dịch vụ tổng hợp chi tiết hồ sơ lượt khám và quản lý bệnh án (trình ký, duyệt/khóa V4, bổ sung, cho mượn, khẩn cấp T 4h, nhật ký truy cập) - UC-EMR-29..35
  */
 @Service
@@ -154,7 +154,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tải toàn bộ hồ sơ chi tiết của một lượt khám kèm kiểm tra phạm vi R/K/V/T và ghi dấu vết xem hồ sơ (API phụ trợ UC-EMR-01, 09, 34)
      */
     @Transactional
@@ -277,7 +277,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Liệt kê bệnh án theo phạm vi K/V phục vụ ký duyệt, tra cứu mượn (UC-EMR-29..33)
      */
     @Transactional(readOnly = true)
@@ -310,7 +310,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Bác sĩ trình ký bệnh án kèm kiểm tra CCHN và re-auth mô phỏng chữ ký số (UC-EMR-29)
      */
     @Transactional
@@ -345,7 +345,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Trưởng khoa duyệt và khóa bệnh án theo nguyên tắc bốn mắt V4 (khác BS lập) + re-auth (UC-EMR-30)
      */
     @Transactional
@@ -391,7 +391,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập bản bổ sung sau khi bệnh án đã khóa, không sửa trực tiếp bản gốc theo Thông tư 13/2025 (UC-EMR-31)
      */
     @Transactional
@@ -418,7 +418,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận hoặc từ chối bản bổ sung bệnh án theo nguyên tắc bốn mắt V4 (UC-EMR-32)
      */
     @Transactional
@@ -456,7 +456,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Liệt kê phiếu mượn bệnh án theo bộ lọc và phạm vi quyền R/K/V (UC-EMR-33)
      */
     @Transactional(readOnly = true)
@@ -486,7 +486,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Đề nghị mượn hồ sơ bệnh án có thời hạn (UC-EMR-33)
      */
     @Transactional
@@ -510,7 +510,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Duyệt, từ chối hoặc thu hồi phiếu mượn bệnh án theo nguyên tắc bốn mắt V4 (UC-EMR-33)
      */
     @Transactional
@@ -553,7 +553,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Mở hồ sơ khẩn cấp phạm vi tạm thời T trong 4 giờ kèm lý do >= 10 ký tự và re-auth (UC-EMR-34, DEV-004)
      */
     @Transactional
@@ -581,7 +581,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Liệt kê các lượt mở hồ sơ khẩn cấp phục vụ hậu kiểm (UC-EMR-34)
      */
     @Transactional(readOnly = true)
@@ -599,7 +599,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Hậu kiểm lần mở hồ sơ khẩn cấp bởi Trưởng khoa hoặc BGĐ/QLHS (UC-EMR-34)
      */
     @Transactional
@@ -617,7 +617,7 @@ public class BenhAnHoSoBaoMatService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu nhật ký truy cập bệnh án (UC-EMR-35, DEV-002, NOI-SYS-EMR-01)
      */
     @Transactional(readOnly = true)

@@ -15,7 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.Map;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể lưu phiên bản nội dung bệnh án dạng JSONB (tblPhienBanBenhAn, UC-EMR-06, 29, 30)
  */
 @Entity

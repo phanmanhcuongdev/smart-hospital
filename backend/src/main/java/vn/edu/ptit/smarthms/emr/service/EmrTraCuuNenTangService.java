@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Dịch vụ tra cứu tích hợp tối thiểu PAT/PHA/ICD-10/Dịch vụ và kiểm tra phạm vi truy cập chung cho toàn module EMR (DEV-005)
  */
 @Service
@@ -95,7 +95,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Kiểm tra lượt khám chưa hủy/kết thúc và bệnh án chưa khóa DA_KHOA trước khi ghi dữ liệu lâm sàng (RV-006)
      */
     public void kiemTraHoSoMoDeGhi(LuotKham lk) {
@@ -109,7 +109,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Chặn thao tác ghi khi lượt khám đã hủy hoặc bệnh án đã khóa DA_KHOA (RV-006)
      */
     public void kiemTraBenhAnChuaKhoaVaChuaHuy(LuotKham lk) {
@@ -126,7 +126,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu bác sĩ phụ trách tối thiểu cho màn hình mở lượt khám mà không cần quyền HR-01 (TD-ISS-03, RV-002)
      */
     public TrangPhanHoi<EmrPhanHoiDto.BacSiTraCuuPhanHoi> traCuuBacSiChoEmr(
@@ -148,7 +148,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu định danh lượt khám tối thiểu ngoài phạm vi để mở hồ sơ khẩn cấp T 4 giờ (UC-EMR-34, RV-004)
      */
     @Transactional
@@ -193,7 +193,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu định danh bệnh án toàn viện theo từ khóa để lập phiếu mượn (UC-EMR-33, RV-004)
      */
     @Transactional(readOnly = true)
@@ -235,7 +235,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận người dùng hiện tại có ít nhất một quyền nghiệp vụ thuộc EMR (chặn QTHT/nhóm ngoài EMR theo PQ-04)
      */
     public HmsUserPrincipal yeuCauQuyenEmrBatKy(String doiTuong) {
@@ -250,7 +250,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tải lượt khám và kiểm tra đồng thời mã quyền + phạm vi R/K/V/V4/T chống IDOR
      */
     public LuotKham taiLuotKhamVaKiemTra(String maQuyen, UUID luotKhamId, String doiTuong) {
@@ -268,7 +268,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tải lượt khám cho kỹ thuật viên cận lâm sàng theo khoa thực hiện chỉ định CLS (EMR-12, 13)
      */
     public HmsUserPrincipal kiemTraPhamViKhoaCls(String maQuyen, UUID khoaThucHienId, UUID bacSiChiDinhId,
@@ -279,7 +279,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu hồ sơ người bệnh từ PAT kèm BHYT và cảnh báo dị ứng phục vụ autocomplete (NOI-PAT-EMR-01)
      */
     public TrangPhanHoi<EmrPhanHoiDto.NguoiBenhTomTatPhanHoi> traCuuNguoiBenh(String tuKhoa, int trang, int kichThuoc) {
@@ -306,7 +306,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu danh mục ICD-10 theo mã hoặc tên bệnh cho autocomplete chẩn đoán (UC-EMR-07)
      */
     public TrangPhanHoi<EmrPhanHoiDto.Icd10PhanHoi> traCuuIcd10(String tuKhoa, int trang, int kichThuoc) {
@@ -333,7 +333,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu danh mục dịch vụ kỹ thuật cận lâm sàng cho autocomplete (UC-EMR-10)
      */
     public TrangPhanHoi<EmrPhanHoiDto.DichVuPhanHoi> traCuuDichVuCls(
@@ -364,7 +364,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu thuốc từ PHA kèm tồn kho dự kiến (fallback "Chưa rõ tồn") phục vụ kê đơn và y lệnh (NOI-PHA-EMR-01)
      */
     public TrangPhanHoi<EmrPhanHoiDto.ThuocTraCuuPhanHoi> traCuuThuoc(String tuKhoa, int trang, int kichThuoc) {
@@ -408,7 +408,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ánh xạ người bệnh sang DTO tóm tắt kèm thẻ BHYT đang dùng và danh sách dị ứng
      */
     public EmrPhanHoiDto.NguoiBenhTomTatPhanHoi mapNguoiBenh(NguoiBenh nb) {
@@ -434,7 +434,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ánh xạ thực thể LuotKham sang DTO tóm tắt chuẩn thống nhất
      */
     public EmrPhanHoiDto.LuotKhamTomTatPhanHoi mapLuotKham(LuotKham lk) {
@@ -461,7 +461,7 @@ public class EmrTraCuuNenTangService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Sinh mã nghiệp vụ ngắn duy nhất theo tiền tố cho lượt khám, chỉ định, đơn thuốc, giấy tờ
      */
     public String taoMaNgan(String prefix) {

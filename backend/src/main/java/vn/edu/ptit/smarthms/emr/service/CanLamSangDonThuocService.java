@@ -56,7 +56,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Dịch vụ cận lâm sàng, cảnh báo nguy kịch/sinh hiệu và đơn thuốc ngoại trú (UC-EMR-10..18, 25)
  */
 @Service
@@ -127,7 +127,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tạo chỉ định cận lâm sàng cho lượt khám và đồng bộ adapter mô phỏng LIS/PACS (UC-EMR-10)
      */
     @Transactional
@@ -174,7 +174,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Chuyển chỉ định CLS gặp lỗi kết nối LIS/PACS sang luồng tiếp nhận/nhập tay fallback (UC-EMR-10, TD-ISS-05)
      */
     @Transactional
@@ -198,7 +198,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Hủy chỉ định cận lâm sàng khi chưa thực hiện kèm lý do bắt buộc (UC-EMR-11)
      */
     @Transactional
@@ -222,7 +222,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Liệt kê hàng đợi chỉ định CLS thuộc khoa thực hiện của kỹ thuật viên (API phụ trợ UC-EMR-12, 13)
      */
     @Transactional(readOnly = true)
@@ -253,7 +253,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Kỹ thuật viên cập nhật tiến độ tiếp nhận và thực hiện CLS (UC-EMR-12)
      */
     @Transactional
@@ -293,7 +293,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Trả kết quả cận lâm sàng (hỗ trợ LIS mô phỏng + nhập tay fallback, đính chính tạo phiên bản mới và tự phát cảnh báo nguy kịch UC-EMR-15) - UC-EMR-13
      */
     @Transactional
@@ -370,7 +370,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem danh sách kết quả CLS của lượt khám và đánh dấu đã đọc (UC-EMR-14)
      */
     @Transactional
@@ -389,7 +389,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tự động phát hiện cảnh báo quá hạn (30p CLS / 10p sinh hiệu), chuyển QUA_HAN và gửi thông báo chống trùng lặp (UC-EMR-15, 25)
      */
     @Scheduled(fixedDelay = 60_000)
@@ -463,7 +463,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Liệt kê thông báo cảnh báo quá hạn dành cho Trưởng khoa / Bác sĩ trực hiện tại (UC-EMR-15, 25)
      */
     @Transactional
@@ -491,7 +491,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Đánh dấu đã đọc thông báo cảnh báo quá hạn (UC-EMR-15, 25)
      */
     @Transactional
@@ -513,7 +513,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu cảnh báo y khoa trong phạm vi phụ trách với hạn 30 phút (CLS) và 10 phút (sinh hiệu) từ tblThamSo (UC-EMR-15, 25)
      */
     @Transactional
@@ -555,7 +555,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận cảnh báo kết quả CLS nguy kịch (hạn 30 phút, DTO riêng DEV-002) - UC-EMR-15
      */
     @Transactional
@@ -590,7 +590,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xử lý cảnh báo sinh hiệu bất thường (hạn 10 phút) - UC-EMR-25
      */
     @Transactional
@@ -627,7 +627,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập đơn thuốc ngoại trú kèm kiểm tra dị ứng người bệnh (NOI-PAT-EMR-01) và cảnh báo tồn kho (NOI-PHA-EMR-01) - UC-EMR-16
      */
     @Transactional
@@ -712,7 +712,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Phát hành đơn thuốc với kiểm tra CCHN, SHA-256 hash nội dung và hỗ trợ fallback khi Đơn thuốc QG lỗi (UC-EMR-17, TD-ISS-05)
      */
     @Transactional
@@ -757,7 +757,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Hủy đơn thuốc mềm kèm lý do bắt buộc (UC-EMR-18)
      */
     @Transactional
@@ -800,7 +800,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ánh xạ thực thể ChiDinhCLS sang DTO phản hồi kèm trạng thái mô phỏng LIS/PACS
      */
     public EmrPhanHoiDto.ChiDinhClsPhanHoi mapChiDinh(ChiDinhCLS c) {
@@ -828,7 +828,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ánh xạ thực thể KetQuaCLS sang DTO phản hồi kèm nguồn LIS hoặc nhập tay fallback
      */
     public EmrPhanHoiDto.KetQuaClsPhanHoi mapKetQua(KetQuaCLS k) {
@@ -843,7 +843,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ánh xạ cảnh báo y khoa sang DTO kèm mốc quá hạn 30 phút (CLS) hoặc 10 phút (sinh hiệu)
      */
     public EmrPhanHoiDto.CanhBaoPhanHoi mapCanhBao(CanhBao cb, int hanPhut) {
@@ -861,7 +861,7 @@ public class CanLamSangDonThuocService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ánh xạ thực thể DonThuoc sang DTO phản hồi kèm danh sách dòng thuốc và trạng thái Đơn thuốc QG
      */
     public EmrPhanHoiDto.DonThuocPhanHoi mapDonThuoc(DonThuoc d) {

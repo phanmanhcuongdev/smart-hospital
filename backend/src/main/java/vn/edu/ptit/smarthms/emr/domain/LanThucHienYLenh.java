@@ -14,7 +14,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể lịch thực hiện y lệnh theo giờ của điều dưỡng (tblLanThucHienYLenh, UC-EMR-21, 23)
  */
 @Entity

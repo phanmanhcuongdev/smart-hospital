@@ -6,7 +6,7 @@ import jakarta.persistence.Table;
 import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Ánh xạ bảng danh mục ICD-10 (tblDanhMucICD10) phục vụ chẩn đoán và gợi ý mã ICD-10 (UC-EMR-07, 36)
  */
 @Entity

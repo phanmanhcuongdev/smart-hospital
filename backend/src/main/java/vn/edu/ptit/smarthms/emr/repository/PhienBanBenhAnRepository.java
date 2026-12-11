@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý các phiên bản nội dung JSONB của bệnh án (UC-EMR-06, 29)
  */
 public interface PhienBanBenhAnRepository extends JpaRepository<PhienBanBenhAn, UUID> {

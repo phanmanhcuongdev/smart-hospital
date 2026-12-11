@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Controller khám bệnh, tra cứu tích hợp PAT/PHA/ICD10, sinh hiệu, chẩn đoán, kết thúc ngoại trú và gợi ý ICD-10 (UC-EMR-01..09, 19, 36)
  */
 @RestController
@@ -45,7 +45,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu bác sĩ đang làm việc cho màn hình mở lượt khám EMR mà không cần quyền HR-01 (TD-ISS-03, RV-002)
      */
     @GetMapping("/bac-si")
@@ -62,7 +62,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu hồ sơ người bệnh từ PAT cho autocomplete EMR (NOI-PAT-EMR-01)
      */
     @GetMapping("/nguoi-benh")
@@ -78,7 +78,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu danh mục ICD-10 cho autocomplete chẩn đoán (UC-EMR-07)
      */
     @GetMapping("/icd10")
@@ -94,7 +94,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu danh mục dịch vụ kỹ thuật CLS cho autocomplete (UC-EMR-10)
      */
     @GetMapping("/dich-vu")
@@ -111,7 +111,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tra cứu danh mục thuốc kèm tồn kho dự kiến cho kê đơn và y lệnh (NOI-PHA-EMR-01)
      */
     @GetMapping("/thuoc")
@@ -127,7 +127,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem danh sách lượt khám theo phạm vi quyền R/K/V (UC-EMR-01)
      */
     @GetMapping("/luot-kham")
@@ -146,7 +146,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Mở lượt khám cho người bệnh (UC-EMR-02)
      */
     @PostMapping("/luot-kham")
@@ -157,7 +157,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem toàn bộ hồ sơ chi tiết của một lượt khám (API phụ trợ EMR, hỗ trợ quyền T)
      */
     @GetMapping("/luot-kham/{id}")
@@ -166,7 +166,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Cập nhật trạng thái lượt khám: gọi vào, vắng, hủy (UC-EMR-03)
      */
     @PatchMapping("/luot-kham/{id}/trang-thai")
@@ -178,7 +178,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ghi sinh hiệu mới cho lượt khám (UC-EMR-04)
      */
     @PostMapping("/luot-kham/{id}/sinh-hieu")
@@ -190,7 +190,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem diễn biến sinh hiệu theo lượt khám (UC-EMR-05)
      */
     @GetMapping("/luot-kham/{id}/sinh-hieu")
@@ -199,7 +199,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lưu bệnh sử và kết quả khám lâm sàng vào phiên bản bệnh án mới (UC-EMR-06)
      */
     @PostMapping("/luot-kham/{id}/benh-su")
@@ -211,7 +211,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ghi chẩn đoán theo mã ICD-10 (UC-EMR-07)
      */
     @PostMapping("/luot-kham/{id}/chan-doan")
@@ -223,7 +223,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận chẩn đoán chính thức (UC-EMR-08)
      */
     @PostMapping("/chan-doan/{id}/xac-nhan")
@@ -232,7 +232,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem lịch sử khám của người bệnh theo phạm vi và quyền khẩn cấp T (UC-EMR-09)
      */
     @GetMapping("/nguoi-benh/{id}/lich-su")
@@ -241,7 +241,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Kết thúc lượt khám ngoại trú (UC-EMR-19)
      */
     @PostMapping("/luot-kham/{id}/ket-thuc")
@@ -253,7 +253,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Gợi ý mã ICD-10 tất định từ bệnh sử lâm sàng (UC-EMR-36)
      */
     @PostMapping("/luot-kham/{id}/goi-y-icd")
@@ -265,7 +265,7 @@ public class KhamBenhEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Bác sĩ xác nhận chọn một mã ICD-10 gợi ý đưa vào chẩn đoán (UC-EMR-36)
      */
     @PostMapping("/goi-y-icd/{id}/chon")

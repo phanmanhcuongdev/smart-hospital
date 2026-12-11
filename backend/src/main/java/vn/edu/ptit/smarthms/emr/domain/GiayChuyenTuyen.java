@@ -12,7 +12,7 @@ import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể giấy chuyển tuyến sang cơ sở KCB khác (tblGiayChuyenTuyen, UC-EMR-28)
  */
 @Entity

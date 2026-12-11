@@ -14,7 +14,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể cảnh báo y khoa (CLS nguy kịch hạn 30 phút và sinh hiệu bất thường hạn 10 phút) - tblCanhBao, UC-EMR-15, 25
  */
 @Entity

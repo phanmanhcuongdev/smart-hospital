@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý chẩn đoán gắn mã ICD-10 theo lượt khám (UC-EMR-07, 08, 19)
  */
 public interface ChanDoanRepository extends JpaRepository<ChanDoan, UUID> {

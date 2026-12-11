@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý giấy ra viện và tóm tắt bệnh án (UC-EMR-27)
  */
 public interface GiayRaVienRepository extends JpaRepository<GiayRaVien, UUID> {
