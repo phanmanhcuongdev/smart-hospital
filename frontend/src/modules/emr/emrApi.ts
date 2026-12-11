@@ -1,6 +1,6 @@
-import { apiRequest } from '../../common/api/httpClient';
-import { TrangPhanHoi } from '../../common/types/api';
-import { NhatKyPhanHoi } from '../sys/sysTypes';
+import { apiRequest } from "../../common/api/httpClient";
+import { TrangPhanHoi } from "../../common/types/api";
+import { NhatKyPhanHoi } from "../sys/sysTypes";
 import {
   BacSiTraCuuPhanHoi,
   BanBoSungPhanHoi,
@@ -44,50 +44,79 @@ import {
   TrangThaiPhieuMuon,
   YLenhPhanHoi,
   YeuCauNhapVienPhanHoi,
-} from './emrTypes';
+} from "./emrTypes";
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Tầng gọi REST API của module EMR bao quát đủ 36 Use Case và các tra cứu tích hợp PAT/PHA/SYS
  */
 
-function toQuery(params: Record<string, string | number | boolean | undefined | null>): string {
+function toQuery(
+  params: Record<string, string | number | boolean | undefined | null>,
+): string {
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== null && v !== '') {
+    if (v !== undefined && v !== null && v !== "") {
       qs.set(k, String(v));
     }
   }
   const s = qs.toString();
-  return s ? `?${s}` : '';
+  return s ? `?${s}` : "";
 }
 
 export const emrApi = {
-  traCuuNguoiBenh(tuKhoa = '', trang = 0, kichThuoc = 10): Promise<TrangPhanHoi<NguoiBenhTomTatPhanHoi>> {
-    return apiRequest(`/api/emr/nguoi-benh${toQuery({ tuKhoa, trang, kichThuoc })}`);
+  traCuuNguoiBenh(
+    tuKhoa = "",
+    trang = 0,
+    kichThuoc = 10,
+  ): Promise<TrangPhanHoi<NguoiBenhTomTatPhanHoi>> {
+    return apiRequest(
+      `/api/emr/nguoi-benh${toQuery({ tuKhoa, trang, kichThuoc })}`,
+    );
   },
 
-  traCuuBacSi(tuKhoa = '', khoaId?: string, trang = 0, kichThuoc = 10): Promise<TrangPhanHoi<BacSiTraCuuPhanHoi>> {
-    return apiRequest(`/api/emr/bac-si${toQuery({ tuKhoa, khoaId, trang, kichThuoc })}`);
+  traCuuBacSi(
+    tuKhoa = "",
+    khoaId?: string,
+    trang = 0,
+    kichThuoc = 10,
+  ): Promise<TrangPhanHoi<BacSiTraCuuPhanHoi>> {
+    return apiRequest(
+      `/api/emr/bac-si${toQuery({ tuKhoa, khoaId, trang, kichThuoc })}`,
+    );
   },
 
-  traCuuIcd10(tuKhoa = '', trang = 0, kichThuoc = 15): Promise<TrangPhanHoi<Icd10PhanHoi>> {
+  traCuuIcd10(
+    tuKhoa = "",
+    trang = 0,
+    kichThuoc = 15,
+  ): Promise<TrangPhanHoi<Icd10PhanHoi>> {
     return apiRequest(`/api/emr/icd10${toQuery({ tuKhoa, trang, kichThuoc })}`);
   },
 
-  traCuuDichVu(tuKhoa = '', trang = 0, kichThuoc = 10): Promise<TrangPhanHoi<DichVuPhanHoi>> {
-    return apiRequest(`/api/emr/dich-vu${toQuery({ tuKhoa, trang, kichThuoc })}`);
+  traCuuDichVu(
+    tuKhoa = "",
+    trang = 0,
+    kichThuoc = 10,
+  ): Promise<TrangPhanHoi<DichVuPhanHoi>> {
+    return apiRequest(
+      `/api/emr/dich-vu${toQuery({ tuKhoa, trang, kichThuoc })}`,
+    );
   },
 
-  traCuuThuoc(tuKhoa = '', trang = 0, kichThuoc = 10): Promise<TrangPhanHoi<ThuocTraCuuPhanHoi>> {
+  traCuuThuoc(
+    tuKhoa = "",
+    trang = 0,
+    kichThuoc = 10,
+  ): Promise<TrangPhanHoi<ThuocTraCuuPhanHoi>> {
     return apiRequest(`/api/emr/thuoc${toQuery({ tuKhoa, trang, kichThuoc })}`);
   },
 
   danhSachLuotKham(params: {
     tuKhoa?: string;
     khoaId?: string;
-    loai?: LoaiLuotKham | '';
-    trangThai?: TrangThaiLuotKham | '';
+    loai?: LoaiLuotKham | "";
+    trangThai?: TrangThaiLuotKham | "";
     trang?: number;
     kichThuoc?: number;
   }): Promise<TrangPhanHoi<LuotKhamTomTatPhanHoi>> {
@@ -102,7 +131,10 @@ export const emrApi = {
     lyDoDenKham: string;
     moPhongLoiBhytVneId?: boolean;
   }): Promise<LuotKhamTomTatPhanHoi> {
-    return apiRequest('/api/emr/luot-kham', { method: 'POST', body: JSON.stringify(payload) });
+    return apiRequest("/api/emr/luot-kham", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 
   lichSuKhamNguoiBenh(nguoiBenhId: string): Promise<LuotKhamTomTatPhanHoi[]> {
@@ -117,10 +149,10 @@ export const emrApi = {
     id: string,
     trangThaiMoi: TrangThaiLuotKham,
     lyDoHuy?: string,
-    phienBan?: number
+    phienBan?: number,
   ): Promise<LuotKhamTomTatPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${id}/trang-thai`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify({ trangThaiMoi, lyDoHuy, phienBan }),
     });
   },
@@ -136,13 +168,13 @@ export const emrApi = {
       spO2?: number;
       canNang?: number;
       chieuCao?: number;
-      nguon?: 'NHAP_TAY' | 'THIET_BI';
+      nguon?: "NHAP_TAY" | "THIET_BI";
       thayTheSinhHieuId?: string;
       lyDoNhapLai?: string;
-    }
+    },
   ): Promise<SinhHieuPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/sinh-hieu`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
@@ -157,45 +189,50 @@ export const emrApi = {
       khamToanThan?: string;
       khamBoPhan?: string;
       tomTatLamSang?: string;
-    }
+    },
   ): Promise<PhienBanBenhAnPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/benh-su`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   ghiChanDoan(
     luotKhamId: string,
-    payload: { icd10Id: string; loaiChanDoan: LoaiChanDoan; ghiChu?: string }
+    payload: { icd10Id: string; loaiChanDoan: LoaiChanDoan; ghiChu?: string },
   ): Promise<ChanDoanPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/chan-doan`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   xacNhanChanDoan(chanDoanId: string): Promise<ChanDoanPhanHoi> {
-    return apiRequest(`/api/emr/chan-doan/${chanDoanId}/xac-nhan`, { method: 'POST' });
+    return apiRequest(`/api/emr/chan-doan/${chanDoanId}/xac-nhan`, {
+      method: "POST",
+    });
   },
 
-  goiYIcd(luotKhamId: string, vanBanLamSang: string): Promise<GoiYIcdPhanHoi[]> {
+  goiYIcd(
+    luotKhamId: string,
+    vanBanLamSang: string,
+  ): Promise<GoiYIcdPhanHoi[]> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/goi-y-icd`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ vanBanLamSang }),
     });
   },
 
   chonGoiYIcd(goiYId: string): Promise<ChanDoanPhanHoi> {
-    return apiRequest(`/api/emr/goi-y-icd/${goiYId}/chon`, { method: 'POST' });
+    return apiRequest(`/api/emr/goi-y-icd/${goiYId}/chon`, { method: "POST" });
   },
 
   ketThucLuotKham(
     luotKhamId: string,
-    payload: { ketLuan: string; henTaiKham?: string }
+    payload: { ketLuan: string; henTaiKham?: string },
   ): Promise<LuotKhamTomTatPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/ket-thuc`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
@@ -208,32 +245,46 @@ export const emrApi = {
       loaiChiDinh: LoaiChiDinh;
       guiNgay: boolean;
       moPhongLoiKetNoi?: boolean;
-    }
+    },
   ): Promise<ChiDinhClsPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/chi-dinh-cls`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   chuyenFallbackChiDinh(chiDinhId: string): Promise<ChiDinhClsPhanHoi> {
-    return apiRequest(`/api/emr/chi-dinh/${chiDinhId}/fallback`, { method: 'POST' });
+    return apiRequest(`/api/emr/chi-dinh/${chiDinhId}/fallback`, {
+      method: "POST",
+    });
   },
 
-  huyChiDinhCls(chiDinhId: string, lyDoHuy: string): Promise<ChiDinhClsPhanHoi> {
+  huyChiDinhCls(
+    chiDinhId: string,
+    lyDoHuy: string,
+  ): Promise<ChiDinhClsPhanHoi> {
     return apiRequest(`/api/emr/chi-dinh/${chiDinhId}/huy`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ lyDoHuy }),
     });
   },
 
-  hangDoiCls(trangThai?: TrangThaiChiDinh | '', trang = 0, kichThuoc = 15): Promise<TrangPhanHoi<ChiDinhClsPhanHoi>> {
-    return apiRequest(`/api/emr/chi-dinh/hang-doi${toQuery({ trangThai, trang, kichThuoc })}`);
+  hangDoiCls(
+    trangThai?: TrangThaiChiDinh | "",
+    trang = 0,
+    kichThuoc = 15,
+  ): Promise<TrangPhanHoi<ChiDinhClsPhanHoi>> {
+    return apiRequest(
+      `/api/emr/chi-dinh/hang-doi${toQuery({ trangThai, trang, kichThuoc })}`,
+    );
   },
 
-  capNhatTienDoCls(chiDinhId: string, trangThaiMoi: TrangThaiChiDinh): Promise<ChiDinhClsPhanHoi> {
+  capNhatTienDoCls(
+    chiDinhId: string,
+    trangThaiMoi: TrangThaiChiDinh,
+  ): Promise<ChiDinhClsPhanHoi> {
     return apiRequest(`/api/emr/chi-dinh/${chiDinhId}/tien-do`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify({ trangThaiMoi }),
     });
   },
@@ -243,39 +294,49 @@ export const emrApi = {
     payload: {
       chiSo?: Record<string, unknown>;
       ketLuan: string;
-      nguon?: 'NHAP_TAY' | 'LIS';
+      nguon?: "NHAP_TAY" | "LIS";
       ketQuaNguyKich: boolean;
       chiSoNguyKich?: string;
       nguongNguyKich?: string;
       lyDoSua?: string;
       moPhongLoiKetNoi?: boolean;
-    }
+    },
   ): Promise<KetQuaClsPhanHoi> {
     return apiRequest(`/api/emr/chi-dinh/${chiDinhId}/ket-qua`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   xemKetQuaCls(luotKhamId: string): Promise<KetQuaClsPhanHoi[]> {
-    return apiRequest(`/api/emr/luot-kham/${luotKhamId}/ket-qua?danhDauDaDoc=true`);
+    return apiRequest(
+      `/api/emr/luot-kham/${luotKhamId}/ket-qua?danhDauDaDoc=true`,
+    );
   },
 
-  danhSachCanhBao(loai?: LoaiCanhBao | '', trangThai?: TrangThaiCanhBao | ''): Promise<CanhBaoPhanHoi[]> {
+  danhSachCanhBao(
+    loai?: LoaiCanhBao | "",
+    trangThai?: TrangThaiCanhBao | "",
+  ): Promise<CanhBaoPhanHoi[]> {
     return apiRequest(`/api/emr/canh-bao${toQuery({ loai, trangThai })}`);
   },
 
   danhSachThongBaoCanhBao(): Promise<ThongBaoCanhBaoPhanHoi[]> {
-    return apiRequest('/api/emr/canh-bao/thong-bao');
+    return apiRequest("/api/emr/canh-bao/thong-bao");
   },
 
   danhDauDaDocThongBao(id: string): Promise<ThongBaoCanhBaoPhanHoi> {
-    return apiRequest(`/api/emr/canh-bao/thong-bao/${id}/da-doc`, { method: 'POST' });
+    return apiRequest(`/api/emr/canh-bao/thong-bao/${id}/da-doc`, {
+      method: "POST",
+    });
   },
 
-  xacNhanCanhBaoKetQua(canhBaoId: string, huongXuTriKetQua: string): Promise<CanhBaoPhanHoi> {
+  xacNhanCanhBaoKetQua(
+    canhBaoId: string,
+    huongXuTriKetQua: string,
+  ): Promise<CanhBaoPhanHoi> {
     return apiRequest(`/api/emr/canh-bao/${canhBaoId}/xac-nhan`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ huongXuTriKetQua }),
     });
   },
@@ -283,10 +344,10 @@ export const emrApi = {
   xuLyCanhBaoSinhHieu(
     canhBaoId: string,
     cachXuLySinhHieu: string,
-    daBaoBacSiTruc = true
+    daBaoBacSiTruc = true,
   ): Promise<CanhBaoPhanHoi> {
     return apiRequest(`/api/emr/canh-bao/${canhBaoId}/xu-ly`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ cachXuLySinhHieu, daBaoBacSiTruc }),
     });
   },
@@ -301,10 +362,10 @@ export const emrApi = {
       cachDung: string;
       soLuong: number;
       lyDoGiuDiUng?: string;
-    }>
+    }>,
   ): Promise<DonThuocPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/don-thuoc`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ danhSachThuoc }),
     });
   },
@@ -312,10 +373,10 @@ export const emrApi = {
   phatHanhDonThuoc(
     donThuocId: string,
     matKhauXacNhan: string,
-    options?: { moPhongLoiLienThong?: boolean; dungFallbackThuCong?: boolean }
+    options?: { moPhongLoiLienThong?: boolean; dungFallbackThuCong?: boolean },
   ): Promise<DonThuocPhanHoi> {
     return apiRequest(`/api/emr/don-thuoc/${donThuocId}/phat-hanh`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({
         matKhauXacNhan,
         moPhongLoiLienThong: options?.moPhongLoiLienThong,
@@ -326,23 +387,29 @@ export const emrApi = {
 
   huyDonThuoc(donThuocId: string, lyDoHuy: string): Promise<DonThuocPhanHoi> {
     return apiRequest(`/api/emr/don-thuoc/${donThuocId}/huy`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ lyDoHuy }),
     });
   },
 
   chiDinhNhapVien(
     luotKhamId: string,
-    payload: { khoaNoiTruId: string; mucDo: 'THUONG' | 'UU_TIEN' | 'CAP_CUU'; chanDoanSoBo: string }
+    payload: {
+      khoaNoiTruId: string;
+      mucDo: "THUONG" | "UU_TIEN" | "CAP_CUU";
+      chanDoanSoBo: string;
+    },
   ): Promise<YeuCauNhapVienPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/nhap-vien`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   tiepNhanNhapVien(yeuCauId: string): Promise<YeuCauNhapVienPhanHoi> {
-    return apiRequest(`/api/emr/nhap-vien/${yeuCauId}/tiep-nhan`, { method: 'POST' });
+    return apiRequest(`/api/emr/nhap-vien/${yeuCauId}/tiep-nhan`, {
+      method: "POST",
+    });
   },
 
   raYLenh(
@@ -356,10 +423,10 @@ export const emrApi = {
       soLanDuKien: number;
       khoangCachGio: number;
       kyNgay: boolean;
-    }
+    },
   ): Promise<YLenhPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/y-lenh`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
@@ -367,10 +434,10 @@ export const emrApi = {
   xacNhanYLenh(
     lanThucHienId: string,
     daThucHien: boolean,
-    lyDoKhongThucHien?: string
+    lyDoKhongThucHien?: string,
   ): Promise<LanThucHienYLenhPhanHoi> {
     return apiRequest(`/api/emr/lan-thuc-hien/${lanThucHienId}/xac-nhan`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ daThucHien, lyDoKhongThucHien }),
     });
   },
@@ -383,20 +450,25 @@ export const emrApi = {
       ketLuan?: string;
       huongXuTri?: string;
       kyKetLuan: boolean;
-    }
+    },
   ): Promise<HoiChanPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/hoi-chan`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   ghiPhieuChamSoc(
     luotKhamId: string,
-    payload: { capChamSoc: CapChamSoc; nhanDinh: string; canThiep: string; danhGia: string }
+    payload: {
+      capChamSoc: CapChamSoc;
+      nhanDinh: string;
+      canThiep: string;
+      danhGia: string;
+    },
   ): Promise<PhieuChamSocPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/phieu-cham-soc`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
@@ -410,13 +482,21 @@ export const emrApi = {
     caTruc: CaTruc;
     ngay?: string;
     guiBanGiao: boolean;
-    danhSachNguoiBenh: Array<{ luotKhamId: string; tinhTrang?: string; luuY?: string; canHoiLai: boolean }>;
+    danhSachNguoiBenh: Array<{
+      luotKhamId: string;
+      tinhTrang?: string;
+      luuY?: string;
+      canHoiLai: boolean;
+    }>;
   }): Promise<BienBanGiaoCaPhanHoi> {
-    return apiRequest('/api/emr/giao-ca', { method: 'POST', body: JSON.stringify(payload) });
+    return apiRequest("/api/emr/giao-ca", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 
   nhanGiaoCa(id: string): Promise<BienBanGiaoCaPhanHoi> {
-    return apiRequest(`/api/emr/giao-ca/${id}/nhan`, { method: 'POST' });
+    return apiRequest(`/api/emr/giao-ca/${id}/nhan`, { method: "POST" });
   },
 
   lapGiayRaVien(
@@ -429,10 +509,10 @@ export const emrApi = {
       loiDan?: string;
       kyPhatHanh: boolean;
       matKhauXacNhan?: string;
-    }
+    },
   ): Promise<GiayRaVienPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/giay-ra-vien`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
@@ -445,25 +525,41 @@ export const emrApi = {
       tinhTrangKhiChuyen?: string;
       phuongTien?: string;
       trinhDuyetNgay: boolean;
-    }
+    },
   ): Promise<GiayChuyenTuyenPhanHoi> {
     return apiRequest(`/api/emr/luot-kham/${luotKhamId}/giay-chuyen-tuyen`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
-  duyetGiayChuyenTuyen(id: string, pheDuyet = true): Promise<GiayChuyenTuyenPhanHoi> {
-    return apiRequest(`/api/emr/giay-chuyen-tuyen/${id}/duyet?pheDuyet=${pheDuyet}`, { method: 'POST' });
+  duyetGiayChuyenTuyen(
+    id: string,
+    pheDuyet = true,
+  ): Promise<GiayChuyenTuyenPhanHoi> {
+    return apiRequest(
+      `/api/emr/giay-chuyen-tuyen/${id}/duyet?pheDuyet=${pheDuyet}`,
+      { method: "POST" },
+    );
   },
 
-  danhSachBenhAn(trangThai?: TrangThaiBenhAn | '', trang = 0, kichThuoc = 12): Promise<TrangPhanHoi<BenhAnChiTietPhanHoi>> {
-    return apiRequest(`/api/emr/benh-an${toQuery({ trangThai, trang, kichThuoc })}`);
+  danhSachBenhAn(
+    trangThai?: TrangThaiBenhAn | "",
+    trang = 0,
+    kichThuoc = 12,
+  ): Promise<TrangPhanHoi<BenhAnChiTietPhanHoi>> {
+    return apiRequest(
+      `/api/emr/benh-an${toQuery({ trangThai, trang, kichThuoc })}`,
+    );
   },
 
-  trinhKyBenhAn(benhAnId: string, matKhauXacNhan: string, phienBan?: number): Promise<BenhAnChiTietPhanHoi> {
+  trinhKyBenhAn(
+    benhAnId: string,
+    matKhauXacNhan: string,
+    phienBan?: number,
+  ): Promise<BenhAnChiTietPhanHoi> {
     return apiRequest(`/api/emr/benh-an/${benhAnId}/trinh-ky`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ pheDuyet: true, matKhauXacNhan, phienBan }),
     });
   },
@@ -473,71 +569,113 @@ export const emrApi = {
     pheDuyet: boolean,
     matKhauXacNhan: string,
     yKienTraLai?: string,
-    phienBan?: number
+    phienBan?: number,
   ): Promise<BenhAnChiTietPhanHoi> {
     return apiRequest(`/api/emr/benh-an/${benhAnId}/khoa`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ pheDuyet, yKienTraLai, matKhauXacNhan, phienBan }),
     });
   },
 
-  lapBanBoSung(benhAnId: string, noiDung: string, lyDo: string): Promise<BanBoSungPhanHoi> {
+  lapBanBoSung(
+    benhAnId: string,
+    noiDung: string,
+    lyDo: string,
+  ): Promise<BanBoSungPhanHoi> {
     return apiRequest(`/api/emr/benh-an/${benhAnId}/ban-bo-sung`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ noiDung, lyDo }),
     });
   },
 
-  xacNhanBanBoSung(banBoSungId: string, pheDuyet: boolean, lyDoTuChoi?: string): Promise<BanBoSungPhanHoi> {
+  xacNhanBanBoSung(
+    banBoSungId: string,
+    pheDuyet: boolean,
+    lyDoTuChoi?: string,
+  ): Promise<BanBoSungPhanHoi> {
     return apiRequest(`/api/emr/ban-bo-sung/${banBoSungId}/xac-nhan`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ pheDuyet, lyDoTuChoi }),
     });
   },
 
   danhSachPhieuMuon(
-    trangThai?: TrangThaiPhieuMuon | '',
+    trangThai?: TrangThaiPhieuMuon | "",
     trang = 0,
-    kichThuoc = 12
+    kichThuoc = 12,
   ): Promise<TrangPhanHoi<PhieuMuonPhanHoi>> {
-    return apiRequest(`/api/emr/phieu-muon${toQuery({ trangThai, trang, kichThuoc })}`);
+    return apiRequest(
+      `/api/emr/phieu-muon${toQuery({ trangThai, trang, kichThuoc })}`,
+    );
   },
 
-  taoPhieuMuon(benhAnId: string, lyDoMuon: string, hanTraDeNghi?: string): Promise<PhieuMuonPhanHoi> {
-    return apiRequest('/api/emr/phieu-muon', {
-      method: 'POST',
+  taoPhieuMuon(
+    benhAnId: string,
+    lyDoMuon: string,
+    hanTraDeNghi?: string,
+  ): Promise<PhieuMuonPhanHoi> {
+    return apiRequest("/api/emr/phieu-muon", {
+      method: "POST",
       body: JSON.stringify({ benhAnId, lyDoMuon, hanTraDeNghi }),
     });
   },
 
-  xuLyPhieuMuon(id: string, trangThaiMoi: TrangThaiPhieuMuon): Promise<PhieuMuonPhanHoi> {
-    return apiRequest(`/api/emr/phieu-muon/${id}/xu-ly?trangThaiMoi=${trangThaiMoi}`, { method: 'POST' });
+  xuLyPhieuMuon(
+    id: string,
+    trangThaiMoi: TrangThaiPhieuMuon,
+  ): Promise<PhieuMuonPhanHoi> {
+    return apiRequest(
+      `/api/emr/phieu-muon/${id}/xu-ly?trangThaiMoi=${trangThaiMoi}`,
+      { method: "POST" },
+    );
   },
 
   danhSachKhanCap(): Promise<QuyenKhanCapPhanHoi[]> {
-    return apiRequest('/api/emr/quyen-khan-cap');
+    return apiRequest("/api/emr/quyen-khan-cap");
   },
 
-  timHoSoKhanCap(tuKhoa: string, trang = 0, kichThuoc = 10): Promise<TrangPhanHoi<HoSoKhanCapTraCuuPhanHoi>> {
-    return apiRequest(`/api/emr/quyen-khan-cap/tim-ho-so${toQuery({ tuKhoa, trang, kichThuoc })}`);
+  timHoSoKhanCap(
+    tuKhoa: string,
+    trang = 0,
+    kichThuoc = 10,
+  ): Promise<TrangPhanHoi<HoSoKhanCapTraCuuPhanHoi>> {
+    return apiRequest(
+      `/api/emr/quyen-khan-cap/tim-ho-so${toQuery({ tuKhoa, trang, kichThuoc })}`,
+    );
   },
 
-  traCuuBenhAnMuon(tuKhoa = '', trang = 0, kichThuoc = 10): Promise<TrangPhanHoi<BenhAnTraCuuMuonPhanHoi>> {
-    return apiRequest(`/api/emr/benh-an/tra-cuu-muon${toQuery({ tuKhoa, trang, kichThuoc })}`);
+  traCuuBenhAnMuon(
+    tuKhoa = "",
+    trang = 0,
+    kichThuoc = 10,
+  ): Promise<TrangPhanHoi<BenhAnTraCuuMuonPhanHoi>> {
+    return apiRequest(
+      `/api/emr/benh-an/tra-cuu-muon${toQuery({ tuKhoa, trang, kichThuoc })}`,
+    );
   },
 
-  moHoSoKhanCap(luotKhamId: string, lyDo: string, matKhauXacNhan: string): Promise<QuyenKhanCapPhanHoi> {
-    return apiRequest('/api/emr/quyen-khan-cap', {
-      method: 'POST',
+  moHoSoKhanCap(
+    luotKhamId: string,
+    lyDo: string,
+    matKhauXacNhan: string,
+  ): Promise<QuyenKhanCapPhanHoi> {
+    return apiRequest("/api/emr/quyen-khan-cap", {
+      method: "POST",
       body: JSON.stringify({ luotKhamId, lyDo, matKhauXacNhan }),
     });
   },
 
   hauKiemKhanCap(id: string): Promise<QuyenKhanCapPhanHoi> {
-    return apiRequest(`/api/emr/quyen-khan-cap/${id}/hau-kiem`, { method: 'POST' });
+    return apiRequest(`/api/emr/quyen-khan-cap/${id}/hau-kiem`, {
+      method: "POST",
+    });
   },
 
-  nhatKyTruyCapEmr(params: { maDoiTuong?: string; trang?: number; kichThuoc?: number }): Promise<TrangPhanHoi<NhatKyPhanHoi>> {
+  nhatKyTruyCapEmr(params: {
+    maDoiTuong?: string;
+    trang?: number;
+    kichThuoc?: number;
+  }): Promise<TrangPhanHoi<NhatKyPhanHoi>> {
     return apiRequest(`/api/emr/nhat-ky-truy-cap${toQuery(params)}`);
   },
 };
