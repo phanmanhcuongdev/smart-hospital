@@ -452,7 +452,7 @@ public class QuyetDinhDieuChuyenService {
 
     /**
      * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Điều chuyển công tác nhân viên sang khoa/vị trí mới và phát sự kiện DIEU_CHUYEN sang SYS (UC-HR-18, NOI-HR-SYS-01)
+     * Mục đích: Điều chuyển công tác nhân viên sang khoa/vị trí mới, hiệu lực tương lai chờ áp dụng đúng hạn và phát sự kiện DIEU_CHUYEN sang SYS (UC-HR-18, NOI-HR-SYS-01)
      */
     @Transactional
     public HrPhanHoiDto.QuaTrinhCongTacPhanHoi dieuChuyenNhanVien(
@@ -473,10 +473,6 @@ public class QuyetDinhDieuChuyenService {
         ViTriViecLam viTriMoi = viTriRepository.findById(yeuCau.viTriMoiId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm mới."));
         kiemTraKhoaDenDieuChuyen(nv, khoaMoi, viTriMoi);
-        if (yeuCau.ngayHieuLuc().isAfter(LocalDate.now(VN_ZONE))) {
-            throw NgoaiLeHeThong.loiNghiepVu(
-                "Điều chuyển hiệu lực tương lai phải soạn quyết định DIEU_CHUYEN chờ Ban Giám đốc duyệt (UC-HR-14/15), không áp dụng trực tiếp trước ngày hiệu lực.");
-        }
         if (yeuCau.ngayHieuLuc().isBefore(LocalDate.now(VN_ZONE))) {
             throw NgoaiLeHeThong.loiNghiepVu("Ngày hiệu lực điều chuyển không được ở quá khứ.");
         }

@@ -98,7 +98,7 @@ public class GiayPhepDaoTaoService {
             || hopDongRepository.existsByNhanVienIdAndTrangThaiAndTuNgayLessThanEqualAndDenNgayIsNull(
                 nhanVienId, HopDongLaoDong.TrangThai.HIEU_LUC, denNgayKiemTra);
         if (chongHopDong) {
-            throw NgoaiLeHeThong.loiNghiepVu(
+            throw NgoaiLeHeThong.xungDot(
                 "Nhân viên đã có hợp đồng đang hiệu lực chồng thời gian với hợp đồng mới (BR-HR-16). Hãy chấm dứt hoặc gia hạn hợp đồng hiện tại.");
         }
         List<HopDongLaoDong> hopDongCuaNhanVien = hopDongRepository.findByNhanVienIdOrderByTuNgayDesc(nhanVienId);
