@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { BarChart3, CheckCircle, Download, FilePlus2, RotateCcw, X, XCircle } from 'lucide-react';
+import { BarChart3, CheckCircle, Download, FilePlus2, Pencil, RotateCcw, Trash2, Undo2, XCircle } from 'lucide-react';
 import { useAuth } from '../../common/auth/AuthContext';
 import { ConfirmModal } from '../../common/components/ConfirmModal';
 import { SearchableAutocomplete } from '../../common/components/SearchableAutocomplete';
@@ -13,6 +13,8 @@ import {
 } from '../../common/components/StateViews';
 import { TrangPhanHoi } from '../../common/types/api';
 import { hrApi } from './hrApi';
+import { HrModal } from './HrModal';
+import { nhanLoaiQuyetDinh, nhanTrangThaiQuyetDinh } from './hrLabels';
 import {
   BaoCaoNhanLucPhanHoi,
   KhoaPhongPhanHoi,
@@ -24,7 +26,7 @@ import {
 } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình soạn, phê duyệt bốn mắt V4, thu hồi quyết định nhân sự và xem/xuất báo cáo nhân lực (MH-HR-10, 13; UC-HR-14, 15, 16, 19)
  */
 export function HrDecisionsReportPage() {
@@ -44,6 +46,7 @@ export function HrDecisionsReportPage() {
 
   // Draft decision modal
   const [draftOpen, setDraftOpen] = useState(false);
+  const [editingQd, setEditingQd] = useState<QuyetDinhNhanSuPhanHoi | null>(null);
   const [soQuyetDinh, setSoQuyetDinh] = useState('');
   const [selectedNv, setSelectedNv] = useState<NhanVienTomTatPhanHoi | null>(null);
   const [loaiQuyetDinh, setLoaiQuyetDinh] = useState<LoaiQuyetDinh>('NGHI_VIEC');
@@ -55,7 +58,7 @@ export function HrDecisionsReportPage() {
   // Approve/Reject/Revoke confirm
   const [confirmAction, setConfirmAction] = useState<{
     qd: QuyetDinhNhanSuPhanHoi;
-    mode: 'APPROVE' | 'REJECT' | 'REVOKE';
+    mode: 'APPROVE' | 'REJECT' | 'RETURN' | 'REVOKE' | 'DELETE_DRAFT';
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -101,6 +104,22 @@ export function HrDecisionsReportPage() {
     return res.danhSach;
   }, []);
 
+  const openEditDraft = (qd: QuyetDinhNhanSuPhanHoi) => {
+    setEditingQd(qd);
+    setSoQuyetDinh(qd.soQuyetDinh);
+    setSelectedNv({
+      id: qd.nhanVienId,
+      maNhanVien: qd.maNhanVien,
+      hoTen: qd.hoTenNhanVien,
+    } as NhanVienTomTatPhanHoi);
+    setLoaiQuyetDinh(qd.loaiQuyetDinh);
+    setNgayHieuLuc(qd.ngayHieuLuc);
+    setLyDo(qd.lyDo);
+    setKhoaMoi(qd.khoaMoiId ? ({ id: qd.khoaMoiId, tenKhoa: qd.tenKhoaMoi ?? '' } as KhoaPhongPhanHoi) : null);
+    setViTriMoi(qd.viTriMoiId ? ({ id: qd.viTriMoiId, tenViTri: qd.tenViTriMoi ?? '' } as ViTriViecLamPhanHoi) : null);
+    setDraftOpen(true);
+  };
+
   const handleDraftSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!soQuyetDinh.trim() || !selectedNv || !lyDo.trim()) {
@@ -113,7 +132,7 @@ export function HrDecisionsReportPage() {
     }
     setSubmitting(true);
     try {
-      await hrApi.soanQuyetDinh({
+      const payload = {
         soQuyetDinh: soQuyetDinh.trim(),
         tblNhanVienId: selectedNv.id,
         loaiQuyetDinh,
@@ -121,14 +140,20 @@ export function HrDecisionsReportPage() {
         lyDo: lyDo.trim(),
         khoaMoiId: loaiQuyetDinh === 'DIEU_CHUYEN' ? khoaMoi?.id : undefined,
         viTriMoiId: loaiQuyetDinh === 'DIEU_CHUYEN' ? viTriMoi?.id : undefined,
-      });
+      };
+      if (editingQd) {
+        await hrApi.suaQuyetDinhDuThao(editingQd.id, payload);
+      } else {
+        await hrApi.soanQuyetDinh(payload);
+      }
       setDraftOpen(false);
+      setEditingQd(null);
       setSoQuyetDinh('');
       setSelectedNv(null);
       setLyDo('');
       setKhoaMoi(null);
       setViTriMoi(null);
-      setToast({ type: 'success', message: 'Đã soạn quyết định nhân sự chờ Ban Giám đốc phê duyệt.' });
+      setToast({ type: 'success', message: editingQd ? 'Đã sửa dự thảo quyết định nhân sự.' : 'Đã soạn quyết định nhân sự chờ Ban Giám đốc phê duyệt.' });
       await loadData();
     } catch (err) {
       setToast({ type: 'error', message: err instanceof Error ? err.message : 'Soạn quyết định thất bại.' });
@@ -152,7 +177,13 @@ export function HrDecisionsReportPage() {
         }
       } else if (confirmAction.mode === 'REJECT') {
         await hrApi.duyetQuyetDinh(confirmAction.qd.id, false, reason);
-        setToast({ type: 'success', message: 'Đã từ chối / thu hồi quyết định.' });
+        setToast({ type: 'success', message: 'Đã từ chối quyết định.' });
+      } else if (confirmAction.mode === 'RETURN') {
+        await hrApi.duyetQuyetDinh(confirmAction.qd.id, false, reason, true);
+        setToast({ type: 'success', message: 'Đã trả lại dự thảo để người soạn sửa tiếp.' });
+      } else if (confirmAction.mode === 'DELETE_DRAFT') {
+        await hrApi.xoaQuyetDinhDuThao(confirmAction.qd.id);
+        setToast({ type: 'success', message: 'Đã xóa dự thảo quyết định.' });
       } else {
         await hrApi.thuHoiQuyetDinh(confirmAction.qd.id, reason);
         setToast({ type: 'success', message: 'Đã thu hồi quyết định nhân sự.' });
@@ -166,10 +197,19 @@ export function HrDecisionsReportPage() {
     }
   };
 
-  const handleExportCsv = async () => {
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Tải báo cáo nhân lực dạng CSV hoặc Excel XLSX (UC-HR-19)
+   */
+  const handleExport = async (dinhDang: 'csv' | 'xlsx') => {
     try {
-      await hrApi.xuatBaoCaoNhanLuc();
-      setToast({ type: 'success', message: 'Đang tải xuống báo cáo nhân lực CSV.' });
+      await hrApi.xuatBaoCaoNhanLuc(dinhDang);
+      setToast({
+        type: 'success',
+        message: dinhDang === 'xlsx'
+          ? 'Đang tải xuống báo cáo nhân lực Excel.'
+          : 'Đang tải xuống báo cáo nhân lực CSV.',
+      });
     } catch (err) {
       setToast({ type: 'error', message: err instanceof Error ? err.message : 'Xuất báo cáo thất bại.' });
     }
@@ -191,16 +231,22 @@ export function HrDecisionsReportPage() {
         </div>
         <div className="inline-actions">
           {tab === 'decisions' && hasPerm('HR-14') && (
-            <button type="button" className="btn btn-primary" onClick={() => setDraftOpen(true)}>
+            <button type="button" className="btn btn-primary" onClick={() => { setEditingQd(null); setDraftOpen(true); }}>
               <FilePlus2 size={16} />
               <span>Soạn quyết định</span>
             </button>
           )}
           {tab === 'report' && canViewReport && (
-            <button type="button" className="btn btn-secondary" onClick={() => void handleExportCsv()}>
-              <Download size={16} />
-              <span>Xuất báo cáo CSV</span>
-            </button>
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => void handleExport('csv')}>
+                <Download size={16} />
+                <span>Xuất báo cáo CSV</span>
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => void handleExport('xlsx')}>
+                <Download size={16} />
+                <span>Xuất báo cáo Excel</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -233,7 +279,8 @@ export function HrDecisionsReportPage() {
               }}
             >
               <option value="">Tất cả trạng thái</option>
-              <option value="DU_THAO">Chờ duyệt (Dự thảo)</option>
+              <option value="DU_THAO">Chờ duyệt (dự thảo)</option>
+              <option value="DA_DUYET">Đã duyệt</option>
               <option value="DA_AP_DUNG">Đã duyệt & Áp dụng</option>
               <option value="DA_THU_HOI">Đã thu hồi / Từ chối</option>
             </select>
@@ -290,7 +337,7 @@ export function HrDecisionsReportPage() {
                             <div className="muted-text" style={{ fontSize: 12 }}>{qd.maNhanVien}</div>
                           </td>
                           <td>
-                            <StatusBadge label={qd.loaiQuyetDinh} tone="info" />
+                            <StatusBadge label={nhanLoaiQuyetDinh(qd.loaiQuyetDinh)} tone="info" />
                             {qd.tenKhoaMoi && <div className="muted-text" style={{ fontSize: 12 }}>→ {qd.tenKhoaMoi}</div>}
                           </td>
                           <td>{qd.ngayHieuLuc}</td>
@@ -300,7 +347,7 @@ export function HrDecisionsReportPage() {
                           </td>
                           <td>
                             <StatusBadge
-                              label={qd.trangThai}
+                              label={nhanTrangThaiQuyetDinh(qd.trangThai)}
                               tone={
                                 qd.trangThai === 'DA_AP_DUNG' || qd.trangThai === 'DA_DUYET'
                                   ? 'success'
@@ -309,9 +356,32 @@ export function HrDecisionsReportPage() {
                                     : 'danger'
                               }
                             />
+                            {qd.lyDoThuHoi && (
+                              <div className="muted-text text-danger" style={{ fontSize: 12 }}>
+                                {qd.trangThai === 'DU_THAO' ? 'Trả lại: ' : 'Lý do: '}{qd.lyDoThuHoi}
+                              </div>
+                            )}
                           </td>
                           <td>
                             <div className="row-actions">
+                              {qd.trangThai === 'DU_THAO' && hasPerm('HR-14') && sameCreator && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => openEditDraft(qd)}
+                                  >
+                                    <Pencil size={14} /> Sửa
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm danger-text"
+                                    onClick={() => setConfirmAction({ qd, mode: 'DELETE_DRAFT' })}
+                                  >
+                                    <Trash2 size={14} /> Xóa
+                                  </button>
+                                </>
+                              )}
                               {qd.trangThai === 'DU_THAO' && hasPerm('HR-15') && (
                                 <>
                                   <button
@@ -325,7 +395,18 @@ export function HrDecisionsReportPage() {
                                   </button>
                                   <button
                                     type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    disabled={sameCreator}
+                                    title={sameCreator ? 'Nguyên tắc bốn mắt V4: không thể tự trả lại quyết định do mình soạn' : undefined}
+                                    onClick={() => setConfirmAction({ qd, mode: 'RETURN' })}
+                                  >
+                                    <Undo2 size={14} /> Trả lại
+                                  </button>
+                                  <button
+                                    type="button"
                                     className="btn btn-secondary btn-sm danger-text"
+                                    disabled={sameCreator}
+                                    title={sameCreator ? 'Nguyên tắc bốn mắt V4: không thể tự từ chối quyết định do mình soạn' : undefined}
                                     onClick={() => setConfirmAction({ qd, mode: 'REJECT' })}
                                   >
                                     <XCircle size={14} /> Từ chối
@@ -434,12 +515,10 @@ export function HrDecisionsReportPage() {
       )}
 
       {draftOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Soạn quyết định nhân sự (UC-HR-14)</h3>
-              <button type="button" className="icon-btn" onClick={() => setDraftOpen(false)}><X size={18} /></button>
-            </div>
+        <HrModal
+          title={editingQd ? 'Sửa dự thảo quyết định nhân sự (UC-HR-14)' : 'Soạn quyết định nhân sự (UC-HR-14)'}
+          onClose={() => setDraftOpen(false)}
+        >
             <form onSubmit={(e) => void handleDraftSubmit(e)} className="modal-body">
               <div className="form-grid">
                 <div className="form-group">
@@ -506,11 +585,10 @@ export function HrDecisionsReportPage() {
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setDraftOpen(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>Lưu quyết định dự thảo</button>
+                <button type="submit" className="btn btn-primary" disabled={submitting}>{editingQd ? 'Lưu sửa dự thảo' : 'Lưu quyết định dự thảo'}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       <ConfirmModal
@@ -522,12 +600,16 @@ export function HrDecisionsReportPage() {
               : 'Phê duyệt quyết định nhân sự'
             : confirmAction?.mode === 'REJECT'
               ? 'Từ chối quyết định nhân sự'
-              : 'Thu hồi quyết định nhân sự'
+              : confirmAction?.mode === 'RETURN'
+                ? 'Trả lại dự thảo quyết định'
+                : confirmAction?.mode === 'DELETE_DRAFT'
+                  ? 'Xóa dự thảo quyết định'
+                  : 'Thu hồi quyết định nhân sự'
         }
         description={
           <span>
             Quyết định <strong>{confirmAction?.qd.soQuyetDinh}</strong> áp dụng cho{' '}
-            <strong>{confirmAction?.qd.hoTenNhanVien}</strong> ({confirmAction?.qd.loaiQuyetDinh}).
+            <strong>{confirmAction?.qd.hoTenNhanVien}</strong> ({confirmAction ? nhanLoaiQuyetDinh(confirmAction.qd.loaiQuyetDinh) : ''}).
           </span>
         }
         confirmLabel={
@@ -536,8 +618,8 @@ export function HrDecisionsReportPage() {
             : 'Xác nhận'
         }
         danger={confirmAction?.mode !== 'APPROVE'}
-        requireReason={confirmAction?.mode !== 'APPROVE'}
-        reasonLabel="Lý do từ chối / thu hồi"
+        requireReason={confirmAction?.mode !== 'APPROVE' && confirmAction?.mode !== 'DELETE_DRAFT'}
+        reasonLabel={confirmAction?.mode === 'RETURN' ? 'Ý kiến trả lại' : 'Lý do từ chối / thu hồi'}
         submitting={submitting}
         onConfirm={(r) => void handleConfirmAction(r)}
         onCancel={() => setConfirmAction(null)}

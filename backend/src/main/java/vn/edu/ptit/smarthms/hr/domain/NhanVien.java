@@ -13,7 +13,7 @@ import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Thực thể ánh xạ bảng tblNhanVien làm gốc liên kết tài khoản SYS và hành nghề EMR
  */
 @Entity

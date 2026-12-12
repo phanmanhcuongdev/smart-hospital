@@ -3,6 +3,8 @@ import { TrangPhanHoi } from '../../common/types/api';
 import {
   BaoCaoNhanLucPhanHoi,
   DaoTaoPhanHoi,
+  DaoTaoTheoLopPhanHoi,
+  DaoTaoTheoLopYeuCau,
   GiayPhepPhanHoi,
   GioiTinh,
   HopDongPhanHoi,
@@ -24,7 +26,7 @@ import {
 } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Tầng gọi REST API của module HR (UC-HR-01..19)
  */
 
@@ -49,6 +51,25 @@ export const hrApi = {
     kichThuoc?: number;
   }): Promise<TrangPhanHoi<NhanVienTomTatPhanHoi>> {
     return apiRequest(`/api/hr/nhan-vien${toQuery(params)}`);
+  },
+
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Xuất danh sách nhân viên CSV/Excel theo bộ lọc hiện tại (BUG-HR-21)
+   */
+  xuatDanhSachNhanVien(
+    params: {
+      tuKhoa?: string;
+      khoaId?: string;
+      viTriId?: string;
+      trangThai?: TrangThaiNhanVien | '';
+    },
+    dinhDang: 'csv' | 'xlsx' = 'csv'
+  ): Promise<void> {
+    return downloadFile(
+      `/api/hr/nhan-vien/xuat${toQuery({ ...params, dinhDang })}`,
+      `danh-sach-nhan-vien.${dinhDang}`
+    );
   },
 
   chiTietNhanVien(id: string): Promise<NhanVienChiTietPhanHoi> {
@@ -253,6 +274,17 @@ export const hrApi = {
     });
   },
 
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Ghi đào tạo CME cho nhiều nhân viên theo lớp trong một lần (BUG-HR-21)
+   */
+  ghiDaoTaoTheoLop(payload: DaoTaoTheoLopYeuCau): Promise<DaoTaoTheoLopPhanHoi> {
+    return apiRequest('/api/hr/dao-tao/theo-lop', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   danhSachQuyetDinh(params: {
     trangThai?: TrangThaiQuyetDinh | '';
     loaiQuyetDinh?: LoaiQuyetDinh | '';
@@ -277,10 +309,37 @@ export const hrApi = {
     });
   },
 
-  duyetQuyetDinh(id: string, pheDuyet: boolean, lyDoThuHoi?: string): Promise<QuyetDinhNhanSuPhanHoi> {
+  suaQuyetDinhDuThao(
+    id: string,
+    payload: {
+      soQuyetDinh: string;
+      tblNhanVienId: string;
+      loaiQuyetDinh: LoaiQuyetDinh;
+      ngayHieuLuc: string;
+      lyDo: string;
+      khoaMoiId?: string;
+      viTriMoiId?: string;
+    }
+  ): Promise<QuyetDinhNhanSuPhanHoi> {
+    return apiRequest(`/api/hr/quyet-dinh/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  xoaQuyetDinhDuThao(id: string): Promise<void> {
+    return apiRequest(`/api/hr/quyet-dinh/${id}`, { method: 'DELETE' });
+  },
+
+  duyetQuyetDinh(
+    id: string,
+    pheDuyet: boolean,
+    lyDoThuHoi?: string,
+    traLai?: boolean
+  ): Promise<QuyetDinhNhanSuPhanHoi> {
     return apiRequest(`/api/hr/quyet-dinh/${id}/duyet`, {
       method: 'POST',
-      body: JSON.stringify({ pheDuyet, lyDoThuHoi }),
+      body: JSON.stringify({ pheDuyet, lyDoThuHoi, traLai }),
     });
   },
 
@@ -308,6 +367,17 @@ export const hrApi = {
     });
   },
 
+  duyetKhenThuongKyLuat(
+    id: string,
+    pheDuyet: boolean,
+    lyDoTuChoi?: string
+  ): Promise<KhenThuongKyLuatPhanHoi> {
+    return apiRequest(`/api/hr/khen-thuong-ky-luat/${id}/duyet`, {
+      method: 'POST',
+      body: JSON.stringify({ pheDuyet, lyDoTuChoi }),
+    });
+  },
+
   dieuChuyenNhanVien(
     nhanVienId: string,
     payload: {
@@ -328,7 +398,10 @@ export const hrApi = {
     return apiRequest('/api/hr/bao-cao/nhan-luc');
   },
 
-  xuatBaoCaoNhanLuc(): Promise<void> {
-    return downloadFile('/api/hr/bao-cao/nhan-luc/xuat', 'bao-cao-nhan-luc.csv');
+  xuatBaoCaoNhanLuc(dinhDang: 'csv' | 'xlsx' = 'csv'): Promise<void> {
+    return downloadFile(
+      `/api/hr/bao-cao/nhan-luc/xuat?dinhDang=${dinhDang}`,
+      `bao-cao-nhan-luc.${dinhDang}`
+    );
   },
 };

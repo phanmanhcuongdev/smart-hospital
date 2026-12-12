@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Edit3, Eye, Plus, Search, Trash2, X } from 'lucide-react';
+import { Download, Edit3, Eye, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../common/auth/AuthContext';
 import { ConfirmModal } from '../../common/components/ConfirmModal';
 import { SearchableAutocomplete } from '../../common/components/SearchableAutocomplete';
@@ -14,6 +14,8 @@ import {
 } from '../../common/components/StateViews';
 import { TrangPhanHoi } from '../../common/types/api';
 import { hrApi } from './hrApi';
+import { HrModal } from './HrModal';
+import { nhanTrangThaiNhanVien } from './hrLabels';
 import {
   GioiTinh,
   KhoaPhongPhanHoi,
@@ -23,13 +25,15 @@ import {
 } from './hrTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình tìm kiếm, lọc, thêm, sửa, xóa nhập nhầm hồ sơ nhân viên (MH-HR-01, 02; UC-HR-01..04)
  */
 export function EmployeeListPage() {
-  const { hasPerm } = useAuth();
+  const { user, hasPerm, hasAnyPerm } = useAuth();
   const [tuKhoa, setTuKhoa] = useState('');
   const [filterKhoa, setFilterKhoa] = useState<KhoaPhongPhanHoi | null>(null);
+  const [filterViTri, setFilterViTri] = useState<ViTriViecLamPhanHoi | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [trangThai, setTrangThai] = useState<TrangThaiNhanVien | ''>('');
   const [trang, setTrang] = useState(0);
   const [data, setData] = useState<TrangPhanHoi<NhanVienTomTatPhanHoi> | null>(null);
@@ -57,6 +61,26 @@ export function EmployeeListPage() {
   const [deleteTarget, setDeleteTarget] = useState<NhanVienTomTatPhanHoi | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Phạm vi toàn viện suy từ các quyền quản trị HR; không có thì khóa bộ lọc theo khoa của người dùng (BUG-HR-21)
+  const phamViToanVien = hasAnyPerm([
+    'HR-02', 'HR-03', 'HR-04', 'HR-07', 'HR-08', 'HR-09', 'HR-14', 'HR-15', 'HR-16', 'HR-19',
+  ]);
+  const khoaBiKhoa = !phamViToanVien && Boolean(user?.khoaPhongId);
+
+  useEffect(() => {
+    if (khoaBiKhoa && user?.khoaPhongId) {
+      setFilterKhoa({
+        id: user.khoaPhongId,
+        maKhoa: '',
+        tenKhoa: user.tenKhoaPhong ?? 'Khoa của bạn',
+        loaiKhoa: 'LAM_SANG',
+        dangHoatDong: true,
+        soNhanVienDangLam: 0,
+        phienBan: 0,
+      });
+    }
+  }, [khoaBiKhoa, user?.khoaPhongId, user?.tenKhoaPhong]);
+
   const loadList = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -64,9 +88,10 @@ export function EmployeeListPage() {
       const res = await hrApi.danhSachNhanVien({
         tuKhoa,
         khoaId: filterKhoa?.id,
+        viTriId: filterViTri?.id,
         trangThai,
         trang,
-        kichThuoc: 10,
+        kichThuoc: 20,
       });
       setData(res);
     } catch (err) {
@@ -74,7 +99,7 @@ export function EmployeeListPage() {
     } finally {
       setLoading(false);
     }
-  }, [tuKhoa, filterKhoa, trangThai, trang]);
+  }, [tuKhoa, filterKhoa, filterViTri, trangThai, trang]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void loadList(), 220);
@@ -197,6 +222,28 @@ export function EmployeeListPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Xuất danh sách nhân viên CSV/Excel theo bộ lọc hiện tại (BUG-HR-21)
+   */
+  const handleExportList = async (dinhDang: 'csv' | 'xlsx') => {
+    setExporting(true);
+    try {
+      await hrApi.xuatDanhSachNhanVien(
+        { tuKhoa, khoaId: filterKhoa?.id, viTriId: filterViTri?.id, trangThai },
+        dinhDang
+      );
+      setToast({
+        type: 'success',
+        message: dinhDang === 'xlsx' ? 'Đang tải xuống danh sách nhân viên Excel.' : 'Đang tải xuống danh sách nhân viên CSV.',
+      });
+    } catch (err) {
+      setToast({ type: 'error', message: err instanceof Error ? err.message : 'Xuất danh sách nhân viên thất bại.' });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const statusTone = (st: TrangThaiNhanVien) =>
     st === 'DANG_LAM_VIEC' ? 'success' : st === 'TAM_DINH_CHI' ? 'warning' : st === 'DA_NGHI_VIEC' ? 'danger' : 'info';
 
@@ -207,12 +254,22 @@ export function EmployeeListPage() {
           <h1>Quản lý Hồ sơ Nhân viên</h1>
           <p>Tìm kiếm có dấu/không dấu, phân trang phía server và che CCCD theo phạm vi quyền</p>
         </div>
-        {hasPerm('HR-02') && (
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            <Plus size={16} />
-            <span>Thêm nhân viên</span>
+        <div className="inline-actions">
+          <button type="button" className="btn btn-secondary" disabled={exporting} onClick={() => void handleExportList('csv')}>
+            <Download size={16} />
+            <span>Xuất CSV</span>
           </button>
-        )}
+          <button type="button" className="btn btn-secondary" disabled={exporting} onClick={() => void handleExportList('xlsx')}>
+            <Download size={16} />
+            <span>Xuất Excel</span>
+          </button>
+          {hasPerm('HR-02') && (
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Plus size={16} />
+              <span>Thêm nhân viên</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <ToastBanner toast={toast} onClose={() => setToast(null)} />
@@ -235,7 +292,9 @@ export function EmployeeListPage() {
           <div style={{ minWidth: 240 }}>
             <SearchableAutocomplete
               value={filterKhoa}
+              disabled={khoaBiKhoa}
               onChange={(k) => {
+                if (khoaBiKhoa) return;
                 setFilterKhoa(k);
                 setTrang(0);
               }}
@@ -246,6 +305,24 @@ export function EmployeeListPage() {
               renderOption={(k) => (
                 <div>
                   <strong>{k.tenKhoa}</strong> <span className="muted-text">({k.maKhoa})</span>
+                </div>
+              )}
+            />
+          </div>
+          <div style={{ minWidth: 240 }}>
+            <SearchableAutocomplete
+              value={filterViTri}
+              onChange={(v) => {
+                setFilterViTri(v);
+                setTrang(0);
+              }}
+              onSearch={searchViTri}
+              getKey={(v) => v.id}
+              getLabel={(v) => v.tenViTri}
+              placeholder="Lọc theo vị trí việc làm..."
+              renderOption={(v) => (
+                <div>
+                  <strong>{v.tenViTri}</strong> <span className="muted-text">({v.maViTri})</span>
                 </div>
               )}
             />
@@ -265,6 +342,12 @@ export function EmployeeListPage() {
             <option value="DA_NGHI_VIEC">Đã nghỉ việc</option>
           </select>
         </div>
+
+        {khoaBiKhoa && (
+          <p className="muted-text" style={{ marginTop: 8 }}>
+            Phạm vi khoa của bạn: bộ lọc khoa/phòng đã khóa theo quyền, chỉ xem nhân viên thuộc khoa này.
+          </p>
+        )}
 
         {loading && <LoadingState />}
         {!loading && error && <ErrorState message={error} onRetry={() => void loadList()} />}
@@ -296,7 +379,7 @@ export function EmployeeListPage() {
                         <div>{nv.tenKhoaPhong || '—'}</div>
                         <div className="muted-text">{nv.tenViTriViecLam || '—'}</div>
                       </td>
-                      <td><StatusBadge label={nv.trangThai} tone={statusTone(nv.trangThai)} /></td>
+                      <td><StatusBadge label={nhanTrangThaiNhanVien(nv.trangThai)} tone={statusTone(nv.trangThai)} /></td>
                       <td>
                         <div className="row-actions">
                           {hasPerm('HR-05') && (
@@ -305,7 +388,7 @@ export function EmployeeListPage() {
                               <span>Hồ sơ</span>
                             </Link>
                           )}
-                          {hasPerm('HR-03') && (
+                          {hasPerm('HR-03') && nv.trangThai !== 'DA_NGHI_VIEC' && (
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
@@ -317,7 +400,7 @@ export function EmployeeListPage() {
                               <span>Sửa</span>
                             </button>
                           )}
-                          {hasPerm('HR-04') && (
+                          {hasPerm('HR-04') && nv.trangThai === 'CHO_NHAN_VIEC' && (
                             <button
                               type="button"
                               className="btn btn-danger btn-sm"
@@ -346,14 +429,11 @@ export function EmployeeListPage() {
       </div>
 
       {modalOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card modal-lg">
-            <div className="modal-header">
-              <h3>{editing ? 'Cập nhật hồ sơ nhân viên (UC-HR-03)' : 'Thêm hồ sơ nhân viên (UC-HR-02)'}</h3>
-              <button type="button" className="icon-btn" onClick={() => setModalOpen(false)} aria-label="Đóng">
-                <X size={18} />
-              </button>
-            </div>
+        <HrModal
+          title={editing ? 'Cập nhật hồ sơ nhân viên (UC-HR-03)' : 'Thêm hồ sơ nhân viên (UC-HR-02)'}
+          onClose={() => setModalOpen(false)}
+          cardClassName="modal-card modal-lg"
+        >
             <form onSubmit={(e) => void handleSave(e)}>
               <div className="modal-body form-grid">
                 <div className="form-group">
@@ -435,8 +515,7 @@ export function EmployeeListPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       <ConfirmModal
