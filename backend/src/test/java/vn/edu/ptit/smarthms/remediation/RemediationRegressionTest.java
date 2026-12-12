@@ -2,6 +2,8 @@ package vn.edu.ptit.smarthms.remediation;
 
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -98,13 +100,34 @@ class RemediationRegressionTest {
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17.2-alpine");
 
     @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Cô lập các ca mở lượt khỏi lượt seed chưa kết thúc để kiểm tra B11 đúng theo dữ liệu đầu vào
+     */
+    @BeforeEach
+    void closeSeedVisitsForSharedOpenVisitFixtures() {
+        jdbcTemplate.update("""
+            UPDATE smarthms."tblLuotKham"
+            SET "trangThai" = 'DA_HUY', "lyDoHuy" = 'Đóng lượt seed trong fixture hồi quy'
+            WHERE ("tblNguoiBenhId" IN (?::uuid, ?::uuid)
+                   OR "tblNguoiBenhId" = (SELECT id FROM smarthms."tblNguoiBenh" WHERE "maNguoiBenh" = 'NB-2026-000002'))
+              AND "tblKhoaPhongId" IN (?::uuid, ?::uuid)
+              AND "trangThai" IN ('CHO_KHAM', 'DANG_KHAM', 'CHO_CLS', 'DA_CHAN_DOAN', 'DANG_DIEU_TRI', 'VANG')
+            """, NB_ALLERGY_AZI_ID, NB_THUONG_ID, KHOA_KKB_ID, KHOA_NOI_ID);
+    }
+
+    @AfterEach
+    void removeTemporaryB12LicenseFixture() {
+        jdbcTemplate.update("DELETE FROM smarthms.\"tblGiayPhepHanhNghe\" WHERE \"soGiayPhep\" = 'CCHN-RV004-TEMP'");
+    }
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private ObjectMapper objectMapper;
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private CanLamSangDonThuocService clsDonThuocService;
@@ -217,16 +240,27 @@ class RemediationRegressionTest {
 
         String bs03NvId = jdbcTemplate.queryForObject(
             "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs03'", String.class);
+        String bs01NvId = jdbcTemplate.queryForObject(
+            "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs01'", String.class);
+        String patientId = jdbcTemplate.queryForObject("""
+            SELECT nb.id::text FROM smarthms."tblNguoiBenh" nb
+            WHERE nb."trangThai" = 'HOAT_DONG' AND NOT EXISTS (
+                SELECT 1 FROM smarthms."tblLuotKham" lk
+                WHERE lk."tblNguoiBenhId" = nb.id
+                  AND lk."tblKhoaPhongId" IN (?::uuid, ?::uuid)
+                  AND lk."trangThai" IN ('CHO_KHAM', 'DANG_KHAM', 'CHO_CLS', 'DA_CHAN_DOAN', 'DANG_DIEU_TRI', 'VANG')
+            ) ORDER BY nb."maNguoiBenh" LIMIT 1
+            """, String.class, KHOA_KKB_ID, KHOA_NOI_ID);
 
-        // Mở 1 lượt khám KKB và 1 lượt khám Khoa Nội cho cùng người bệnh NB_THUONG_ID
+        // Mở lượt KKB bằng BS đúng khoa, rồi tạo lượt Khoa Nội riêng cho cùng người bệnh để kiểm tra IDOR.
         MvcResult resKkb = mockMvc.perform(post("/api/emr/luot-kham")
                 .cookie(lt.sessionCookie(), lt.csrfCookie())
                 .header("X-XSRF-TOKEN", lt.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
-                    "nguoiBenhId", NB_THUONG_ID,
+                    "nguoiBenhId", patientId,
                     "khoaPhongId", KHOA_KKB_ID,
-                    "bacSiPhuTrachId", BS01_NV_ID,
+                    "bacSiPhuTrachId", bs01NvId,
                     "loaiLuotKham", "NGOAI_TRU",
                     "lyDoDenKham", "Khám kiểm tra tại KKB"
                 ))))
@@ -238,7 +272,7 @@ class RemediationRegressionTest {
         jdbcTemplate.update(
             "INSERT INTO smarthms.\"tblLuotKham\" (\"id\", \"maLuotKham\", \"tblNguoiBenhId\", \"tblKhoaPhongId\", \"bacSiPhuTrachId\", \"loaiLuotKham\", \"thoiGianVao\", \"trangThai\", \"lyDoDenKham\", \"phienBan\") "
                 + "VALUES (?::uuid, ?, ?::uuid, ?::uuid, ?::uuid, 'NOI_TRU', now() - interval '1 day', 'DANG_DIEU_TRI', 'Điều trị bí mật tại Khoa Nội', 0)",
-            noiLkId, "LK-NOI-IDOR-" + (System.nanoTime() % 100000), NB_THUONG_ID, KHOA_NOI_ID, bs03NvId
+            noiLkId, "LK-NOI-IDOR-" + (System.nanoTime() % 100000), patientId, KHOA_NOI_ID, bs03NvId
         );
 
         // RV-006 (IDOR): bs01 (scope K tại KKB) và bs02 (scope R) xem lịch sử NB KHÔNG được thấy lượt Khoa Nội (noiLkId)
@@ -258,7 +292,7 @@ class RemediationRegressionTest {
             assertThat(h.get("id").asText()).isNotEqualTo(noiLkId);
         }
 
-        MvcResult histRes = mockMvc.perform(get("/api/emr/nguoi-benh/" + NB_THUONG_ID + "/lich-su").cookie(bs01.sessionCookie()))
+        MvcResult histRes = mockMvc.perform(get("/api/emr/nguoi-benh/" + patientId + "/lich-su").cookie(bs01.sessionCookie()))
             .andExpect(status().isOk())
             .andReturn();
         for (JsonNode h : objectMapper.readTree(histRes.getResponse().getContentAsString()).get("duLieu")) {
@@ -297,6 +331,14 @@ class RemediationRegressionTest {
         String expiredDocNvId = jdbcTemplate.queryForObject(
             "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs04'", String.class);
         if (expiredDocNvId != null) {
+            String patientForLicenseTest = jdbcTemplate.queryForObject("""
+                SELECT nb.id::text FROM smarthms."tblNguoiBenh" nb
+                WHERE nb."trangThai" = 'HOAT_DONG' AND NOT EXISTS (
+                    SELECT 1 FROM smarthms."tblLuotKham" lk
+                    WHERE lk."tblNguoiBenhId" = nb.id AND lk."tblKhoaPhongId" = ?::uuid
+                      AND lk."trangThai" IN ('CHO_KHAM', 'DANG_KHAM', 'CHO_CLS', 'DA_CHAN_DOAN', 'DANG_DIEU_TRI', 'VANG')
+                ) ORDER BY nb."maNguoiBenh" LIMIT 1
+                """, String.class, KHOA_NOI_ID);
             jdbcTemplate.update(
                 "UPDATE smarthms.\"tblGiayPhepHanhNghe\" SET \"trangThaiXacMinh\" = 'THU_HOI', \"lyDoThuHoi\" = 'Test GPHN thu hồi' WHERE \"tblNhanVienId\" = ?::uuid",
                 expiredDocNvId
@@ -308,7 +350,7 @@ class RemediationRegressionTest {
                     .header("X-XSRF-TOKEN", lt.csrfToken())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(Map.of(
-                        "nguoiBenhId", NB_THUONG_ID,
+                        "nguoiBenhId", patientForLicenseTest,
                         "khoaPhongId", KHOA_NOI_ID,
                         "bacSiPhuTrachId", expiredDocNvId,
                         "loaiLuotKham", "NGOAI_TRU",
@@ -322,6 +364,14 @@ class RemediationRegressionTest {
             );
         }
 
+        String patientForLockTest = jdbcTemplate.queryForObject("""
+            SELECT nb.id::text FROM smarthms."tblNguoiBenh" nb
+            WHERE nb."trangThai" = 'HOAT_DONG' AND NOT EXISTS (
+                SELECT 1 FROM smarthms."tblLuotKham" lk
+                WHERE lk."tblNguoiBenhId" = nb.id AND lk."tblKhoaPhongId" = ?::uuid
+                  AND lk."trangThai" IN ('CHO_KHAM', 'DANG_KHAM', 'CHO_CLS', 'DA_CHAN_DOAN', 'DANG_DIEU_TRI', 'VANG')
+            ) ORDER BY nb."maNguoiBenh" LIMIT 1
+            """, String.class, KHOA_KKB_ID);
         // Khóa bệnh án bằng 2 bác sĩ đủ điều kiện: bs02 lưu bệnh sử + trình ký, bs02 tự duyệt bị chặn 403 (V4),
         // bs01 (ROLE_TK, != bs02) duyệt khóa -> DA_KHOA, sau đó mọi API ghi đều phải trả 400
         String bs02NvId = jdbcTemplate.queryForObject(
@@ -344,7 +394,7 @@ class RemediationRegressionTest {
                     .header("X-XSRF-TOKEN", lt.csrfToken())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(Map.of(
-                        "nguoiBenhId", NB_THUONG_ID,
+                        "nguoiBenhId", patientForLockTest,
                         "khoaPhongId", KHOA_KKB_ID,
                         "bacSiPhuTrachId", bs02NvId,
                         "loaiLuotKham", "NGOAI_TRU",
@@ -645,10 +695,28 @@ class RemediationRegressionTest {
         AuthSession lt = login("lt01");
         AuthSession bs01 = login("bs01");
         AuthSession bs02 = login("bs02");
+        AuthSession bs03 = login("bs03");
         AuthSession qlhs = login("qlhs01");
+        AuthSession qlhs02 = login("qlhs02");
         AuthSession qlns = login("qlns01");
         AuthSession bgd = login("bgd01");
         AuthSession qtht = login("qtht01");
+
+        String bs02EmployeeId = jdbcTemplate.queryForObject(
+            "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs02'", String.class);
+        Integer bs02ValidLicenseCount = jdbcTemplate.queryForObject("""
+            SELECT COUNT(*) FROM smarthms."tblGiayPhepHanhNghe"
+            WHERE "tblNhanVienId" = ?::uuid AND "trangThaiXacMinh" = 'DA_XAC_MINH'
+              AND "ngayCap" <= CURRENT_DATE AND ("ngayHetHan" IS NULL OR "ngayHetHan" >= CURRENT_DATE)
+            """, Integer.class, bs02EmployeeId);
+        if (bs02ValidLicenseCount == null || bs02ValidLicenseCount == 0) {
+            jdbcTemplate.update("""
+                INSERT INTO smarthms."tblGiayPhepHanhNghe"
+                    ("id", "soGiayPhep", "tblNhanVienId", "phamViHanhNghe", "noiCap", "ngayCap", "ngayHetHan", "trangThaiXacMinh")
+                VALUES (gen_random_uuid(), 'CCHN-RV004-TEMP', ?::uuid, 'Khám bệnh đa khoa', 'Sở Y tế Hà Nội', CURRENT_DATE - 365, CURRENT_DATE + 365, 'DA_XAC_MINH')
+                ON CONFLICT ("soGiayPhep") DO NOTHING
+                """, bs02EmployeeId);
+        }
 
         // 1. Tạo lượt khám để kiểm thử phiếu mượn, chuyển tuyến V4, fallback CLS/Đơn thuốc QG, tồn kho & ICD-10
         MvcResult openRes = mockMvc.perform(post("/api/emr/luot-kham")
@@ -658,7 +726,8 @@ class RemediationRegressionTest {
                 .content(objectMapper.writeValueAsString(Map.of(
                     "nguoiBenhId", NB_ALLERGY_AZI_ID,
                     "khoaPhongId", KHOA_KKB_ID,
-                    "bacSiPhuTrachId", BS01_NV_ID,
+                    "bacSiPhuTrachId", jdbcTemplate.queryForObject(
+                        "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs02'", String.class),
                     "loaiLuotKham", "NGOAI_TRU",
                     "lyDoDenKham", "Sốt cao ho đờm kiểm thử fallback và tồn kho"
                 ))))
@@ -666,13 +735,65 @@ class RemediationRegressionTest {
             .andReturn();
         String lkId = objectMapper.readTree(openRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
 
+        MvcResult loanEncounterRes = mockMvc.perform(post("/api/emr/luot-kham")
+                .cookie(lt.sessionCookie(), lt.csrfCookie())
+                .header("X-XSRF-TOKEN", lt.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "nguoiBenhId", NB_THUONG_ID,
+                    "khoaPhongId", KHOA_KKB_ID,
+                    "bacSiPhuTrachId", jdbcTemplate.queryForObject(
+                        "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs03'", String.class),
+                    "loaiLuotKham", "NGOAI_TRU",
+                    "lyDoDenKham", "Lượt kiểm thử hồ sơ khóa để mượn"
+                ))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String lkLoanId = objectMapper.readTree(loanEncounterRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+
         String baId = jdbcTemplate.queryForObject(
-            "SELECT id::text FROM smarthms.\"tblBenhAn\" WHERE \"tblLuotKhamId\" = ?::uuid", String.class, lkId);
+            "SELECT id::text FROM smarthms.\"tblBenhAn\" WHERE \"tblLuotKhamId\" = ?::uuid", String.class, lkLoanId);
+        String draftBaCode = jdbcTemplate.queryForObject(
+            "SELECT \"maBenhAn\" FROM smarthms.\"tblBenhAn\" WHERE id = ?::uuid", String.class, baId);
+        MvcResult draftLoanLookup = mockMvc.perform(get("/api/emr/benh-an/tra-cuu-muon?tuKhoa=" + draftBaCode)
+                .cookie(qlhs02.sessionCookie()))
+            .andExpect(status().isOk()).andReturn();
+        assertThat(objectMapper.readTree(draftLoanLookup.getResponse().getContentAsString()).get("duLieu").get("danhSach"))
+            .isEmpty();
+        mockMvc.perform(post("/api/emr/phieu-muon")
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie()).header("X-XSRF-TOKEN", qlhs02.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("benhAnId", baId, "lyDoMuon", "Không mượn bệnh án nháp"))))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/emr/luot-kham/" + lkLoanId + "/benh-su")
+                .cookie(bs03.sessionCookie(), bs03.csrfCookie())
+                .header("X-XSRF-TOKEN", bs03.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("benhSu", "Khám bệnh phục vụ hồ sơ mượn"))))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/api/emr/benh-an/" + baId + "/trinh-ky")
+                .cookie(bs03.sessionCookie(), bs03.csrfCookie())
+                .header("X-XSRF-TOKEN", bs03.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true,\"matKhauXacNhan\":\"SmartHMS@2026\"}"))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/api/emr/benh-an/" + baId + "/khoa")
+                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
+                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true,\"matKhauXacNhan\":\"SmartHMS@2026\"}"))
+            .andExpect(status().isOk());
+        MvcResult lockedLoanLookup = mockMvc.perform(get("/api/emr/benh-an/tra-cuu-muon?tuKhoa=" + draftBaCode)
+                .cookie(qlhs02.sessionCookie()))
+            .andExpect(status().isOk()).andReturn();
+        assertThat(objectMapper.readTree(lockedLoanLookup.getResponse().getContentAsString())
+            .get("duLieu").get("danhSach").toString()).contains(baId);
 
         // RV-004: State machine phiếu mượn bệnh án
         MvcResult pmRes = mockMvc.perform(post("/api/emr/phieu-muon")
-                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
-                .header("X-XSRF-TOKEN", bs02.csrfToken())
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie())
+                .header("X-XSRF-TOKEN", qlhs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
                     "benhAnId", baId,
@@ -683,32 +804,116 @@ class RemediationRegressionTest {
             .andReturn();
         String pmId = objectMapper.readTree(pmRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
 
+        mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/xu-ly?trangThaiMoi=DANG_MUON&hanTra=" + LocalDate.now().plusDays(7))
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie()).header("X-XSRF-TOKEN", qlhs02.csrfToken()))
+            .andExpect(status().isForbidden());
+
         // Chặn CHO_DUYET -> DA_THU_HOI
         mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/xu-ly?trangThaiMoi=DA_THU_HOI")
                 .cookie(qlhs.sessionCookie(), qlhs.csrfCookie())
                 .header("X-XSRF-TOKEN", qlhs.csrfToken()))
             .andExpect(status().isBadRequest());
         // Hợp lệ CHO_DUYET -> DANG_MUON -> DA_THU_HOI (ghi ngayTra) -> chặn nhảy tiếp DANG_MUON
-        mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/xu-ly?trangThaiMoi=DANG_MUON")
+        mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/xu-ly?trangThaiMoi=DANG_MUON&hanTra=" + LocalDate.now().plusDays(7))
                 .cookie(qlhs.sessionCookie(), qlhs.csrfCookie())
                 .header("X-XSRF-TOKEN", qlhs.csrfToken()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.duLieu.trangThai").value("DANG_MUON"));
+        // Gia hạn chỉ được người mượn đề nghị và người khác duyệt theo V4.
+        mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/gia-han")
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie()).header("X-XSRF-TOKEN", qlhs02.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "hanTraMoi", LocalDate.now().plusDays(14).toString(), "lyDo", "Tiếp tục đối chiếu hồ sơ điều trị"
+                ))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThaiGiaHan").value("CHO_DUYET"));
+        mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/gia-han/xu-ly?pheDuyet=true")
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie()).header("X-XSRF-TOKEN", qlhs02.csrfToken()))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/gia-han/xu-ly?pheDuyet=true")
+                .cookie(qlhs.sessionCookie(), qlhs.csrfCookie()).header("X-XSRF-TOKEN", qlhs.csrfToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThaiGiaHan").value("DA_DUYET"))
+            .andExpect(jsonPath("$.duLieu.hanTra").value(LocalDate.now().plusDays(14).toString()));
+
+        // X1: chính phiên mượn đọc được đúng lượt đã duyệt, không đọc/ghi lượt khác, không tạo dữ liệu nghiệp vụ mới.
+        Integer versionsBeforeLoanRead = jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblPhienBanBenhAn\" WHERE \"tblBenhAnId\" = ?::uuid", Integer.class, baId);
+        mockMvc.perform(get("/api/emr/luot-kham/" + lkLoanId).cookie(qlhs02.sessionCookie()))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/api/emr/luot-kham/" + lkLoanId + "/benh-su")
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie()).header("X-XSRF-TOKEN", qlhs02.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"benhSu\":\"Không được ghi qua quyền mượn\"}"))
+            .andExpect(status().isForbidden());
+        Integer versionsAfterLoanRead = jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblPhienBanBenhAn\" WHERE \"tblBenhAnId\" = ?::uuid", Integer.class, baId);
+        assertThat(versionsAfterLoanRead).isEqualTo(versionsBeforeLoanRead);
+
+        String otherDepartmentDoctor = jdbcTemplate.queryForObject("""
+            SELECT nv.id::text FROM smarthms."tblNhanVien" nv JOIN smarthms."tblGiayPhepHanhNghe" gp
+              ON gp."tblNhanVienId" = nv.id AND gp."trangThaiXacMinh" = 'DA_XAC_MINH'
+             AND (gp."ngayHetHan" IS NULL OR gp."ngayHetHan" >= CURRENT_DATE)
+            WHERE nv."tblKhoaPhongId" = ?::uuid AND nv."trangThai" = 'DANG_LAM_VIEC'
+            ORDER BY nv."maNhanVien" LIMIT 1
+            """, String.class, KHOA_NOI_ID);
+        MvcResult otherVisit = mockMvc.perform(post("/api/emr/luot-kham")
+                .cookie(lt.sessionCookie(), lt.csrfCookie()).header("X-XSRF-TOKEN", lt.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "nguoiBenhId", NB_THUONG_ID, "khoaPhongId", KHOA_NOI_ID, "bacSiPhuTrachId", otherDepartmentDoctor,
+                    "loaiLuotKham", "NGOAI_TRU", "lyDoDenKham", "Bệnh án khác của cùng người bệnh"
+                )))).andExpect(status().isOk()).andReturn();
+        String otherVisitId = objectMapper.readTree(otherVisit.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        mockMvc.perform(get("/api/emr/luot-kham/" + otherVisitId).cookie(qlhs02.sessionCookie()))
+            .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/xu-ly?trangThaiMoi=DA_THU_HOI")
                 .cookie(qlhs.sessionCookie(), qlhs.csrfCookie())
                 .header("X-XSRF-TOKEN", qlhs.csrfToken()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.duLieu.trangThai").value("DA_THU_HOI"))
             .andExpect(jsonPath("$.duLieu.ngayTra").isNotEmpty());
+        mockMvc.perform(get("/api/emr/luot-kham/" + lkLoanId).cookie(qlhs02.sessionCookie()))
+            .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/emr/phieu-muon/" + pmId + "/xu-ly?trangThaiMoi=DANG_MUON")
                 .cookie(qlhs.sessionCookie(), qlhs.csrfCookie())
                 .header("X-XSRF-TOKEN", qlhs.csrfToken()))
             .andExpect(status().isBadRequest());
 
+        MvcResult rejectedLoan = mockMvc.perform(post("/api/emr/phieu-muon")
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie()).header("X-XSRF-TOKEN", qlhs02.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("benhAnId", baId, "lyDoMuon", "Thử từ chối có lý do"))))
+            .andExpect(status().isOk()).andReturn();
+        String rejectedLoanId = objectMapper.readTree(rejectedLoan.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        mockMvc.perform(post("/api/emr/phieu-muon/" + rejectedLoanId + "/xu-ly?trangThaiMoi=TU_CHOI")
+                .cookie(qlhs.sessionCookie(), qlhs.csrfCookie()).header("X-XSRF-TOKEN", qlhs.csrfToken()))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/emr/phieu-muon/" + rejectedLoanId + "/xu-ly?trangThaiMoi=TU_CHOI&lyDoTuChoi=Thi%E1%BA%BFu+l%C3%BD+do+c%C3%B4ng+vi%E1%BB%87c")
+                .cookie(qlhs.sessionCookie(), qlhs.csrfCookie()).header("X-XSRF-TOKEN", qlhs.csrfToken()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("TU_CHOI"));
+
+        MvcResult expiryLoan = mockMvc.perform(post("/api/emr/phieu-muon")
+                .cookie(qlhs02.sessionCookie(), qlhs02.csrfCookie()).header("X-XSRF-TOKEN", qlhs02.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("benhAnId", baId, "lyDoMuon", "Kiểm tra hết hạn ngay trong phiên"))))
+            .andExpect(status().isOk()).andReturn();
+        String expiryLoanId = objectMapper.readTree(expiryLoan.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        mockMvc.perform(post("/api/emr/phieu-muon/" + expiryLoanId + "/xu-ly?trangThaiMoi=DANG_MUON&hanTra=" + LocalDate.now().plusDays(7))
+                .cookie(qlhs.sessionCookie(), qlhs.csrfCookie()).header("X-XSRF-TOKEN", qlhs.csrfToken()))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/api/emr/luot-kham/" + lkLoanId).cookie(qlhs02.sessionCookie()))
+            .andExpect(status().isOk());
+        // Chỉ dịch ngày hết hạn trong fixture DB cô lập; logic đọc vẫn chạy thật trong cùng phiên cookie.
+        jdbcTemplate.update("UPDATE smarthms.\"tblPhieuMuonBenhAn\" SET \"hanTra\" = CURRENT_DATE - 1 WHERE id = ?::uuid", expiryLoanId);
+        mockMvc.perform(get("/api/emr/luot-kham/" + lkLoanId).cookie(qlhs02.sessionCookie()))
+            .andExpect(status().isForbidden());
+
         // RV-007: CLS moPhongLoiKetNoi=true -> THAT_BAI -> /fallback -> NHAP_TAY_FALLBACK
         MvcResult clsFailRes = mockMvc.perform(post("/api/emr/luot-kham/" + lkId + "/chi-dinh-cls")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
                     "dichVuId", DV_XET_NGHIEM_ID,
@@ -723,15 +928,15 @@ class RemediationRegressionTest {
         String clsFailId = objectMapper.readTree(clsFailRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
 
         mockMvc.perform(post("/api/emr/chi-dinh/" + clsFailId + "/fallback")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken()))
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.duLieu.trangThaiKetNoiLisPacs").value(org.hamcrest.Matchers.startsWith("Nhập tay fallback")));
 
         // RV-014 + RV-007: Kê đơn vượt tồn kho -> 400; Dị ứng không lý do -> 400; Phát hành lỗi -> NHAP + THAT_BAI -> Fallback -> DA_PHAT_HANH + SHA-256
         mockMvc.perform(post("/api/emr/luot-kham/" + lkId + "/don-thuoc")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
                     "danhSachThuoc", List.of(Map.of(
@@ -746,8 +951,8 @@ class RemediationRegressionTest {
             .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/emr/luot-kham/" + lkId + "/don-thuoc")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
                     "danhSachThuoc", List.of(Map.of(
@@ -762,8 +967,8 @@ class RemediationRegressionTest {
             .andExpect(status().isBadRequest());
 
         MvcResult rxRes = mockMvc.perform(post("/api/emr/luot-kham/" + lkId + "/don-thuoc")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
                     "danhSachThuoc", List.of(Map.of(
@@ -780,8 +985,8 @@ class RemediationRegressionTest {
         String rxId = objectMapper.readTree(rxRes.getResponse().getContentAsString()).get("duLieu").get("id").asText();
 
         mockMvc.perform(post("/api/emr/don-thuoc/" + rxId + "/phat-hanh")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
                     "matKhauXacNhan", "SmartHMS@2026",
@@ -792,8 +997,8 @@ class RemediationRegressionTest {
             .andExpect(jsonPath("$.duLieu.trangThaiLienThongQuocGia").value(org.hamcrest.Matchers.startsWith("Thất bại")));
 
         mockMvc.perform(post("/api/emr/don-thuoc/" + rxId + "/phat-hanh")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
                     "matKhauXacNhan", "SmartHMS@2026",
@@ -806,16 +1011,16 @@ class RemediationRegressionTest {
 
         // RV-013: AI ICD-10 thang điểm 0.00..1.00 và trả rỗng nếu không khớp
         mockMvc.perform(post("/api/emr/luot-kham/" + lkId + "/goi-y-icd")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("vanBanLamSang", "Sốt cao ho viêm phổi"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.duLieu[0].mucTinCay").value(org.hamcrest.Matchers.lessThanOrEqualTo(1.0)));
 
         mockMvc.perform(post("/api/emr/luot-kham/" + lkId + "/goi-y-icd")
-                .cookie(bs01.sessionCookie(), bs01.csrfCookie())
-                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .cookie(bs02.sessionCookie(), bs02.csrfCookie())
+                .header("X-XSRF-TOKEN", bs02.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("vanBanLamSang", "zzzzalpha999beta"))))
             .andExpect(status().isOk())
@@ -849,7 +1054,8 @@ class RemediationRegressionTest {
                 .header("X-XSRF-TOKEN", lt.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
-                    "nguoiBenhId", NB_ALLERGY_AZI_ID,
+                    "nguoiBenhId", jdbcTemplate.queryForObject(
+                        "SELECT id::text FROM smarthms.\"tblNguoiBenh\" WHERE \"maNguoiBenh\" = 'NB-2026-000002'", String.class),
                     "khoaPhongId", KHOA_KKB_ID,
                     "bacSiPhuTrachId", bs02NvId,
                     "loaiLuotKham", "NGOAI_TRU",

@@ -8,12 +8,15 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 import vn.edu.ptit.smarthms.hr.domain.KhoaPhong;
 import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Map;
 
 /**
  * Người thực hiện:Trần Duy Hiếu
@@ -76,6 +79,21 @@ public class LuotKham extends CoSoThucThe {
     @Column(name = "lyDoHuy", columnDefinition = "text")
     private String lyDoHuy;
 
+    @Column(name = "bilTrangThaiDongBo", nullable = false, length = 20)
+    private String bilTrangThaiDongBo = "CHUA_TAO";
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "bilPayload", columnDefinition = "jsonb")
+    private Map<String, Object> bilPayload;
+    @Column(name = "bilSoLanThu", nullable = false)
+    private Integer bilSoLanThu = 0;
+    @Column(name = "aptTrangThaiDongBo", nullable = false, length = 20)
+    private String aptTrangThaiDongBo = "CHUA_TAO";
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "aptPayload", columnDefinition = "jsonb")
+    private Map<String, Object> aptPayload;
+    @Column(name = "aptSoLanThu", nullable = false)
+    private Integer aptSoLanThu = 0;
+
     public String getMaLuotKham() { return maLuotKham; }
     public void setMaLuotKham(String maLuotKham) { this.maLuotKham = maLuotKham; }
     public NguoiBenh getNguoiBenh() { return nguoiBenh; }
@@ -102,4 +120,16 @@ public class LuotKham extends CoSoThucThe {
     public void setHenTaiKham(LocalDate henTaiKham) { this.henTaiKham = henTaiKham; }
     public String getLyDoHuy() { return lyDoHuy; }
     public void setLyDoHuy(String lyDoHuy) { this.lyDoHuy = lyDoHuy; }
+    public String getBilTrangThaiDongBo() { return bilTrangThaiDongBo; }
+    public void setBilTrangThaiDongBo(String value) { this.bilTrangThaiDongBo = value; }
+    public Map<String, Object> getBilPayload() { return bilPayload; }
+    public void setBilPayload(Map<String, Object> value) { this.bilPayload = value; }
+    public Integer getBilSoLanThu() { return bilSoLanThu; }
+    public void setBilSoLanThu(Integer value) { this.bilSoLanThu = value; }
+    public String getAptTrangThaiDongBo() { return aptTrangThaiDongBo; }
+    public void setAptTrangThaiDongBo(String value) { this.aptTrangThaiDongBo = value; }
+    public Map<String, Object> getAptPayload() { return aptPayload; }
+    public void setAptPayload(Map<String, Object> value) { this.aptPayload = value; }
+    public Integer getAptSoLanThu() { return aptSoLanThu; }
+    public void setAptSoLanThu(Integer value) { this.aptSoLanThu = value; }
 }

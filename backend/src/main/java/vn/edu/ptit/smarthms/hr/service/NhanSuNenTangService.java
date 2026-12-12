@@ -101,6 +101,17 @@ public class NhanSuNenTangService {
 
     /**
      * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Tra cứu bác sĩ đủ điều kiện và lọc giấy phép trước khi phân trang cho EMR (B5)
+     */
+    public Page<NhanVien> traCuuBacSiDuDieuKien(String tuKhoa, UUID khoaId, LocalDate ngayKiemTra, int trang, int kichThuoc) {
+        int size = Math.min(Math.max(kichThuoc, 1), 15);
+        return nhanVienRepository.timBacSiDuDieuKien(
+            ChuanHoaChuoi.khongDau(tuKhoa), khoaId, ngayKiemTra, PageRequest.of(Math.max(trang, 0), size)
+        );
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
      * Mục đích: Kiểm tra bác sĩ/nhân viên y tế còn đang làm việc và có giấy phép hành nghề hợp lệ (NOI-HR-EMR-01)
      */
     public void kiemTraDuDieuKienHanhNghe(UUID nhanVienId, String hanhDong) {
@@ -112,5 +123,21 @@ public class NhanSuNenTangService {
         if (!giayPhepHanhNgheRepository.coGiayPhepHopLe(nhanVienId, today)) {
             throw NgoaiLeHeThong.loiNghiepVu("Nhân viên chưa có giấy phép hành nghề đã xác minh còn hiệu lực để " + hanhDong + ".");
         }
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Kiểm tra bác sĩ đúng vị trí, khoa và giấy phép còn hiệu lực trước khi mở lượt (B5)
+     */
+    public void kiemTraBacSiChoLuotKham(UUID bacSiId, UUID khoaId) {
+        NhanVien bacSi = timNhanVienTheoId(bacSiId);
+        String maViTri = bacSi.getViTriViecLam() != null ? bacSi.getViTriViecLam().getMaViTri() : null;
+        if (!"BS".equals(maViTri) && !"BSCK".equals(maViTri)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Người phụ trách lượt khám phải có vị trí Bác sĩ hoặc Bác sĩ chuyên khoa.");
+        }
+        if (bacSi.getKhoaPhong() == null || !bacSi.getKhoaPhong().getId().equals(khoaId)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Bác sĩ phụ trách phải thuộc khoa/phòng của lượt khám.");
+        }
+        kiemTraDuDieuKienHanhNghe(bacSiId, "phụ trách lượt khám");
     }
 }

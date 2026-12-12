@@ -198,7 +198,7 @@ export default function App() {
           <Route
             path="/emr/luot-kham/:id"
             element={
-              <ProtectedRoute perms={['EMR-01', 'EMR-34']}>
+              <ProtectedRoute perms={['EMR-01', 'EMR-34', 'EMR-33']}>
                 <EncounterDetailPage />
               </ProtectedRoute>
             }

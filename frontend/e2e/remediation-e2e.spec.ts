@@ -40,6 +40,42 @@ async function pickAutocomplete(
 test.describe.configure({ mode: 'serial' });
 
 test.describe('Remediation E2E — Multi-role Functional & Security Flows', () => {
+  test('B11/C1/B13. lt01 nhận conflict lượt trùng; autocomplete bệnh nhân giới hạn 10 và danh sách cần EMR-01', async ({ page }) => {
+    await loginAs(page, 'lt01');
+    const nav = page.getByRole('navigation');
+    await nav.getByRole('link', { name: 'Khám bệnh & Bệnh án', exact: true }).click();
+    await page.getByRole('button', { name: 'Mở lượt khám mới' }).click();
+    const modal = page.locator('.modal-card');
+    const nbGroup = modal.locator('.form-group', { hasText: 'Người bệnh (PAT)' }).first();
+    const nbInput = nbGroup.locator('input');
+    await nbInput.click();
+    const searchResponse = page.waitForResponse((res) => {
+      const url = new URL(res.url());
+      return url.pathname === '/api/emr/nguoi-benh' && url.searchParams.get('tuKhoa') === 'nguyễn';
+    });
+    await nbInput.fill('nguyễn');
+    const response = await searchResponse;
+    expect(response.status()).toBe(200);
+    const searchJson = await response.json();
+    const expectedOptions = Math.min(searchJson.duLieu.danhSach.length, 10);
+    await expect(nbGroup.locator('.autocomplete-option')).toHaveCount(expectedOptions);
+
+    const openVisit = async (reason: string) => {
+      await pickAutocomplete(modal, 'Người bệnh (PAT)', 'NB-2026-000006', /NB-2026-000006/);
+      await pickAutocomplete(modal, 'Khoa / Phòng tiếp nhận', 'Khám', /Khám bệnh/i);
+      await pickAutocomplete(modal, 'Bác sĩ phụ trách', 'NV0003', /CCHN hợp lệ/);
+      await modal.locator('textarea').fill(reason);
+      await modal.getByRole('button', { name: 'Mở lượt khám', exact: true }).click();
+    };
+    await openVisit(`B11/C1 lần đầu ${Date.now()}`);
+    await expect(page.getByText(/Đã mở lượt khám mới thành công/)).toBeVisible();
+    await page.getByRole('button', { name: 'Mở lượt khám mới' }).click();
+    await openVisit(`B11/C1 request trùng ${Date.now()}`);
+    await expect(page.getByText(/đã có lượt khám chưa kết thúc/i)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/Không có quyền xem danh sách lượt khám \(EMR-01\)/)).toBeVisible();
+  });
+
   test('1. lt01 mở lượt khám với autocomplete NB/BS (không 403) và dd01 chuyển trạng thái Vắng/Gọi khám bền vững sau reload (RV-002, RV-005, RV-015)', async ({
     page,
   }) => {
@@ -63,7 +99,7 @@ test.describe('Remediation E2E — Multi-role Functional & Security Flows', () =
     const nbInput = modal.locator('.form-group', { hasText: 'Người bệnh (PAT)' }).locator('input');
     await nbInput.click();
     await expect(modal.getByText('Nhập tối thiểu 2 ký tự')).toBeVisible();
-    await pickAutocomplete(modal, 'Người bệnh (PAT)', 'NB-');
+    await pickAutocomplete(modal, 'Người bệnh (PAT)', 'NB-2026-000007');
     await pickAutocomplete(modal, 'Khoa / Phòng tiếp nhận', 'Khám', /Khám bệnh/i);
     await pickAutocomplete(modal, 'Bác sĩ phụ trách', 'NV0003', /CCHN hợp lệ/);
 
@@ -80,15 +116,16 @@ test.describe('Remediation E2E — Multi-role Functional & Security Flows', () =
     // dd01 (EMR-01, EMR-03) thấy lượt mới sau reload và chuyển CHO_KHAM -> VANG -> DANG_KHAM (UC-EMR-03)
     await loginAs(page, 'dd01');
     await nav.getByRole('link', { name: 'Khám bệnh & Bệnh án', exact: true }).click();
-    const rowChoKham = page.locator('table tbody tr', { hasText: 'CHO_KHAM' }).first();
+    const receptionistEncounter = page.locator('table tbody tr', { hasText: 'NB-2026-000007' });
+    const rowChoKham = receptionistEncounter.filter({ hasText: 'CHO_KHAM' }).first();
     await expect(rowChoKham).toBeVisible();
     await page.reload();
-    await expect(page.locator('table tbody tr', { hasText: 'CHO_KHAM' }).first()).toBeVisible();
+    await expect(receptionistEncounter.filter({ hasText: 'CHO_KHAM' }).first()).toBeVisible();
 
-    await page.locator('table tbody tr', { hasText: 'CHO_KHAM' }).first().getByRole('button', { name: /Vắng/ }).click();
+    await receptionistEncounter.filter({ hasText: 'CHO_KHAM' }).first().getByRole('button', { name: /Vắng/ }).click();
     await expect(page.getByText(/Đã đánh dấu vắng/)).toBeVisible();
 
-    const rowVang = page.locator('table tbody tr', { hasText: 'VANG' }).first();
+    const rowVang = receptionistEncounter.filter({ hasText: 'VANG' }).first();
     await rowVang.getByRole('button', { name: /Gọi khám/ }).click();
     await expect(page.getByText(/Đã gọi vào phòng khám/)).toBeVisible();
 
@@ -175,7 +212,8 @@ test.describe('Remediation E2E — Multi-role Functional & Security Flows', () =
     await nav.getByRole('link', { name: 'Khám bệnh & Bệnh án', exact: true }).click();
     await page.getByRole('button', { name: 'Mở lượt khám mới' }).click();
     const openModal = page.locator('.modal-card');
-    await pickAutocomplete(openModal, 'Người bệnh (PAT)', 'NB-');
+    // NB-2026-000007 được ca lễ tân trước đó mở lượt; dùng NB-000008 để fixture không va chạm theo thứ tự suite.
+    await pickAutocomplete(openModal, 'Người bệnh (PAT)', 'NB-2026-000008');
     await pickAutocomplete(openModal, 'Khoa / Phòng tiếp nhận', 'Khám', /Khám bệnh/i);
     await pickAutocomplete(openModal, 'Bác sĩ phụ trách', 'NV0004', /CCHN hợp lệ/);
     const bs02Reason = `E2E BS02 ${Date.now() % 100000}`;

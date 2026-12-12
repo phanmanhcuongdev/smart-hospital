@@ -2,6 +2,7 @@ package vn.edu.ptit.smarthms.hr.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -169,7 +170,7 @@ public class QuyetDinhDieuChuyenService {
     @Transactional
     public HrPhanHoiDto.QuyetDinhNhanSuPhanHoi duyetQuyetDinh(UUID id, HrYeuCauDto.DuyetQuyetDinhYeuCau yeuCau) {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-15", "QuyetDinhNhanSu", id.toString());
-        QuyetDinhNhanSu qd = quyetDinhRepository.findById(id)
+        QuyetDinhNhanSu qd = quyetDinhRepository.findByIdForUpdate(id)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy quyết định nhân sự."));
 
         if (qd.getTrangThai() != QuyetDinhNhanSu.TrangThai.DU_THAO) {
@@ -195,56 +196,35 @@ public class QuyetDinhDieuChuyenService {
             return mapQuyetDinh(qd);
         }
 
-        NhanVien nv = qd.getNhanVien();
-        NhanVien.TrangThai trangThaiCu = nv.getTrangThai();
-        UUID khoaCuId = nv.getKhoaPhong() != null ? nv.getKhoaPhong().getId() : null;
+        qd.setTrangThai(QuyetDinhNhanSu.TrangThai.DA_DUYET);
+        qd = quyetDinhRepository.save(qd);
+        boolean denHan = !qd.getNgayHieuLuc().isAfter(LocalDate.now(VN_ZONE));
+        if (denHan) {
+            apDungQuyetDinhDaDuyet(qd, user.taiKhoanId());
+        }
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "QuyetDinhNhanSu", qd.getSoQuyetDinh(),
+            Map.of("trangThai", "DU_THAO"), Map.of("trangThai", qd.getTrangThai().name(),
+                "daApDung", qd.isDaApDung(), "loai", qd.getLoaiQuyetDinh().name()));
+        return mapQuyetDinh(qd);
+    }
 
-        switch (qd.getLoaiQuyetDinh()) {
-            case TIEP_NHAN, CHO_TRO_LAI -> nv.setTrangThai(NhanVien.TrangThai.DANG_LAM_VIEC);
-            case DINH_CHI -> nv.setTrangThai(NhanVien.TrangThai.TAM_DINH_CHI);
-            case NGHI_VIEC -> nv.setTrangThai(NhanVien.TrangThai.DA_NGHI_VIEC);
-            case DIEU_CHUYEN -> {
-                if (qd.getKhoaMoi() != null && qd.getViTriMoi() != null) {
-                    capNhatQuaTrinhDieuChuyen(nv, qd.getKhoaMoi(), qd.getViTriMoi(), qd.getNgayHieuLuc(), qd);
-                }
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Áp dụng các quyết định đã duyệt đến hạn theo ngày Việt Nam và chạy bù sau thời gian ngừng dịch vụ (B1)
+     */
+    @Scheduled(fixedDelay = 60_000, initialDelay = 10_000)
+    @Transactional
+    public void apDungQuyetDinhDenHan() {
+        LocalDate today = LocalDate.now(VN_ZONE);
+        List<QuyetDinhNhanSu> denHan = quyetDinhRepository.timQuyetDinhDenHanKhoa(
+            QuyetDinhNhanSu.TrangThai.DA_DUYET, today
+        );
+        for (QuyetDinhNhanSu qd : denHan) {
+            if (qd.getTrangThai() == QuyetDinhNhanSu.TrangThai.DA_DUYET && !qd.isDaApDung()
+                && !qd.getNgayHieuLuc().isAfter(today)) {
+                apDungQuyetDinhDaDuyet(qd, null);
             }
         }
-        nhanVienRepository.save(nv);
-
-        if (trangThaiCu != nv.getTrangThai()) {
-            LichSuTrangThai ls = new LichSuTrangThai();
-            ls.setNhanVien(nv);
-            ls.setQuyetDinhNhanSu(qd);
-            ls.setTrangThaiCu(trangThaiCu.name());
-            ls.setTrangThaiMoi(nv.getTrangThai().name());
-            ls.setThoiDiem(OffsetDateTime.now(VN_ZONE));
-            lichSuTrangThaiRepository.save(ls);
-        }
-
-        qd.setTrangThai(QuyetDinhNhanSu.TrangThai.DA_AP_DUNG);
-        qd.setDaApDung(true);
-        qd = quyetDinhRepository.save(qd);
-
-        Map<String, Object> noiDung = new LinkedHashMap<>();
-        noiDung.put("soQuyetDinh", qd.getSoQuyetDinh());
-        if (khoaCuId != null) noiDung.put("khoaCuId", khoaCuId.toString());
-        if (qd.getKhoaMoi() != null) noiDung.put("khoaMoiId", qd.getKhoaMoi().getId().toString());
-
-        SuKienNhanSu sk = new SuKienNhanSu();
-        sk.setNhanVien(nv);
-        sk.setQuyetDinhNhanSu(qd);
-        sk.setLoaiSuKien(SuKienNhanSu.LoaiSuKien.valueOf(qd.getLoaiQuyetDinh().name()));
-        sk.setNgayHieuLuc(qd.getNgayHieuLuc());
-        sk.setNoiDung(noiDung);
-        sk.setTrangThaiGui(SuKienNhanSu.TrangThaiGui.CHO_GUI);
-        sk.setSoLanThu(0);
-        sk = suKienRepository.save(sk);
-
-        dangKyDongBoSuKienSauCommit(sk.getId(), user.taiKhoanId());
-
-        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "QuyetDinhNhanSu", qd.getSoQuyetDinh(),
-            Map.of("trangThai", "DU_THAO"), Map.of("trangThai", "DA_AP_DUNG", "loai", qd.getLoaiQuyetDinh().name()));
-        return mapQuyetDinh(qd);
     }
 
     /**
@@ -254,7 +234,7 @@ public class QuyetDinhDieuChuyenService {
     @Transactional
     public HrPhanHoiDto.QuyetDinhNhanSuPhanHoi thuHoiQuyetDinh(UUID id, HrYeuCauDto.ThuHoiQuyetDinhYeuCau yeuCau) {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-16", "QuyetDinhNhanSu", id.toString());
-        QuyetDinhNhanSu qd = quyetDinhRepository.findById(id)
+        QuyetDinhNhanSu qd = quyetDinhRepository.findByIdForUpdate(id)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy quyết định nhân sự."));
         if (qd.getTrangThai() == QuyetDinhNhanSu.TrangThai.DA_THU_HOI) {
             throw NgoaiLeHeThong.loiNghiepVu("Quyết định này đã được thu hồi trước đó.");
@@ -331,33 +311,43 @@ public class QuyetDinhDieuChuyenService {
         ViTriViecLam viTriMoi = viTriRepository.findById(yeuCau.viTriMoiId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vị trí việc làm mới."));
 
-        UUID khoaCuId = nv.getKhoaPhong() != null ? nv.getKhoaPhong().getId() : null;
-        QuaTrinhCongTac qtMoi = capNhatQuaTrinhDieuChuyen(nv, khoaMoi, viTriMoi, yeuCau.ngayHieuLuc(), null);
-        nhanVienRepository.save(nv);
+        String soQuyetDinh = yeuCau.soQuyetDinh() == null || yeuCau.soQuyetDinh().isBlank()
+            ? "HR18-" + UUID.randomUUID().toString().substring(0, 12)
+            : yeuCau.soQuyetDinh().trim().toUpperCase();
+        if (quyetDinhRepository.existsBySoQuyetDinh(soQuyetDinh)) {
+            throw NgoaiLeHeThong.xungDot("Số quyết định '" + soQuyetDinh + "' đã tồn tại.");
+        }
 
-        Map<String, Object> noiDung = new LinkedHashMap<>();
-        if (khoaCuId != null) noiDung.put("khoaCuId", khoaCuId.toString());
-        noiDung.put("khoaMoiId", khoaMoi.getId().toString());
-        noiDung.put("lyDo", yeuCau.lyDo().trim());
+        NhanVien nguoiYeuCau = nhanVienRepository.findById(user.nhanVienId())
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy thông tin người thực hiện điều chuyển."));
+        QuyetDinhNhanSu qd = new QuyetDinhNhanSu();
+        qd.setSoQuyetDinh(soQuyetDinh);
+        qd.setNhanVien(nv);
+        qd.setLoaiQuyetDinh(QuyetDinhNhanSu.LoaiQuyetDinh.DIEU_CHUYEN);
+        qd.setNgayHieuLuc(yeuCau.ngayHieuLuc());
+        qd.setLyDo(yeuCau.lyDo().trim());
+        qd.setKhoaMoi(khoaMoi);
+        qd.setViTriMoi(viTriMoi);
+        qd.setNguoiSoan(nguoiYeuCau);
+        qd.setNguoiDuyet(nguoiYeuCau);
+        qd.setTrangThai(QuyetDinhNhanSu.TrangThai.DA_DUYET);
+        qd.setDaApDung(false);
+        qd = quyetDinhRepository.save(qd);
 
-        SuKienNhanSu sk = new SuKienNhanSu();
-        sk.setNhanVien(nv);
-        sk.setLoaiSuKien(SuKienNhanSu.LoaiSuKien.DIEU_CHUYEN);
-        sk.setNgayHieuLuc(yeuCau.ngayHieuLuc());
-        sk.setNoiDung(noiDung);
-        sk.setTrangThaiGui(SuKienNhanSu.TrangThaiGui.CHO_GUI);
-        sk.setSoLanThu(0);
-        sk = suKienRepository.save(sk);
-
-        dangKyDongBoSuKienSauCommit(sk.getId(), user.taiKhoanId());
-
+        QuaTrinhCongTac qtMoi = null;
+        boolean denHan = !yeuCau.ngayHieuLuc().isAfter(LocalDate.now(VN_ZONE));
+        if (denHan) {
+            qtMoi = apDungQuyetDinhDaDuyet(qd, user.taiKhoanId());
+        }
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "NhanVien", nv.getMaNhanVien(),
-            Map.of("khoaCuId", khoaCuId != null ? khoaCuId.toString() : ""),
-            Map.of("khoaMoi", khoaMoi.getMaKhoa(), "viTriMoi", viTriMoi.getMaViTri()));
+            Map.of("trangThai", "DANG_LAM_VIEC"),
+            Map.of("soQuyetDinh", soQuyetDinh, "khoaMoi", khoaMoi.getMaKhoa(),
+                "viTriMoi", viTriMoi.getMaViTri(), "daApDung", denHan));
 
         return new HrPhanHoiDto.QuaTrinhCongTacPhanHoi(
-            qtMoi.getId(), khoaMoi.getId(), khoaMoi.getTenKhoa(), viTriMoi.getId(), viTriMoi.getTenViTri(),
-            qtMoi.getTuNgay(), qtMoi.getDenNgay(), yeuCau.soQuyetDinh()
+            qtMoi != null ? qtMoi.getId() : qd.getId(), khoaMoi.getId(), khoaMoi.getTenKhoa(),
+            viTriMoi.getId(), viTriMoi.getTenViTri(), yeuCau.ngayHieuLuc(),
+            qtMoi != null ? qtMoi.getDenNgay() : null, soQuyetDinh, denHan
         );
     }
 
@@ -432,6 +422,77 @@ public class QuyetDinhDieuChuyenService {
         }
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XUAT, "BaoCaoNhanLuc", "CSV", null, null);
         return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Áp dụng đúng một lần quyết định đã duyệt đến ngày hiệu lực và tạo sự kiện HR→SYS sau commit (B1, HR-18)
+     */
+    private QuaTrinhCongTac apDungQuyetDinhDaDuyet(QuyetDinhNhanSu qd, UUID actorTaiKhoanId) {
+        LocalDate today = LocalDate.now(VN_ZONE);
+        if (qd.getTrangThai() != QuyetDinhNhanSu.TrangThai.DA_DUYET || qd.isDaApDung()
+            || qd.getNgayHieuLuc().isAfter(today)) {
+            return null;
+        }
+
+        NhanVien nv = qd.getNhanVien();
+        NhanVien.TrangThai trangThaiCu = nv.getTrangThai();
+        UUID khoaCuId = nv.getKhoaPhong() != null ? nv.getKhoaPhong().getId() : null;
+        QuaTrinhCongTac qtMoi = null;
+        switch (qd.getLoaiQuyetDinh()) {
+            case TIEP_NHAN, CHO_TRO_LAI -> nv.setTrangThai(NhanVien.TrangThai.DANG_LAM_VIEC);
+            case DINH_CHI -> nv.setTrangThai(NhanVien.TrangThai.TAM_DINH_CHI);
+            case NGHI_VIEC -> nv.setTrangThai(NhanVien.TrangThai.DA_NGHI_VIEC);
+            case DIEU_CHUYEN -> {
+                if (qd.getKhoaMoi() == null || qd.getViTriMoi() == null) {
+                    throw NgoaiLeHeThong.loiNghiepVu("Quyết định điều chuyển thiếu khoa hoặc vị trí đích.");
+                }
+                qtMoi = capNhatQuaTrinhDieuChuyen(nv, qd.getKhoaMoi(), qd.getViTriMoi(), qd.getNgayHieuLuc(), qd);
+            }
+        }
+        nhanVienRepository.save(nv);
+
+        if (trangThaiCu != nv.getTrangThai()) {
+            LichSuTrangThai ls = new LichSuTrangThai();
+            ls.setNhanVien(nv);
+            ls.setQuyetDinhNhanSu(qd);
+            ls.setTrangThaiCu(trangThaiCu.name());
+            ls.setTrangThaiMoi(nv.getTrangThai().name());
+            ls.setThoiDiem(OffsetDateTime.now(VN_ZONE));
+            lichSuTrangThaiRepository.save(ls);
+        }
+
+        qd.setTrangThai(QuyetDinhNhanSu.TrangThai.DA_AP_DUNG);
+        qd.setDaApDung(true);
+        quyetDinhRepository.save(qd);
+
+        Map<String, Object> noiDung = new LinkedHashMap<>();
+        noiDung.put("soQuyetDinh", qd.getSoQuyetDinh());
+        if (khoaCuId != null) noiDung.put("khoaCuId", khoaCuId.toString());
+        if (qd.getKhoaMoi() != null) noiDung.put("khoaMoiId", qd.getKhoaMoi().getId().toString());
+        if (qd.getViTriMoi() != null) noiDung.put("viTriMoiId", qd.getViTriMoi().getId().toString());
+
+        SuKienNhanSu sk = new SuKienNhanSu();
+        sk.setNhanVien(nv);
+        sk.setQuyetDinhNhanSu(qd);
+        sk.setLoaiSuKien(SuKienNhanSu.LoaiSuKien.valueOf(qd.getLoaiQuyetDinh().name()));
+        sk.setNgayHieuLuc(qd.getNgayHieuLuc());
+        sk.setNoiDung(noiDung);
+        sk.setTrangThaiGui(SuKienNhanSu.TrangThaiGui.CHO_GUI);
+        sk.setSoLanThu(0);
+        Map<String, Object> schPayload = new LinkedHashMap<>();
+        schPayload.put("eventId", qd.getId() + ":SCH");
+        schPayload.put("nhanVienId", nv.getId().toString());
+        schPayload.put("loaiSuKien", qd.getLoaiQuyetDinh().name());
+        schPayload.put("ngayHieuLuc", qd.getNgayHieuLuc().toString());
+        schPayload.put("khoaMoiId", qd.getKhoaMoi() != null ? qd.getKhoaMoi().getId().toString() : null);
+        schPayload.put("viTriMoiId", qd.getViTriMoi() != null ? qd.getViTriMoi().getId().toString() : null);
+        sk.setSchNoiDung(schPayload);
+        sk.setSchTrangThaiGui("CHO_GUI");
+        sk.setSchSoLanThu(0);
+        sk = suKienRepository.save(sk);
+        dangKyDongBoSuKienSauCommit(sk.getId(), actorTaiKhoanId);
+        return qtMoi;
     }
 
     private QuaTrinhCongTac capNhatQuaTrinhDieuChuyen(

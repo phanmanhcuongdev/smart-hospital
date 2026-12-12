@@ -17,6 +17,7 @@ import vn.edu.ptit.smarthms.emr.api.dto.EmrYeuCauDto;
 import vn.edu.ptit.smarthms.emr.domain.BenhAn;
 import vn.edu.ptit.smarthms.emr.domain.CanhBao;
 import vn.edu.ptit.smarthms.emr.domain.ChanDoan;
+import vn.edu.ptit.smarthms.emr.domain.ChiDinhCLS;
 import vn.edu.ptit.smarthms.emr.domain.DanhMucICD10;
 import vn.edu.ptit.smarthms.emr.domain.GoiYMaICD;
 import vn.edu.ptit.smarthms.emr.domain.LuotKham;
@@ -26,6 +27,7 @@ import vn.edu.ptit.smarthms.emr.domain.SinhHieu;
 import vn.edu.ptit.smarthms.emr.repository.BenhAnRepository;
 import vn.edu.ptit.smarthms.emr.repository.CanhBaoRepository;
 import vn.edu.ptit.smarthms.emr.repository.ChanDoanRepository;
+import vn.edu.ptit.smarthms.emr.repository.ChiDinhCLSRepository;
 import vn.edu.ptit.smarthms.emr.repository.DanhMucICD10Repository;
 import vn.edu.ptit.smarthms.emr.repository.GoiYMaICDRepository;
 import vn.edu.ptit.smarthms.emr.repository.LuotKhamRepository;
@@ -77,6 +79,7 @@ public class KhamBenhChanDoanService {
     private final SinhHieuRepository sinhHieuRepository;
     private final CanhBaoRepository canhBaoRepository;
     private final ChanDoanRepository chanDoanRepository;
+    private final ChiDinhCLSRepository chiDinhCLSRepository;
     private final DanhMucICD10Repository icd10Repository;
     private final GoiYMaICDRepository goiYIcdRepository;
     private final BenhAnRepository benhAnRepository;
@@ -94,6 +97,7 @@ public class KhamBenhChanDoanService {
         SinhHieuRepository sinhHieuRepository,
         CanhBaoRepository canhBaoRepository,
         ChanDoanRepository chanDoanRepository,
+        ChiDinhCLSRepository chiDinhCLSRepository,
         DanhMucICD10Repository icd10Repository,
         GoiYMaICDRepository goiYIcdRepository,
         BenhAnRepository benhAnRepository,
@@ -110,6 +114,7 @@ public class KhamBenhChanDoanService {
         this.sinhHieuRepository = sinhHieuRepository;
         this.canhBaoRepository = canhBaoRepository;
         this.chanDoanRepository = chanDoanRepository;
+        this.chiDinhCLSRepository = chiDinhCLSRepository;
         this.icd10Repository = icd10Repository;
         this.goiYIcdRepository = goiYIcdRepository;
         this.benhAnRepository = benhAnRepository;
@@ -177,7 +182,7 @@ public class KhamBenhChanDoanService {
     @Transactional
     public EmrPhanHoiDto.LuotKhamTomTatPhanHoi moLuotKham(EmrYeuCauDto.MoLuotKhamYeuCau yeuCau) {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("EMR-02", "LuotKham", null);
-        NguoiBenh nb = nguoiBenhRepository.findById(yeuCau.nguoiBenhId())
+        NguoiBenh nb = nguoiBenhRepository.findByIdForUpdate(yeuCau.nguoiBenhId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ người bệnh."));
         if (nb.getTrangThai() != NguoiBenh.TrangThai.HOAT_DONG) {
             throw NgoaiLeHeThong.loiNghiepVu("Hồ sơ người bệnh không ở trạng thái hoạt động.");
@@ -186,7 +191,13 @@ public class KhamBenhChanDoanService {
         if (!khoa.isDangHoatDong()) {
             throw NgoaiLeHeThong.loiNghiepVu("Khoa/Phòng đã ngừng hoạt động.");
         }
-        nhanSuService.kiemTraDuDieuKienHanhNghe(yeuCau.bacSiPhuTrachId(), "phụ trách lượt khám");
+        if (luotKhamRepository.existsByNguoiBenhIdAndKhoaPhongIdAndTrangThaiIn(
+            nb.getId(), khoa.getId(), List.of(LuotKham.TrangThai.CHO_KHAM, LuotKham.TrangThai.DANG_KHAM,
+                LuotKham.TrangThai.CHO_CLS, LuotKham.TrangThai.DA_CHAN_DOAN,
+                LuotKham.TrangThai.DANG_DIEU_TRI, LuotKham.TrangThai.VANG))) {
+            throw NgoaiLeHeThong.xungDot("Người bệnh đã có lượt khám chưa kết thúc tại khoa/phòng này.");
+        }
+        nhanSuService.kiemTraBacSiChoLuotKham(yeuCau.bacSiPhuTrachId(), khoa.getId());
         NhanVien bacSi = nhanSuService.timNhanVienTheoId(yeuCau.bacSiPhuTrachId());
         NhanVien nguoiLap = nhanSuService.timNhanVienTheoId(user.nhanVienId());
 
@@ -253,6 +264,7 @@ public class KhamBenhChanDoanService {
     public EmrPhanHoiDto.SinhHieuPhanHoi ghiSinhHieu(UUID luotKhamId, EmrYeuCauDto.GhiSinhHieuYeuCau yeuCau) {
         LuotKham lk = traCuuService.taiLuotKhamVaKiemTra("EMR-04", luotKhamId, "SinhHieu");
         traCuuService.kiemTraHoSoMoDeGhi(lk);
+        kiemTraNguongSinhLySinhHieu(yeuCau);
         HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
         NhanVien nguoiDo = nhanSuService.timNhanVienTheoId(user.nhanVienId());
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -355,12 +367,21 @@ public class KhamBenhChanDoanService {
      */
     @Transactional
     public EmrPhanHoiDto.ChanDoanPhanHoi ghiChanDoan(UUID luotKhamId, EmrYeuCauDto.GhiChanDoanYeuCau yeuCau) {
-        LuotKham lk = traCuuService.taiLuotKhamVaKiemTra("EMR-07", luotKhamId, "ChanDoan");
+        traCuuService.taiLuotKhamVaKiemTra("EMR-07", luotKhamId, "ChanDoan");
+        LuotKham lk = luotKhamRepository.findWithDetailsByIdForUpdate(luotKhamId)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy lượt khám."));
         traCuuService.kiemTraHoSoMoDeGhi(lk);
         HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
         nhanSuService.kiemTraDuDieuKienHanhNghe(user.nhanVienId(), "ghi chẩn đoán ICD-10");
         DanhMucICD10 icd = icd10Repository.findById(yeuCau.icd10Id())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy mã ICD-10."));
+        if (yeuCau.loaiChanDoan() == ChanDoan.LoaiChanDoan.CHINH
+            && chanDoanRepository.existsByLuotKhamIdAndLoaiChanDoanAndTrangThaiNot(
+                lk.getId(), ChanDoan.LoaiChanDoan.CHINH, ChanDoan.TrangThai.DA_HUY)) {
+            throw NgoaiLeHeThong.xungDot(
+                "Lượt khám đã có chẩn đoán chính còn hiệu lực. Hãy hủy chẩn đoán cũ theo luồng hợp lệ trước khi ghi chẩn đoán chính mới."
+            );
+        }
         NhanVien bacSi = nhanSuService.timNhanVienTheoId(user.nhanVienId());
 
         ChanDoan cd = new ChanDoan();
@@ -378,6 +399,33 @@ public class KhamBenhChanDoanService {
         return mapChanDoan(cd);
     }
 
+    @Transactional
+    public EmrPhanHoiDto.ChanDoanPhanHoi huyChanDoan(UUID chanDoanId, EmrYeuCauDto.HuyChanDoanYeuCau yeuCau) {
+        ChanDoan cd = chanDoanRepository.findById(chanDoanId)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy chẩn đoán."));
+        UUID luotKhamId = cd.getLuotKham().getId();
+        traCuuService.taiLuotKhamVaKiemTra("EMR-07", luotKhamId, "ChanDoan");
+        LuotKham lk = luotKhamRepository.findWithDetailsByIdForUpdate(luotKhamId)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy lượt khám."));
+        traCuuService.kiemTraHoSoMoDeGhi(lk);
+        HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
+        nhanSuService.kiemTraDuDieuKienHanhNghe(user.nhanVienId(), "hủy chẩn đoán");
+        if (cd.getLoaiChanDoan() != ChanDoan.LoaiChanDoan.CHINH) {
+            throw NgoaiLeHeThong.loiNghiepVu("Chỉ được đổi chẩn đoán chính bằng luồng hủy có lưu lý do.");
+        }
+        if (cd.getTrangThai() == ChanDoan.TrangThai.DA_HUY) {
+            throw NgoaiLeHeThong.xungDot("Chẩn đoán đã được hủy trước đó.");
+        }
+        ChanDoan.TrangThai oldStatus = cd.getTrangThai();
+        cd.setTrangThai(ChanDoan.TrangThai.DA_HUY);
+        String oldNote = cd.getGhiChu() == null ? "" : cd.getGhiChu().trim();
+        cd.setGhiChu((oldNote.isBlank() ? "" : oldNote + "\n") + "Lý do hủy: " + yeuCau.lyDo().trim());
+        cd = chanDoanRepository.save(cd);
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "EMR", NhatKy.ThaoTac.SUA, "ChanDoan",
+            lk.getMaLuotKham(), Map.of("trangThai", oldStatus.name()), Map.of("trangThai", "DA_HUY", "lyDo", yeuCau.lyDo().trim()));
+        return mapChanDoan(cd);
+    }
+
     /**
      * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận chẩn đoán chính thức và cập nhật trạng thái lượt khám (UC-EMR-08, NOI-HR-EMR-01)
@@ -386,10 +434,21 @@ public class KhamBenhChanDoanService {
     public EmrPhanHoiDto.ChanDoanPhanHoi xacNhanChanDoan(UUID chanDoanId) {
         ChanDoan cd = chanDoanRepository.findById(chanDoanId)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy chẩn đoán."));
-        LuotKham lk = traCuuService.taiLuotKhamVaKiemTra("EMR-08", cd.getLuotKham().getId(), "ChanDoan");
+        UUID luotKhamId = cd.getLuotKham().getId();
+        traCuuService.taiLuotKhamVaKiemTra("EMR-08", luotKhamId, "ChanDoan");
+        LuotKham lk = luotKhamRepository.findWithDetailsByIdForUpdate(luotKhamId)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy lượt khám."));
         traCuuService.kiemTraHoSoMoDeGhi(lk);
         HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
         nhanSuService.kiemTraDuDieuKienHanhNghe(user.nhanVienId(), "xác nhận chẩn đoán");
+
+        if (cd.getLoaiChanDoan() == ChanDoan.LoaiChanDoan.CHINH
+            && chanDoanRepository.existsByLuotKhamIdAndLoaiChanDoanAndTrangThaiNotAndIdNot(
+                lk.getId(), ChanDoan.LoaiChanDoan.CHINH, ChanDoan.TrangThai.DA_HUY, cd.getId())) {
+            throw NgoaiLeHeThong.xungDot(
+                "Lượt khám đã có chẩn đoán chính khác còn hiệu lực. Hãy xử lý chẩn đoán chính hiện tại trước."
+            );
+        }
 
         cd.setTrangThai(ChanDoan.TrangThai.XAC_DINH);
         cd = chanDoanRepository.save(cd);
@@ -430,7 +489,12 @@ public class KhamBenhChanDoanService {
      */
     @Transactional
     public EmrPhanHoiDto.LuotKhamTomTatPhanHoi ketThucLuotKham(UUID luotKhamId, EmrYeuCauDto.KetThucLuotKhamYeuCau yeuCau) {
-        LuotKham lk = traCuuService.taiLuotKhamVaKiemTra("EMR-19", luotKhamId, "LuotKham");
+        traCuuService.taiLuotKhamVaKiemTra("EMR-19", luotKhamId, "LuotKham");
+        LuotKham lk = luotKhamRepository.findWithDetailsByIdForUpdate(luotKhamId)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy lượt khám."));
+        if (lk.getTrangThai() == LuotKham.TrangThai.HOAN_THANH) {
+            return traCuuService.mapLuotKham(lk);
+        }
         traCuuService.kiemTraHoSoMoDeGhi(lk);
         HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
         if (lk.getLoaiLuotKham() != LuotKham.LoaiLuotKham.NGOAI_TRU) {
@@ -446,10 +510,37 @@ public class KhamBenhChanDoanService {
         lk.setHenTaiKham(yeuCau.henTaiKham());
         lk.setThoiGianKetThuc(OffsetDateTime.now(VN_ZONE));
         lk.setTrangThai(LuotKham.TrangThai.HOAN_THANH);
+        if ("CHUA_TAO".equals(lk.getBilTrangThaiDongBo())) {
+            Map<String, Object> bil = new LinkedHashMap<>();
+            bil.put("eventId", lk.getId() + ":BIL"); bil.put("luotKhamId", lk.getId().toString());
+            bil.put("maLuotKham", lk.getMaLuotKham()); bil.put("nguoiBenhId", lk.getNguoiBenh().getId().toString());
+            bil.put("khoaPhongId", lk.getKhoaPhong().getId().toString()); bil.put("ketLuan", lk.getKetLuan());
+            bil.put("thoiGianKetThuc", lk.getThoiGianKetThuc().toString());
+            List<Map<String, Object>> dichVuHoanThanh = chiDinhCLSRepository.findByLuotKhamIdOrderByNgayTaoDesc(luotKhamId).stream()
+                .filter(cd -> cd.getTrangThai() == ChiDinhCLS.TrangThai.HOAN_THANH)
+                .map(cd -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("chiDinhId", cd.getId().toString()); item.put("maChiDinh", cd.getMaChiDinh());
+                    item.put("maDichVu", cd.getDichVu().getMaDichVu()); item.put("tenDichVu", cd.getDichVu().getTenDichVu());
+                    item.put("nhomDichVu", cd.getDichVu().getNhomDichVu().name());
+                    item.put("khoaThucHienId", cd.getKhoaThucHien().getId().toString());
+                    return item;
+                }).toList();
+            bil.put("dichVuHoanThanh", dichVuHoanThanh);
+            lk.setBilPayload(bil); lk.setBilTrangThaiDongBo("CHO_GUI");
+        }
+        if ("CHUA_TAO".equals(lk.getAptTrangThaiDongBo())) {
+            Map<String, Object> apt = new LinkedHashMap<>();
+            apt.put("eventId", lk.getId() + ":APT"); apt.put("luotKhamId", lk.getId().toString());
+            apt.put("maLuotKham", lk.getMaLuotKham()); apt.put("nguoiBenhId", lk.getNguoiBenh().getId().toString());
+            apt.put("ngayHenTaiKham", lk.getHenTaiKham() != null ? lk.getHenTaiKham().toString() : null);
+            apt.put("khoaPhongId", lk.getKhoaPhong().getId().toString());
+            lk.setAptPayload(apt); lk.setAptTrangThaiDongBo("CHO_GUI");
+        }
         lk = luotKhamRepository.save(lk);
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "EMR", NhatKy.ThaoTac.SUA, "LuotKham",
-            lk.getMaLuotKham(), null, Map.of("trangThai", "HOAN_THANH", "bilAptAdapter", "DA_DONG_BO_MO_PHONG"));
+            lk.getMaLuotKham(), null, Map.of("trangThai", "HOAN_THANH", "bil", lk.getBilTrangThaiDongBo(), "apt", lk.getAptTrangThaiDongBo()));
         return traCuuService.mapLuotKham(lk);
     }
 
@@ -555,6 +646,42 @@ public class KhamBenhChanDoanService {
             return 0.0;
         }
         return Math.min(0.98, 0.45 + kwHits * 0.25 + tokenHits * 0.12);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Từ chối số đo ngoài khoảng sinh lý trước khi lưu/thay thế nhưng vẫn để cảnh báo cho số bất thường hợp lý (B3)
+     */
+    private void kiemTraNguongSinhLySinhHieu(EmrYeuCauDto.GhiSinhHieuYeuCau y) {
+        if (y.mach() != null && (y.mach() < 25 || y.mach() > 250)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Mạch phải nằm trong khoảng đo sinh lý 25–250 lần/phút.");
+        }
+        if (y.nhietDo() != null && (y.nhietDo().compareTo(BigDecimal.valueOf(25)) < 0
+            || y.nhietDo().compareTo(BigDecimal.valueOf(45)) > 0)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Nhiệt độ phải nằm trong khoảng đo sinh lý 25–45 °C.");
+        }
+        if ((y.huyetApTamThu() == null) != (y.huyetApTamTruong() == null)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Phải nhập đồng thời huyết áp tâm thu và tâm trương.");
+        }
+        if (y.huyetApTamThu() != null && (y.huyetApTamThu() < 40 || y.huyetApTamThu() > 300
+            || y.huyetApTamTruong() < 20 || y.huyetApTamTruong() > 200
+            || y.huyetApTamThu() <= y.huyetApTamTruong())) {
+            throw NgoaiLeHeThong.loiNghiepVu("Huyết áp phải trong khoảng đo sinh lý và tâm thu phải lớn hơn tâm trương.");
+        }
+        if (y.nhipTho() != null && (y.nhipTho() < 4 || y.nhipTho() > 80)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Nhịp thở phải nằm trong khoảng đo sinh lý 4–80 lần/phút.");
+        }
+        if (y.spO2() != null && (y.spO2() < 50 || y.spO2() > 100)) {
+            throw NgoaiLeHeThong.loiNghiepVu("SpO₂ phải nằm trong khoảng đo được 50–100%.");
+        }
+        if (y.canNang() != null && (y.canNang().compareTo(BigDecimal.valueOf(0.2)) < 0
+            || y.canNang().compareTo(BigDecimal.valueOf(500)) > 0)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Cân nặng phải nằm trong khoảng đo sinh lý 0,2–500 kg.");
+        }
+        if (y.chieuCao() != null && (y.chieuCao().compareTo(BigDecimal.valueOf(20)) < 0
+            || y.chieuCao().compareTo(BigDecimal.valueOf(250)) > 0)) {
+            throw NgoaiLeHeThong.loiNghiepVu("Chiều cao phải nằm trong khoảng đo sinh lý 20–250 cm.");
+        }
     }
 
     private void phatCanhBaoSinhHieuNeuBatThuong(LuotKham lk, SinhHieu sh, OffsetDateTime now) {

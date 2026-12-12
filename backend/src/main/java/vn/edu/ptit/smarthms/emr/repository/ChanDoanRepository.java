@@ -23,4 +23,8 @@ public interface ChanDoanRepository extends JpaRepository<ChanDoan, UUID> {
     boolean existsByLuotKhamIdAndLoaiChanDoanAndTrangThai(
         UUID luotKhamId, ChanDoan.LoaiChanDoan loaiChanDoan, ChanDoan.TrangThai trangThai
     );
+
+    boolean existsByLuotKhamIdAndLoaiChanDoanAndTrangThaiNotAndIdNot(
+        UUID luotKhamId, ChanDoan.LoaiChanDoan loaiChanDoan, ChanDoan.TrangThai excluded, UUID id
+    );
 }

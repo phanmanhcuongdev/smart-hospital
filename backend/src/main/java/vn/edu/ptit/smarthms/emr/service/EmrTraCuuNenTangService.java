@@ -134,9 +134,7 @@ public class EmrTraCuuNenTangService {
     ) {
         yeuCauQuyenEmrBatKy("NhanVienBacSi");
         LocalDate today = LocalDate.now(VN_ZONE);
-        Page<NhanVien> page = nhanSuService.traCuuNhanVien(
-            tuKhoa, khoaId, NhanVien.TrangThai.DANG_LAM_VIEC, trang, Math.min(Math.max(kichThuoc, 1), 15)
-        );
+        Page<NhanVien> page = nhanSuService.traCuuBacSiDuDieuKien(tuKhoa, khoaId, today, trang, kichThuoc);
         return TrangPhanHoi.tuPage(page.map(nv -> new EmrPhanHoiDto.BacSiTraCuuPhanHoi(
             nv.getId(),
             nv.getMaNhanVien(),
@@ -202,17 +200,17 @@ public class EmrTraCuuNenTangService {
     ) {
         kiemTraQuyenService.yeuCauQuyen("EMR-33", "BenhAnTraCuuMuon", tuKhoa);
         String kw = ChuanHoaChuoi.khongDau(tuKhoa);
+        if (kw.length() < 2) {
+            return new TrangPhanHoi<>(List.of(), 0, Math.min(Math.max(kichThuoc, 1), 15), 0, 0);
+        }
         Specification<BenhAn> spec = (root, query, cb) -> {
-            if (kw.isEmpty()) {
-                return cb.conjunction();
-            }
             var lk = root.join("luotKham");
             var nb = lk.join("nguoiBenh");
             return cb.or(
-                ChuanHoaChuoi.likeKhongDau(cb, root.get("maBenhAn"), kw),
-                ChuanHoaChuoi.likeKhongDau(cb, lk.get("maLuotKham"), kw),
-                ChuanHoaChuoi.likeKhongDau(cb, nb.get("maNguoiBenh"), kw),
-                ChuanHoaChuoi.likeKhongDau(cb, nb.get("hoTen"), kw)
+                cb.and(cb.equal(root.get("trangThai"), BenhAn.TrangThai.DA_KHOA), ChuanHoaChuoi.likeKhongDau(cb, root.get("maBenhAn"), kw)),
+                cb.and(cb.equal(root.get("trangThai"), BenhAn.TrangThai.DA_KHOA), ChuanHoaChuoi.likeKhongDau(cb, lk.get("maLuotKham"), kw)),
+                cb.and(cb.equal(root.get("trangThai"), BenhAn.TrangThai.DA_KHOA), ChuanHoaChuoi.likeKhongDau(cb, nb.get("maNguoiBenh"), kw)),
+                cb.and(cb.equal(root.get("trangThai"), BenhAn.TrangThai.DA_KHOA), ChuanHoaChuoi.likeKhongDau(cb, nb.get("hoTen"), kw))
             );
         };
         Page<BenhAn> page = benhAnRepository.findAll(
@@ -285,10 +283,11 @@ public class EmrTraCuuNenTangService {
     public TrangPhanHoi<EmrPhanHoiDto.NguoiBenhTomTatPhanHoi> traCuuNguoiBenh(String tuKhoa, int trang, int kichThuoc) {
         yeuCauQuyenEmrBatKy("NguoiBenh");
         String kw = ChuanHoaChuoi.khongDau(tuKhoa);
+        int pageSize = Math.min(Math.max(kichThuoc, 1), 10);
+        if (kw.length() < 2) {
+            return new TrangPhanHoi<>(List.of(), 0, pageSize, 0, 0);
+        }
         Specification<NguoiBenh> spec = (root, query, cb) -> {
-            if (kw.isEmpty()) {
-                return cb.equal(root.get("trangThai"), NguoiBenh.TrangThai.HOAT_DONG);
-            }
             return cb.and(
                 cb.equal(root.get("trangThai"), NguoiBenh.TrangThai.HOAT_DONG),
                 cb.or(
@@ -300,7 +299,7 @@ public class EmrTraCuuNenTangService {
             );
         };
         Page<NguoiBenh> page = nguoiBenhRepository.findAll(
-            spec, PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 30))
+            spec, PageRequest.of(Math.max(trang, 0), pageSize)
         );
         return TrangPhanHoi.tuPage(page.map(this::mapNguoiBenh));
     }

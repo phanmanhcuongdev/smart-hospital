@@ -15,8 +15,9 @@ Do môi trường đồ án không có kết nối thiết bị/cổng quốc gi
 4. **`ADM / BIL / APT / BHYT / OTP SYS-03`:** Dùng trạng thái mô phỏng và nhật ký nội bộ (`NOI-EMR-ADM-01` ghi nhận vào `tblYeuCauNhapVien`).
 5. **Tồn kho kê đơn (`NOI-PHA-EMR-01` & `UC-EMR-16`):** Phân biệt rạch ròi thuốc có tồn kho bằng `0` (`tonKhoKhaDung = 0`, hiển thị đỏ `"Hết tồn kho dự kiến"`, vẫn cho bác sĩ kê đơn ngoại trú mua ngoài/chờ nhập theo đặc tả) với trường hợp không truy vấn được tồn kho từ `PHA` (`tonKhoKhaDung = null`, hiển thị `"Chưa rõ tồn"`, fallback vẫn kê được).
 
-## 3. Trạng thái Review Độc lập & Hạng mục Chờ Thành viên Nhóm UAT
+## 3. Giới hạn của bản bàn giao hiện tại
 
-- **Kết quả kiểm định độc lập & khắc phục sau đó:** Đợt hậu kiểm độc lập gần nhất xác minh `69/71` UC đầy đủ và `20/21` finding ban đầu `VERIFIED_FIXED`; riêng `UC-EMR-12` (`NRV-001`) và `UC-EMR-26` (`NRV-002`, `NRV-003`) cùng `NRV-004`, `NRV-005` đã được Coding Agent khắc phục bổ sung ở [FINAL_FIX_STATUS.md](final-fix/FINAL_FIX_STATUS.md) (tổng `18/18` test Backend, `11/11` Playwright E2E PASS), chưa mở thêm vòng review độc lập thứ ba cho 2 UC này.
-- **UAT độc lập theo `VI.1..VI.5`:** `22` kịch bản trên `71` UC chưa được thành viên nhóm thực hiện (giữ nguyên trống tại [TEAM_UAT_CHECKLIST.md](regression-review/TEAM_UAT_CHECKLIST.md) và trạng thái `Chờ thành viên nhóm review/UAT` tại [TESTING.md](TESTING.md)).
+- **BIL/APT/SCH:** Đã xác minh gói dữ liệu bàn giao và trạng thái chờ. Gửi thật và retry tới hệ thống nhận còn chưa được xác minh.
+- **Nâng cấp dữ liệu UAT:** Đường cài mới V1–V8 đã đạt. Chưa đối chiếu đầy đủ đường nâng cấp từ bản sao DB có dữ liệu UAT trước V6.
+- Kết quả nghiệm thu và những lần chạy cũ xem tại [Trạng thái triển khai](agent/IMPLEMENTATION_STATUS.md).
 - **Giới hạn môi trường & hiệu năng:** Các hạng mục hạ tầng bệnh viện thực tế (`GAP-NFR-01..03`, `ORG-01..06`, kiểm thử tải 100–150 người dùng đồng thời / 800 lượt/ngày, HTTPS CA thật) nằm ở trạng thái `DEFERRED` theo `TECHNICAL_DECISIONS.md` và `OPEN_ISSUES.md`.

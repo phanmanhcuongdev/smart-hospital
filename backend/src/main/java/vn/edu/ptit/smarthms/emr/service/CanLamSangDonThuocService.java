@@ -737,7 +737,7 @@ public class CanLamSangDonThuocService {
             return mapDonThuoc(don);
         }
 
-        List<DongThuoc> rows = dongThuocRepository.findByDonThuocIdOrderByNgayTaoAsc(don.getId());
+        List<DongThuoc> rows = dongThuocRepository.findByDonThuocIdOrderByNgayTaoAscIdAsc(don.getId());
         StringBuilder raw = new StringBuilder(don.getMaDon()).append('|').append(lk.getId()).append('|').append(user.nhanVienId());
         rows.forEach(r -> raw.append(';').append(r.getThuoc().getMaThuoc()).append(':').append(r.getSoLuong()).append(':').append(r.getLieuMoiLan()));
         String contentHash = BaoMatHashUtil.sha256Hex(raw.toString());
@@ -865,7 +865,7 @@ public class CanLamSangDonThuocService {
      * Mục đích: Ánh xạ thực thể DonThuoc sang DTO phản hồi kèm danh sách dòng thuốc và trạng thái Đơn thuốc QG
      */
     public EmrPhanHoiDto.DonThuocPhanHoi mapDonThuoc(DonThuoc d) {
-        List<EmrPhanHoiDto.DongThuocPhanHoi> rows = dongThuocRepository.findByDonThuocIdOrderByNgayTaoAsc(d.getId())
+        List<EmrPhanHoiDto.DongThuocPhanHoi> rows = dongThuocRepository.findByDonThuocIdOrderByNgayTaoAscIdAsc(d.getId())
             .stream().map(dt -> new EmrPhanHoiDto.DongThuocPhanHoi(
                 dt.getId(), dt.getThuoc().getId(), dt.getThuoc().getMaThuoc(), dt.getThuoc().getTenThuongMai(),
                 dt.getThuoc().getHoatChat(), dt.getThuoc().getHamLuong(), dt.getThuoc().getDonViTinh(),

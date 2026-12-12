@@ -1,5 +1,7 @@
 # RELEASE_STATUS — Cổng Kiểm định Phát hành SmartHMS V2
 
+> Hồ sơ lịch sử theo đợt. Kết quả nghiệm thu mới nhất xem tại [Trạng thái triển khai](../agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
+
 **Phiên bản chuẩn bị phát hành:** SmartHMS V2 (`71` UC: `36` EMR + `19` HR + `16` SYS)  
 **Nhánh phát hành:** `main` (`origin`: `git@github-acc1:phanmanhcuongdev/smart-hospital.git`)  
 **Trạng thái bàn giao:** **`READY FOR TEAM UAT`**

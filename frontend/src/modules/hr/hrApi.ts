@@ -13,6 +13,7 @@ import {
   LoaiKhoa,
   LoaiQuyetDinh,
   NhanVienChiTietPhanHoi,
+  NhanVienChinhSuaPhanHoi,
   NhanVienTomTatPhanHoi,
   QuaTrinhCongTacPhanHoi,
   QuyetDinhNhanSuPhanHoi,
@@ -52,6 +53,10 @@ export const hrApi = {
 
   chiTietNhanVien(id: string): Promise<NhanVienChiTietPhanHoi> {
     return apiRequest(`/api/hr/nhan-vien/${id}`);
+  },
+
+  duLieuChinhSuaNhanVien(id: string): Promise<NhanVienChinhSuaPhanHoi> {
+    return apiRequest(`/api/hr/nhan-vien/${id}/chinh-sua`);
   },
 
   themNhanVien(payload: {

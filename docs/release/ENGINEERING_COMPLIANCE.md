@@ -1,5 +1,7 @@
 # ENGINEERING_COMPLIANCE — Báo cáo Tuân thủ Tiêu chuẩn Kỹ thuật SmartHMS V2
 
+> Hồ sơ lịch sử theo đợt. Kết quả nghiệm thu mới nhất xem tại [Trạng thái triển khai](../agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
+
 Báo cáo này đối chiếu implementation thực tế trước khi release nhánh `main` với toàn bộ **12 nhóm tiêu chuẩn bắt buộc** trong [PRODUCT_STANDARDS.md](../PRODUCT_STANDARDS.md) và [TECHNICAL_DECISIONS.md](../agent/TECHNICAL_DECISIONS.md). Mọi đánh giá `PASS` đều dựa trên bằng chứng thực thi trong phiên release hiện tại.
 
 ---

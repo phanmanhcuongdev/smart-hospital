@@ -108,49 +108,29 @@ export function EmployeeListPage() {
   };
 
   const openEdit = async (nv: NhanVienTomTatPhanHoi) => {
-    setEditing(nv);
-    setMaNhanVien(nv.maNhanVien);
-    setHoTen(nv.hoTen);
-    setNgaySinh(nv.ngaySinh);
-    setGioiTinh(nv.gioiTinh);
-    setSoCanCuoc(nv.soCanCuoc);
-    setEmail(nv.email ?? '');
-    setSoDienThoai(nv.soDienThoai ?? '');
-    setDiaChi('');
     try {
-      const detail = await hrApi.chiTietNhanVien(nv.id);
-      setDiaChi(detail.diaChi ?? '');
+      const detail = await hrApi.duLieuChinhSuaNhanVien(nv.id);
       setEditing(detail.nhanVien);
-    } catch {
-      // Bỏ qua nếu không tải được chi tiết mở rộng, vẫn giữ dữ liệu tóm tắt
+      setMaNhanVien(detail.nhanVien.maNhanVien);
+      setHoTen(detail.nhanVien.hoTen);
+      setNgaySinh(detail.nhanVien.ngaySinh);
+      setGioiTinh(detail.nhanVien.gioiTinh);
+      setSoCanCuoc(detail.nhanVien.soCanCuoc);
+      setEmail(detail.nhanVien.email ?? '');
+      setSoDienThoai(detail.nhanVien.soDienThoai ?? '');
+      setDiaChi(detail.diaChi ?? '');
+      setSelectedKhoa(detail.nhanVien.khoaPhongId ? {
+        id: detail.nhanVien.khoaPhongId, maKhoa: '', tenKhoa: detail.nhanVien.tenKhoaPhong ?? '',
+        loaiKhoa: 'LAM_SANG', dangHoatDong: true, soNhanVienDangLam: 0, phienBan: 0,
+      } : null);
+      setSelectedViTri(detail.nhanVien.viTriViecLamId ? {
+        id: detail.nhanVien.viTriViecLamId, maViTri: '', tenViTri: detail.nhanVien.tenViTriViecLam ?? '',
+        canGiayPhep: false, vaiTroMacDinh: null, dangDung: true, phienBan: 0,
+      } : null);
+      setModalOpen(true);
+    } catch (err) {
+      setToast({ type: 'error', message: err instanceof Error ? err.message : 'Không thể tải dữ liệu gốc để sửa hồ sơ.' });
     }
-    setSelectedKhoa(
-      nv.khoaPhongId
-        ? {
-            id: nv.khoaPhongId,
-            maKhoa: '',
-            tenKhoa: nv.tenKhoaPhong ?? '',
-            loaiKhoa: 'LAM_SANG',
-            dangHoatDong: true,
-            soNhanVienDangLam: 0,
-            phienBan: 0,
-          }
-        : null
-    );
-    setSelectedViTri(
-      nv.viTriViecLamId
-        ? {
-            id: nv.viTriViecLamId,
-            maViTri: '',
-            tenViTri: nv.tenViTriViecLam ?? '',
-            canGiayPhep: false,
-            vaiTroMacDinh: null,
-            dangDung: true,
-            phienBan: 0,
-          }
-        : null
-    );
-    setModalOpen(true);
   };
 
   const handleSave = async (e: FormEvent) => {

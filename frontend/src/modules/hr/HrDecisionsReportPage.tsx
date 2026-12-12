@@ -142,8 +142,14 @@ export function HrDecisionsReportPage() {
     setSubmitting(true);
     try {
       if (confirmAction.mode === 'APPROVE') {
-        await hrApi.duyetQuyetDinh(confirmAction.qd.id, true);
-        setToast({ type: 'success', message: 'Đã phê duyệt quyết định và đồng bộ trạng thái/tài khoản sang SYS.' });
+        const updated = await hrApi.duyetQuyetDinh(confirmAction.qd.id, true);
+        if (updated.daApDung || updated.trangThai === 'DA_AP_DUNG') {
+          setToast({ type: 'success', message: 'Đã phê duyệt và áp dụng quyết định nhân sự.' });
+        } else if (updated.trangThai === 'DA_DUYET' && !updated.daApDung) {
+          setToast({ type: 'success', message: 'Đã duyệt, chờ hiệu lực.' });
+        } else {
+          setToast({ type: 'success', message: `Đã cập nhật quyết định ở trạng thái ${updated.trangThai}.` });
+        }
       } else if (confirmAction.mode === 'REJECT') {
         await hrApi.duyetQuyetDinh(confirmAction.qd.id, false, reason);
         setToast({ type: 'success', message: 'Đã từ chối / thu hồi quyết định.' });
@@ -168,6 +174,11 @@ export function HrDecisionsReportPage() {
       setToast({ type: 'error', message: err instanceof Error ? err.message : 'Xuất báo cáo thất bại.' });
     }
   };
+
+  const todayInVietnam = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const approvalWaitsForEffectiveDate = Boolean(
+    confirmAction?.mode === 'APPROVE' && confirmAction.qd.ngayHieuLuc > todayInVietnam
+  );
 
   return (
     <div className="page-stack">
@@ -506,7 +517,9 @@ export function HrDecisionsReportPage() {
         open={!!confirmAction}
         title={
           confirmAction?.mode === 'APPROVE'
-            ? 'Phê duyệt quyết định nhân sự'
+            ? approvalWaitsForEffectiveDate
+              ? 'Phê duyệt, chờ hiệu lực'
+              : 'Phê duyệt quyết định nhân sự'
             : confirmAction?.mode === 'REJECT'
               ? 'Từ chối quyết định nhân sự'
               : 'Thu hồi quyết định nhân sự'
@@ -517,7 +530,11 @@ export function HrDecisionsReportPage() {
             <strong>{confirmAction?.qd.hoTenNhanVien}</strong> ({confirmAction?.qd.loaiQuyetDinh}).
           </span>
         }
-        confirmLabel={confirmAction?.mode === 'APPROVE' ? 'Phê duyệt & Áp dụng' : 'Xác nhận'}
+        confirmLabel={
+          confirmAction?.mode === 'APPROVE'
+            ? approvalWaitsForEffectiveDate ? 'Duyệt, chờ hiệu lực' : 'Phê duyệt & Áp dụng'
+            : 'Xác nhận'
+        }
         danger={confirmAction?.mode !== 'APPROVE'}
         requireReason={confirmAction?.mode !== 'APPROVE'}
         reasonLabel="Lý do từ chối / thu hồi"

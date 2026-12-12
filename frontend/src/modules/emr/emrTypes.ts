@@ -439,6 +439,10 @@ export interface PhieuMuonPhanHoi {
   quaHanTra?: boolean;
   trangThai: TrangThaiPhieuMuon;
   tenNguoiDuyet: string | null;
+  lyDoTuChoi: string | null;
+  hanTraGiaHanDeNghi: string | null;
+  lyDoGiaHan: string | null;
+  trangThaiGiaHan: string | null;
 }
 
 export interface QuyenKhanCapPhanHoi {
