@@ -53,6 +53,18 @@ public class PhieuMuonBenhAn extends CoSoThucThe {
     @Column(name = "ngayTra")
     private LocalDate ngayTra;
 
+    @Column(name = "lyDoTuChoi", columnDefinition = "text")
+    private String lyDoTuChoi;
+
+    @Column(name = "hanTraGiaHanDeNghi")
+    private LocalDate hanTraGiaHanDeNghi;
+
+    @Column(name = "lyDoGiaHan", columnDefinition = "text")
+    private String lyDoGiaHan;
+
+    @Column(name = "trangThaiGiaHan", length = 20)
+    private String trangThaiGiaHan;
+
     public BenhAn getBenhAn() { return benhAn; }
     public void setBenhAn(BenhAn benhAn) { this.benhAn = benhAn; }
     public NhanVien getNguoiMuon() { return nguoiMuon; }
@@ -69,4 +81,12 @@ public class PhieuMuonBenhAn extends CoSoThucThe {
     public void setNguoiDuyet(NhanVien nguoiDuyet) { this.nguoiDuyet = nguoiDuyet; }
     public LocalDate getNgayTra() { return ngayTra; }
     public void setNgayTra(LocalDate ngayTra) { this.ngayTra = ngayTra; }
+    public String getLyDoTuChoi() { return lyDoTuChoi; }
+    public void setLyDoTuChoi(String lyDoTuChoi) { this.lyDoTuChoi = lyDoTuChoi; }
+    public LocalDate getHanTraGiaHanDeNghi() { return hanTraGiaHanDeNghi; }
+    public void setHanTraGiaHanDeNghi(LocalDate hanTraGiaHanDeNghi) { this.hanTraGiaHanDeNghi = hanTraGiaHanDeNghi; }
+    public String getLyDoGiaHan() { return lyDoGiaHan; }
+    public void setLyDoGiaHan(String lyDoGiaHan) { this.lyDoGiaHan = lyDoGiaHan; }
+    public String getTrangThaiGiaHan() { return trangThaiGiaHan; }
+    public void setTrangThaiGiaHan(String trangThaiGiaHan) { this.trangThaiGiaHan = trangThaiGiaHan; }
 }

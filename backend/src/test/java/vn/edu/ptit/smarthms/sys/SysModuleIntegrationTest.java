@@ -301,6 +301,22 @@ class SysModuleIntegrationTest {
             "SELECT \"id\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs05'", String.class);
         String quyenEmr34Id = jdbcTemplate.queryForObject(
             "SELECT \"id\"::text FROM smarthms.\"tblQuyen\" WHERE \"maQuyen\" = 'EMR-34'", String.class);
+        String quyenThuongId = jdbcTemplate.queryForObject(
+            "SELECT \"id\"::text FROM smarthms.\"tblQuyen\" WHERE \"maQuyen\" = 'EMR-01'", String.class);
+
+        // B7: quyền thường không được đưa qua luồng đề nghị nhạy cảm V4.
+        mockMvc.perform(post("/api/sys/yeu-cau-quyen")
+                .cookie(bs01.sessionCookie(), bs01.xsrfCookie())
+                .header("X-XSRF-TOKEN", bs01.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "tblTaiKhoanId", bs02AccId,
+                    "tblQuyenId", quyenThuongId,
+                    "phamVi", "T",
+                    "thoiHan", LocalDate.now().plusDays(14).toString(),
+                    "lyDo", "B7: thử gửi quyền thường qua luồng nhạy cảm"
+                ))))
+            .andExpect(status().is4xxClientError());
 
         // Chặn Trưởng khoa đề nghị quyền cho nhân viên khác khoa (IDOR / scope K)
         mockMvc.perform(post("/api/sys/yeu-cau-quyen")
@@ -444,5 +460,161 @@ class SysModuleIntegrationTest {
         mockMvc.perform(get("/api/sys/danh-muc?tuKhoa=quang manh").cookie(bs01.sessionCookie()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.duLieu.danhSach[*].ma", org.hamcrest.Matchers.hasItem("BVQM01")));
+    }
+
+    private List<Map<String, Object>> taiQuyenCuaVaiTroTuDb(String vaiTroId) {
+        return jdbcTemplate.queryForList(
+            "SELECT qv.\"id\"::text AS id, qv.\"tblQuyenId\"::text AS quyen_id, q.\"maQuyen\" AS ma_quyen, "
+                + "qv.\"phamVi\" AS pham_vi, qv.\"trangThaiDuyet\" AS trang_thai_duyet, "
+                + "qv.\"ngayTao\"::text AS ngay_tao, qv.\"nguoiTao\"::text AS nguoi_tao, "
+                + "qv.\"ngaySua\"::text AS ngay_sua, qv.\"nguoiSua\"::text AS nguoi_sua, qv.\"phienBan\" AS phien_ban "
+                + "FROM smarthms.\"tblQuyenCuaVaiTro\" qv "
+                + "JOIN smarthms.\"tblQuyen\" q ON q.\"id\" = qv.\"tblQuyenId\" "
+                + "WHERE qv.\"tblVaiTroId\" = ?::uuid ORDER BY q.\"maQuyen\"",
+            vaiTroId
+        );
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Kiểm thử cập nhật ma trận quyền theo chênh lệch (A2): giữ nguyên DA_DUYET khi không đổi, CHO_DUYET khi thêm/đổi phạm vi quyền nhạy cảm và xóa dòng gỡ
+     */
+    @Test
+    void shouldPreserveApprovedPermissionsOnDiffRoleMatrixUpdateA2() throws Exception {
+        AuthSession qtht = loginAs("qtht01", "SmartHMS@2026");
+        AuthSession bgd01 = loginAs("bgd01", "SmartHMS@2026");
+
+        String roleBgdId = jdbcTemplate.queryForObject(
+            "SELECT \"id\"::text FROM smarthms.\"tblVaiTro\" WHERE \"maVaiTro\" = 'ROLE_BGD'", String.class);
+        String sys15Id = jdbcTemplate.queryForObject(
+            "SELECT \"id\"::text FROM smarthms.\"tblQuyen\" WHERE \"maQuyen\" = 'SYS-15'", String.class);
+        String sys16Id = jdbcTemplate.queryForObject(
+            "SELECT \"id\"::text FROM smarthms.\"tblQuyen\" WHERE \"maQuyen\" = 'SYS-16'", String.class);
+
+        List<Map<String, Object>> beforeRows = taiQuyenCuaVaiTroTuDb(roleBgdId);
+        assertThat(beforeRows).isNotEmpty();
+
+        List<Map<String, String>> identicalPayload = beforeRows.stream()
+            .map(r -> Map.of(
+                "tblQuyenId", String.valueOf(r.get("quyen_id")),
+                "phamVi", String.valueOf(r.get("pham_vi"))
+            ))
+            .toList();
+
+        // 1. Lưu lại ma trận ROLE_BGD với dữ liệu giống hệt -> giữ nguyên ID, audit, phienBan và DA_DUYET
+        mockMvc.perform(put("/api/sys/vai-tro/" + roleBgdId + "/quyen")
+                .cookie(qtht.sessionCookie(), qtht.xsrfCookie())
+                .header("X-XSRF-TOKEN", qtht.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("danhSachQuyen", identicalPayload))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.length()").value(beforeRows.size()));
+
+        List<Map<String, Object>> afterSameRows = taiQuyenCuaVaiTroTuDb(roleBgdId);
+        assertThat(afterSameRows).isEqualTo(beforeRows);
+        for (String sensitiveCode : List.of("HR-15", "HR-16", "SYS-10", "SYS-13", "EMR-35")) {
+            assertThat(afterSameRows)
+                .anySatisfy(r -> {
+                    assertThat(r.get("ma_quyen")).isEqualTo(sensitiveCode);
+                    assertThat(r.get("trang_thai_duyet")).isEqualTo("DA_DUYET");
+                });
+        }
+
+        // Kiểm tra quyền thực thi thực tế của bgd01 sau khi lưu ma trận không đổi
+        mockMvc.perform(get("/api/sys/nhat-ky").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/emr/nhat-ky-truy-cap").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/hr/quyet-dinh").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/sys/yeu-cau-quyen").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+
+        // 2. Thêm quyền nhạy cảm SYS-15 (K) và quyền thường SYS-16 (V) -> giữ nguyên 14 dòng gốc, SYS-15 CHO_DUYET, SYS-16 KHONG_CAN_DUYET
+        List<Map<String, String>> addedPayload = new java.util.ArrayList<>(identicalPayload);
+        addedPayload.add(Map.of("tblQuyenId", sys15Id, "phamVi", "K"));
+        addedPayload.add(Map.of("tblQuyenId", sys16Id, "phamVi", "V"));
+
+        mockMvc.perform(put("/api/sys/vai-tro/" + roleBgdId + "/quyen")
+                .cookie(qtht.sessionCookie(), qtht.xsrfCookie())
+                .header("X-XSRF-TOKEN", qtht.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("danhSachQuyen", addedPayload))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.length()").value(beforeRows.size() + 2));
+
+        List<Map<String, Object>> afterAddRows = taiQuyenCuaVaiTroTuDb(roleBgdId);
+        List<Map<String, Object>> preservedAfterAdd = afterAddRows.stream()
+            .filter(r -> !List.of("SYS-15", "SYS-16").contains(String.valueOf(r.get("ma_quyen"))))
+            .toList();
+        assertThat(preservedAfterAdd).isEqualTo(beforeRows);
+
+        Map<String, Object> sys15RowK = afterAddRows.stream()
+            .filter(r -> "SYS-15".equals(r.get("ma_quyen")))
+            .findFirst().orElseThrow();
+        assertThat(sys15RowK.get("pham_vi")).isEqualTo("K");
+        assertThat(sys15RowK.get("trang_thai_duyet")).isEqualTo("CHO_DUYET");
+
+        Map<String, Object> sys16Row = afterAddRows.stream()
+            .filter(r -> "SYS-16".equals(r.get("ma_quyen")))
+            .findFirst().orElseThrow();
+        assertThat(sys16Row.get("pham_vi")).isEqualTo("V");
+        assertThat(sys16Row.get("trang_thai_duyet")).isEqualTo("KHONG_CAN_DUYET");
+
+        // Quyền nhạy cảm CHO_DUYET chưa được nạp cho bgd01 (403); quyền thường SYS-16 hoạt động ngay (200); quyền DA_DUYET cũ vẫn chạy (200)
+        mockMvc.perform(get("/api/sys/tham-so").cookie(bgd01.sessionCookie())).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/sys/danh-muc/nhap")
+                .cookie(bgd01.sessionCookie(), bgd01.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd01.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"danhSachMuc\":[]}"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/api/sys/nhat-ky").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/emr/nhat-ky-truy-cap").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+
+        // 3. Đánh dấu SYS-15 thành DA_DUYET rồi đổi phạm vi K -> V -> tạo dòng mới trạng thái CHO_DUYET, các dòng khác giữ nguyên
+        jdbcTemplate.update(
+            "UPDATE smarthms.\"tblQuyenCuaVaiTro\" SET \"trangThaiDuyet\" = 'DA_DUYET' WHERE \"id\" = ?::uuid",
+            String.valueOf(sys15RowK.get("id"))
+        );
+        List<Map<String, String>> scopeChangedPayload = new java.util.ArrayList<>(identicalPayload);
+        scopeChangedPayload.add(Map.of("tblQuyenId", sys15Id, "phamVi", "V"));
+        scopeChangedPayload.add(Map.of("tblQuyenId", sys16Id, "phamVi", "V"));
+
+        mockMvc.perform(put("/api/sys/vai-tro/" + roleBgdId + "/quyen")
+                .cookie(qtht.sessionCookie(), qtht.xsrfCookie())
+                .header("X-XSRF-TOKEN", qtht.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("danhSachQuyen", scopeChangedPayload))))
+            .andExpect(status().isOk());
+
+        List<Map<String, Object>> afterScopeRows = taiQuyenCuaVaiTroTuDb(roleBgdId);
+        Map<String, Object> sys15RowV = afterScopeRows.stream()
+            .filter(r -> "SYS-15".equals(r.get("ma_quyen")))
+            .findFirst().orElseThrow();
+        assertThat(sys15RowV.get("id")).isNotEqualTo(sys15RowK.get("id"));
+        assertThat(sys15RowV.get("pham_vi")).isEqualTo("V");
+        assertThat(sys15RowV.get("trang_thai_duyet")).isEqualTo("CHO_DUYET");
+        assertThat(afterScopeRows.stream().filter(r -> "SYS-16".equals(r.get("ma_quyen"))).findFirst().orElseThrow())
+            .isEqualTo(sys16Row);
+        mockMvc.perform(get("/api/sys/tham-so").cookie(bgd01.sessionCookie())).andExpect(status().isForbidden());
+
+        // 4. Gỡ bỏ SYS-15 và SYS-16 -> hai dòng bị xóa hẳn, 14 dòng gốc vẫn nguyên vẹn và bgd01 thực thi quyền bình thường
+        mockMvc.perform(put("/api/sys/vai-tro/" + roleBgdId + "/quyen")
+                .cookie(qtht.sessionCookie(), qtht.xsrfCookie())
+                .header("X-XSRF-TOKEN", qtht.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("danhSachQuyen", identicalPayload))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.length()").value(beforeRows.size()));
+
+        List<Map<String, Object>> afterRemoveRows = taiQuyenCuaVaiTroTuDb(roleBgdId);
+        assertThat(afterRemoveRows).isEqualTo(beforeRows);
+        mockMvc.perform(get("/api/sys/nhat-ky").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/emr/nhat-ky-truy-cap").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/hr/quyet-dinh").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/sys/yeu-cau-quyen").cookie(bgd01.sessionCookie())).andExpect(status().isOk());
+        mockMvc.perform(post("/api/sys/danh-muc/nhap")
+                .cookie(bgd01.sessionCookie(), bgd01.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd01.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"danhSachMuc\":[]}"))
+            .andExpect(status().isForbidden());
     }
 }

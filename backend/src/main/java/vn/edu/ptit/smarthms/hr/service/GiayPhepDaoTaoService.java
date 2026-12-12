@@ -72,7 +72,7 @@ public class GiayPhepDaoTaoService {
     @Transactional
     public HrPhanHoiDto.HopDongPhanHoi luuHopDong(UUID nhanVienId, HrYeuCauDto.LuuHopDongYeuCau yeuCau) {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-06", "HopDongLaoDong", yeuCau.soHopDong());
-        NhanVien nv = nhanVienRepository.findById(nhanVienId)
+        NhanVien nv = nhanVienRepository.findWithDetailsByIdForUpdate(nhanVienId)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
         String soHd = yeuCau.soHopDong().trim().toUpperCase();
         if (hopDongRepository.existsBySoHopDong(soHd)) {
@@ -80,6 +80,25 @@ public class GiayPhepDaoTaoService {
         }
         if (yeuCau.denNgay() != null && yeuCau.denNgay().isBefore(yeuCau.tuNgay())) {
             throw NgoaiLeHeThong.loiNghiepVu("Ngày kết thúc hợp đồng không được nhỏ hơn ngày bắt đầu.");
+        }
+        List<HopDongLaoDong> hopDongCuaNhanVien = hopDongRepository.findByNhanVienIdOrderByTuNgayDesc(nhanVienId);
+        HopDongLaoDong hopDongGoc = null;
+        if (yeuCau.hopDongGocId() != null) {
+            hopDongGoc = hopDongCuaNhanVien.stream().filter(h -> h.getId().equals(yeuCau.hopDongGocId()))
+                .findFirst().orElseThrow(() -> NgoaiLeHeThong.loiNghiepVu(
+                    "Hợp đồng gia hạn phải thuộc cùng nhân viên và nằm trong hồ sơ hợp đồng của nhân viên."));
+            if (hopDongGoc.getTrangThai() != HopDongLaoDong.TrangThai.HIEU_LUC
+                || hopDongGoc.getDenNgay() == null
+                || !yeuCau.tuNgay().isAfter(hopDongGoc.getDenNgay())) {
+                throw NgoaiLeHeThong.loiNghiepVu("Chỉ được gia hạn hợp đồng còn hiệu lực; ngày bắt đầu gia hạn không được trước ngày kết thúc hợp đồng gốc.");
+            }
+        }
+        for (HopDongLaoDong hienTai : hopDongCuaNhanVien) {
+            if (hienTai.getTrangThai() != HopDongLaoDong.TrangThai.HIEU_LUC
+                || (hopDongGoc != null && hienTai.getId().equals(hopDongGoc.getId()))) continue;
+            boolean overlap = (hienTai.getDenNgay() == null || !hienTai.getDenNgay().isBefore(yeuCau.tuNgay()))
+                && (yeuCau.denNgay() == null || !yeuCau.denNgay().isBefore(hienTai.getTuNgay()));
+            if (overlap) throw NgoaiLeHeThong.xungDot("Thời hạn hợp đồng bị chồng lấn với hợp đồng còn hiệu lực khác.");
         }
 
         HopDongLaoDong hd = new HopDongLaoDong();
@@ -91,11 +110,7 @@ public class GiayPhepDaoTaoService {
         hd.setDenNgay(yeuCau.denNgay());
         hd.setTrangThai(HopDongLaoDong.TrangThai.HIEU_LUC);
         hd.setFileScan(yeuCau.fileScan());
-        if (yeuCau.hopDongGocId() != null) {
-            HopDongLaoDong goc = hopDongRepository.findById(yeuCau.hopDongGocId())
-                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hợp đồng gốc cần gia hạn."));
-            hd.setHopDongGoc(goc);
-        }
+        hd.setHopDongGoc(hopDongGoc);
         hd = hopDongRepository.save(hd);
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.THEM, "HopDongLaoDong", soHd,
@@ -133,6 +148,9 @@ public class GiayPhepDaoTaoService {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-10", "GiayPhepHanhNghe", yeuCau.soGiayPhep());
         NhanVien nv = nhanVienRepository.findWithDetailsById(nhanVienId)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
+        if (yeuCau.ngayCap().isAfter(LocalDate.now(VN_ZONE))) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày cấp giấy phép hành nghề không được ở tương lai.");
+        }
         String soGp = yeuCau.soGiayPhep().trim().toUpperCase();
         if (giayPhepRepository.existsBySoGiayPhep(soGp)) {
             throw NgoaiLeHeThong.xungDot("Số giấy phép hành nghề '" + soGp + "' đã tồn tại.");

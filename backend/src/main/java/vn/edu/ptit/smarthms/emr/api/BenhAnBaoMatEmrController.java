@@ -20,6 +20,7 @@ import vn.edu.ptit.smarthms.emr.service.EmrTraCuuNenTangService;
 import vn.edu.ptit.smarthms.sys.api.dto.SysPhanHoiDto;
 import vn.edu.ptit.smarthms.sys.domain.NhatKy;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -167,9 +168,33 @@ public class BenhAnBaoMatEmrController {
     @PostMapping("/phieu-muon/{id}/xu-ly")
     public ApiPhanHoi<EmrPhanHoiDto.PhieuMuonPhanHoi> xuLyPhieuMuon(
         @PathVariable UUID id,
-        @RequestParam PhieuMuonBenhAn.TrangThai trangThaiMoi
+        @RequestParam PhieuMuonBenhAn.TrangThai trangThaiMoi,
+        @RequestParam(required = false) LocalDate hanTra,
+        @RequestParam(required = false) String lyDoTuChoi
     ) {
-        return ApiPhanHoi.thanhCong("Xử lý phiếu mượn bệnh án thành công.", hoSoService.xuLyPhieuMuon(id, trangThaiMoi));
+        return ApiPhanHoi.thanhCong("Xử lý phiếu mượn bệnh án thành công.", hoSoService.xuLyPhieuMuon(id, trangThaiMoi, hanTra, lyDoTuChoi));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Nhận đề nghị gia hạn hồ sơ mượn của đúng người mượn (UC-EMR-33)
+     */
+    @PostMapping("/phieu-muon/{id}/gia-han")
+    public ApiPhanHoi<EmrPhanHoiDto.PhieuMuonPhanHoi> deNghiGiaHanPhieuMuon(
+        @PathVariable UUID id, @Valid @RequestBody EmrYeuCauDto.DeNghiGiaHanPhieuMuonYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Gửi đề nghị gia hạn phiếu mượn thành công.", hoSoService.deNghiGiaHanPhieuMuon(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Duyệt hoặc từ chối gia hạn theo nguyên tắc bốn mắt V4 (UC-EMR-33)
+     */
+    @PostMapping("/phieu-muon/{id}/gia-han/xu-ly")
+    public ApiPhanHoi<EmrPhanHoiDto.PhieuMuonPhanHoi> xuLyGiaHanPhieuMuon(
+        @PathVariable UUID id, @RequestParam boolean pheDuyet, @RequestParam(required = false) String lyDoTuChoi
+    ) {
+        return ApiPhanHoi.thanhCong("Xử lý đề nghị gia hạn thành công.", hoSoService.xuLyGiaHanPhieuMuon(id, pheDuyet, lyDoTuChoi));
     }
 
     /**

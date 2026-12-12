@@ -99,3 +99,18 @@ Tài liệu này dùng để thành viên nhóm kiểm thử thủ công độc 
   1. `_____________________________________________________________`
   2. `_____________________________________________________________`
 - **Xác nhận của Nhóm UAT (Chữ ký / Họ tên / Ngày):** `__________________________`
+
+## Prompt 2–7 acceptance supplement (pending)
+
+The following checks are implementation acceptance criteria, not completed UAT. Fill the actual result and evidence fields only after running the isolated acceptance turn.
+
+| Case | Actor / setup | Expected result | Actual result | Status / evidence |
+|---|---|---|---|---|
+| C1 / B11 | `lt01`, open one encounter then submit a second for the same patient and department, including concurrent submissions | EMR-01 remains required; one open visit is retained and the second receives a business conflict response | NOT RUN | Pending |
+| C2 / B6 | `bs01` views an in-scope employee; `qlns01` views the same employee and opens edit | Head view masks CCCD/contact/address and hides restricted HR history; QLNS retains full details; edit form uses actual data | NOT RUN | Pending |
+| C3 / HR-16 | `bgd01` revokes a future-effective approved HR decision, with a second approver | V4 passes; decision is revoked; employee data and HR→SYS/SCH events remain unchanged | NOT RUN | Pending |
+| C4 / runtime | Check `/api/actuator/health`, `/api/actuator/env`, and `/swagger-ui/index.html` under the actual profile | Health is reachable; env follows profile security; Swagger follows the configured demo profile | NOT RUN | Pending |
+| V8 / seed | Empty DB via V1–V8 and isolated V7 DB via V8, then restart | Same schema/table count; no rewrite of V1–V7; protected non-seed UAT rows survive; restart does not reapply V8 | NOT RUN | Pending |
+| BGD / A9 | Compare BGD approved permissions and A9 Java/SQL hash cases including multi-line Rx and discharge summary | Existing five approved BGD rows retain identity/state; only new/changed sensitive rights wait for approval; payload/hash matches Java | NOT RUN | Pending |
+
+See [Prompt 2–7 handoff](PROMPT2_7_HANDOVER.md) for package details and open evidence gaps.

@@ -19,6 +19,7 @@ import vn.edu.ptit.smarthms.hr.domain.GiayPhepHanhNghe;
 import vn.edu.ptit.smarthms.hr.domain.KhoaPhong;
 import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import vn.edu.ptit.smarthms.hr.domain.QuaTrinhCongTac;
+import vn.edu.ptit.smarthms.hr.domain.QuyetDinhNhanSu;
 import vn.edu.ptit.smarthms.hr.domain.ViTriViecLam;
 import vn.edu.ptit.smarthms.hr.repository.DaoTaoLienTucRepository;
 import vn.edu.ptit.smarthms.hr.repository.GiayPhepHanhNgheRepository;
@@ -126,6 +127,7 @@ public class HoSoNhanSuService {
     @Transactional
     public HrPhanHoiDto.NhanVienTomTatPhanHoi themNhanVien(HrYeuCauDto.LuuNhanVienYeuCau yeuCau) {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-02", "NhanVien", yeuCau.maNhanVien());
+        kiemTraNgaySinhKhongTuongLai(yeuCau.ngaySinh());
         String ma = yeuCau.maNhanVien().trim().toUpperCase();
         String cccd = yeuCau.soCanCuoc().trim();
         String email = yeuCau.email() != null && !yeuCau.email().isBlank() ? yeuCau.email().trim() : null;
@@ -182,6 +184,7 @@ public class HoSoNhanSuService {
     @Transactional
     public HrPhanHoiDto.NhanVienTomTatPhanHoi suaNhanVien(UUID id, HrYeuCauDto.LuuNhanVienYeuCau yeuCau) {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-03", "NhanVien", id.toString());
+        kiemTraNgaySinhKhongTuongLai(yeuCau.ngaySinh());
         NhanVien nv = nhanVienRepository.findWithDetailsById(id)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
 
@@ -232,6 +235,19 @@ public class HoSoNhanSuService {
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.SUA, "NhanVien", ma,
             null, Map.of("hoTen", nv.getHoTen(), "khoa", khoa.getMaKhoa()));
         return mapTomTat(nv, false);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Cung cấp dữ liệu gốc cho biểu mẫu sửa sau kiểm tra HR-03 và phạm vi, không dùng DTO đã che (B6)
+     */
+    @Transactional(readOnly = true)
+    public HrPhanHoiDto.NhanVienChinhSuaPhanHoi xemDuLieuChinhSua(UUID id) {
+        NhanVien nv = nhanVienRepository.findWithDetailsById(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy hồ sơ nhân viên."));
+        UUID khoaId = nv.getKhoaPhong() != null ? nv.getKhoaPhong().getId() : null;
+        kiemTraQuyenService.yeuCauQuyenVaPhamVi("HR-03", khoaId, nv.getId(), null, "NhanVienSua", nv.getMaNhanVien());
+        return new HrPhanHoiDto.NhanVienChinhSuaPhanHoi(mapTomTat(nv, false), nv.getDiaChi(), nv.getNgayVaoLam());
     }
 
     /**
@@ -290,6 +306,8 @@ public class HoSoNhanSuService {
             "HR-05", khoaId, nv.getId(), null, "NhanVien", nv.getMaNhanVien()
         );
         boolean cheCanCuoc = !user.coPhamViToanVien("HR-05");
+        boolean chiDuocHoSoCoBan = !user.coPhamViToanVien("HR-05")
+            && user.roleCodes().contains("ROLE_TK") && user.coPhamViKhoa("HR-05", khoaId);
         LocalDate today = LocalDate.now(VN_ZONE);
 
         var quaTrinh = quaTrinhCongTacRepository.findByNhanVienIdOrderByTuNgayDesc(id).stream()
@@ -297,8 +315,24 @@ public class HoSoNhanSuService {
                 q.getId(), q.getKhoaPhong().getId(), q.getKhoaPhong().getTenKhoa(),
                 q.getViTriViecLam().getId(), q.getViTriViecLam().getTenViTri(),
                 q.getTuNgay(), q.getDenNgay(),
-                q.getQuyetDinhNhanSu() != null ? q.getQuyetDinhNhanSu().getSoQuyetDinh() : null
+                q.getQuyetDinhNhanSu() != null ? q.getQuyetDinhNhanSu().getSoQuyetDinh() : null,
+                true
             )).toList();
+
+        var dieuChuyenChoApDung = quyetDinhRepository
+            .findByNhanVienIdAndLoaiQuyetDinhAndTrangThaiAndDaApDungFalseOrderByNgayHieuLucAsc(
+                id, QuyetDinhNhanSu.LoaiQuyetDinh.DIEU_CHUYEN, QuyetDinhNhanSu.TrangThai.DA_DUYET
+            ).stream()
+            .map(q -> new HrPhanHoiDto.QuaTrinhCongTacPhanHoi(
+                q.getId(), q.getKhoaMoi().getId(), q.getKhoaMoi().getTenKhoa(),
+                q.getViTriMoi().getId(), q.getViTriMoi().getTenViTri(),
+                q.getNgayHieuLuc(), null, q.getSoQuyetDinh(), false
+            )).toList();
+        var quaTrinhCoChoApDung = new java.util.ArrayList<>(quaTrinh);
+        quaTrinhCoChoApDung.addAll(dieuChuyenChoApDung);
+        quaTrinhCoChoApDung.sort(java.util.Comparator.comparing(
+            HrPhanHoiDto.QuaTrinhCongTacPhanHoi::tuNgay, java.util.Comparator.reverseOrder()
+        ));
 
         var lichSu = lichSuTrangThaiRepository.findByNhanVienIdOrderByThoiDiemDesc(id).stream()
             .map(l -> new HrPhanHoiDto.LichSuTrangThaiPhanHoi(
@@ -306,17 +340,20 @@ public class HoSoNhanSuService {
                 l.getQuyetDinhNhanSu() != null ? l.getQuyetDinhNhanSu().getSoQuyetDinh() : null
             )).toList();
 
-        var hopDong = hopDongRepository.findByNhanVienIdOrderByTuNgayDesc(id).stream()
+        var hopDong = (chiDuocHoSoCoBan ? List.<vn.edu.ptit.smarthms.hr.domain.HopDongLaoDong>of()
+            : hopDongRepository.findByNhanVienIdOrderByTuNgayDesc(id)).stream()
             .map(h -> new HrPhanHoiDto.HopDongPhanHoi(
                 h.getId(), h.getSoHopDong(), h.getLoaiHopDong(), h.getNgayKy(), h.getTuNgay(), h.getDenNgay(),
                 h.getTrangThai(), h.getLyDoChamDut(), h.getHopDongGoc() != null ? h.getHopDongGoc().getId() : null, h.getFileScan()
             )).toList();
 
-        var giayPhep = giayPhepRepository.findByNhanVienIdOrderByNgayCapDesc(id).stream()
+        var giayPhep = (chiDuocHoSoCoBan ? List.<GiayPhepHanhNghe>of()
+            : giayPhepRepository.findByNhanVienIdOrderByNgayCapDesc(id)).stream()
             .map(g -> mapGiayPhep(g, today))
             .toList();
 
-        List<DaoTaoLienTuc> daoTaoEntities = daoTaoRepository.findByNhanVienIdOrderByTuNgayDesc(id);
+        List<DaoTaoLienTuc> daoTaoEntities = chiDuocHoSoCoBan ? List.of()
+            : daoTaoRepository.findByNhanVienIdOrderByTuNgayDesc(id);
         int tongTiet = daoTaoEntities.stream().mapToInt(d -> d.getSoTiet() == null ? 0 : d.getSoTiet()).sum();
         var daoTao = daoTaoEntities.stream()
             .map(d -> new HrPhanHoiDto.DaoTaoPhanHoi(
@@ -324,15 +361,17 @@ public class HoSoNhanSuService {
                 d.getSoTiet(), d.getSoChungChi(), d.getFileScan()
             )).toList();
 
-        var khenThuong = khenThuongRepository.findByNhanVienIdOrderByNgayQuyetDinhDesc(id).stream()
+        var khenThuong = (chiDuocHoSoCoBan ? List.<vn.edu.ptit.smarthms.hr.domain.KhenThuongKyLuat>of()
+            : khenThuongRepository.findByNhanVienIdOrderByNgayQuyetDinhDesc(id)).stream()
             .map(k -> new HrPhanHoiDto.KhenThuongKyLuatPhanHoi(
                 k.getId(), k.getLoai(), k.getHinhThuc(), k.getSoQuyetDinh(), k.getNgayQuyetDinh(),
                 k.getLyDo(), k.getNguoiKy() != null ? k.getNguoiKy().getHoTen() : null, k.getFileScan()
             )).toList();
 
         return new HrPhanHoiDto.NhanVienChiTietPhanHoi(
-            mapTomTat(nv, cheCanCuoc), nv.getDiaChi(), nv.getNgayVaoLam(),
-            quaTrinh, lichSu, hopDong, giayPhep, daoTao, tongTiet, khenThuong
+            mapTomTat(nv, cheCanCuoc), chiDuocHoSoCoBan ? null : nv.getDiaChi(), nv.getNgayVaoLam(),
+            chiDuocHoSoCoBan ? List.of() : quaTrinhCoChoApDung, chiDuocHoSoCoBan ? List.of() : lichSu,
+            hopDong, giayPhep, daoTao, tongTiet, khenThuong
         );
     }
 
@@ -350,6 +389,16 @@ public class HoSoNhanSuService {
             PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
         );
         return TrangPhanHoi.tuPage(page.map(this::mapKhoaPhong));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Từ chối ngày sinh ở tương lai theo ngày Việt Nam, không áp đặt ngưỡng tuổi tối thiểu (B9)
+     */
+    private void kiemTraNgaySinhKhongTuongLai(LocalDate ngaySinh) {
+        if (ngaySinh != null && ngaySinh.isAfter(LocalDate.now(VN_ZONE))) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày sinh không được ở tương lai.");
+        }
     }
 
     /**
@@ -476,8 +525,8 @@ public class HoSoNhanSuService {
             nv.getNgaySinh(),
             nv.getGioiTinh(),
             cheCanCuoc ? ChuanHoaChuoi.cheCanCuoc(nv.getSoCanCuoc()) : nv.getSoCanCuoc(),
-            nv.getEmail(),
-            nv.getSoDienThoai(),
+            cheCanCuoc ? null : nv.getEmail(),
+            cheCanCuoc ? null : nv.getSoDienThoai(),
             nv.getKhoaPhong() != null ? nv.getKhoaPhong().getId() : null,
             nv.getKhoaPhong() != null ? nv.getKhoaPhong().getTenKhoa() : null,
             nv.getViTriViecLam() != null ? nv.getViTriViecLam().getId() : null,

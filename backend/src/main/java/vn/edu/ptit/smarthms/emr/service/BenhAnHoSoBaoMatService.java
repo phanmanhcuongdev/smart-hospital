@@ -159,11 +159,27 @@ public class BenhAnHoSoBaoMatService {
      */
     @Transactional
     public EmrPhanHoiDto.LuotKhamHoSoChiTietPhanHoi chiTietHoSoLuotKham(UUID luotKhamId) {
-        LuotKham lk = traCuuService.taiLuotKhamVaKiemTra("EMR-01", luotKhamId, "HoSoLuotKham");
         HmsUserPrincipal user = kiemTraQuyenService.nguoiDungHienTai();
+        LuotKham lk = luotKhamRepository.findWithDetailsById(luotKhamId)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy lượt khám."));
+        boolean quyenTrucTiep = user.coQuyen("EMR-01") && (
+            user.coPhamViToanVien("EMR-01") || user.coPhamViKhoa("EMR-01", lk.getKhoaPhong().getId())
+                || (user.coPhamViRieng("EMR-01") && user.nhanVienId().equals(lk.getBacSiPhuTrach().getId()))
+                || user.coQuyenKhanCap("EMR-01", lk.getNguoiBenh().getId()));
+        LocalDate today = LocalDate.now(VN_ZONE);
+        boolean quyenMuon = !quyenTrucTiep && user.coQuyen("EMR-33") && user.nhanVienId() != null
+            && phieuMuonRepository.existsByBenhAnLuotKhamIdAndNguoiMuonIdAndTrangThaiAndNgayMuonLessThanEqualAndHanTraGreaterThanEqual(
+                luotKhamId, user.nhanVienId(), PhieuMuonBenhAn.TrangThai.DANG_MUON, today, today);
+        if (!quyenTrucTiep && !quyenMuon) {
+            kiemTraQuyenService.yeuCauQuyenVaPhamVi("EMR-01", lk.getKhoaPhong().getId(), lk.getBacSiPhuTrach().getId(),
+                lk.getNguoiBenh().getId(), "HoSoLuotKham", lk.getMaLuotKham());
+        }
+        if (quyenTrucTiep) {
+            kiemTraQuyenService.yeuCauQuyenVaPhamVi("EMR-01", lk.getKhoaPhong().getId(), lk.getBacSiPhuTrach().getId(),
+                lk.getNguoiBenh().getId(), "HoSoLuotKham", lk.getMaLuotKham());
+        }
         boolean moKhanCap = user.coQuyenKhanCap("EMR-01", lk.getNguoiBenh().getId());
-
-        clsDonThuocService.kiemTraVaPhatCanhBaoQuaHan();
+        if (!quyenMuon) clsDonThuocService.kiemTraVaPhatCanhBaoQuaHan();
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "EMR", NhatKy.ThaoTac.XEM, "HoSoLuotKham",
             lk.getMaLuotKham(), null, Map.of("moKhanCapT", moKhanCap));
@@ -494,13 +510,22 @@ public class BenhAnHoSoBaoMatService {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("EMR-33", "PhieuMuonBenhAn", null);
         BenhAn ba = benhAnRepository.findWithDetailsById(yeuCau.benhAnId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy bệnh án."));
+        if (ba.getTrangThai() != BenhAn.TrangThai.DA_KHOA) {
+            throw NgoaiLeHeThong.loiNghiepVu("Chỉ được mượn bệnh án đã khóa.");
+        }
+        LuotKham luotKham = ba.getLuotKham();
+        kiemTraQuyenService.yeuCauQuyenVaPhamVi("EMR-33", luotKham.getKhoaPhong().getId(),
+            luotKham.getBacSiPhuTrach().getId(), luotKham.getNguoiBenh().getId(), "PhieuMuonBenhAn", ba.getMaBenhAn());
         NhanVien nguoiMuon = nhanSuService.timNhanVienTheoId(user.nhanVienId());
+        LocalDate today = LocalDate.now(VN_ZONE);
+        LocalDate requestedDue = yeuCau.hanTraDeNghi() != null ? yeuCau.hanTraDeNghi() : today.plusDays(7);
+        if (requestedDue.isBefore(today)) throw NgoaiLeHeThong.loiNghiepVu("Hạn trả đề nghị không được trước ngày hiện tại.");
 
         PhieuMuonBenhAn pm = new PhieuMuonBenhAn();
         pm.setBenhAn(ba);
         pm.setNguoiMuon(nguoiMuon);
         pm.setLyDoMuon(yeuCau.lyDoMuon().trim());
-        pm.setHanTra(yeuCau.hanTraDeNghi() != null ? yeuCau.hanTraDeNghi() : LocalDate.now(VN_ZONE).plusDays(7));
+        pm.setHanTra(requestedDue);
         pm.setTrangThai(PhieuMuonBenhAn.TrangThai.CHO_DUYET);
         pm = phieuMuonRepository.save(pm);
 
@@ -514,8 +539,9 @@ public class BenhAnHoSoBaoMatService {
      * Mục đích: Duyệt, từ chối hoặc thu hồi phiếu mượn bệnh án theo nguyên tắc bốn mắt V4 (UC-EMR-33)
      */
     @Transactional
-    public EmrPhanHoiDto.PhieuMuonPhanHoi xuLyPhieuMuon(UUID phieuMuonId, PhieuMuonBenhAn.TrangThai trangThaiMoi) {
-        PhieuMuonBenhAn pm = phieuMuonRepository.findWithDetailsById(phieuMuonId)
+    public EmrPhanHoiDto.PhieuMuonPhanHoi xuLyPhieuMuon(UUID phieuMuonId, PhieuMuonBenhAn.TrangThai trangThaiMoi,
+                                                        LocalDate hanTraDuocDuyet, String lyDoTuChoi) {
+        PhieuMuonBenhAn pm = phieuMuonRepository.findWithDetailsByIdForUpdate(phieuMuonId)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy phiếu mượn bệnh án."));
         LuotKham lk = pm.getBenhAn().getLuotKham();
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyenVaPhamVi(
@@ -530,8 +556,14 @@ public class BenhAnHoSoBaoMatService {
                     pm.getNguoiMuon().getId(), "EMR-33", "Người duyệt cho mượn phải khác người mượn."
                 );
                 pm.setNgayMuon(today);
+                if (hanTraDuocDuyet == null || hanTraDuocDuyet.isBefore(today)) {
+                    throw NgoaiLeHeThong.loiNghiepVu("Khi duyệt mượn phải chọn hạn trả từ ngày hiện tại trở đi.");
+                }
+                pm.setHanTra(hanTraDuocDuyet);
                 pm.setNguoiDuyet(nhanSuService.timNhanVienTheoId(user.nhanVienId()));
             } else if (trangThaiMoi == PhieuMuonBenhAn.TrangThai.TU_CHOI) {
+                if (lyDoTuChoi == null || lyDoTuChoi.isBlank()) throw NgoaiLeHeThong.loiNghiepVu("Phải nhập lý do từ chối phiếu mượn.");
+                pm.setLyDoTuChoi(lyDoTuChoi.trim());
                 pm.setNguoiDuyet(nhanSuService.timNhanVienTheoId(user.nhanVienId()));
             } else {
                 throw NgoaiLeHeThong.loiNghiepVu("Phiếu Chờ duyệt chỉ có thể chuyển sang Đang mượn hoặc Từ chối.");
@@ -548,7 +580,56 @@ public class BenhAnHoSoBaoMatService {
         pm = phieuMuonRepository.save(pm);
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "EMR", NhatKy.ThaoTac.SUA, "PhieuMuonBenhAn",
-            pm.getBenhAn().getMaBenhAn(), Map.of("trangThai", cu.name()), Map.of("trangThai", pm.getTrangThai().name()));
+            pm.getBenhAn().getMaBenhAn(), Map.of("trangThai", cu.name()), Map.of("trangThai", pm.getTrangThai().name(),
+                "hanTra", pm.getHanTra() != null ? pm.getHanTra().toString() : "", "lyDoTuChoi", pm.getLyDoTuChoi() != null ? pm.getLyDoTuChoi() : ""));
+        return mapPhieuMuon(pm);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Ghi nhận đề nghị gia hạn của người đang mượn và lưu dấu vết nghiệp vụ (UC-EMR-33)
+     */
+    @Transactional
+    public EmrPhanHoiDto.PhieuMuonPhanHoi deNghiGiaHanPhieuMuon(UUID id, EmrYeuCauDto.DeNghiGiaHanPhieuMuonYeuCau yeuCau) {
+        PhieuMuonBenhAn pm = phieuMuonRepository.findWithDetailsByIdForUpdate(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy phiếu mượn bệnh án."));
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("EMR-33", "PhieuMuonBenhAn", pm.getBenhAn().getMaBenhAn());
+        if (pm.getTrangThai() != PhieuMuonBenhAn.TrangThai.DANG_MUON || !pm.getNguoiMuon().getId().equals(user.nhanVienId()))
+            throw NgoaiLeHeThong.loiNghiepVu("Chỉ người đang mượn mới được đề nghị gia hạn phiếu còn hiệu lực.");
+        if (pm.getHanTra() == null || pm.getHanTra().isBefore(LocalDate.now(VN_ZONE)))
+            throw NgoaiLeHeThong.loiNghiepVu("Không thể gia hạn phiếu đã hết hạn.");
+        if (!yeuCau.hanTraMoi().isAfter(pm.getHanTra())) throw NgoaiLeHeThong.loiNghiepVu("Hạn mới phải sau hạn trả hiện tại.");
+        pm.setHanTraGiaHanDeNghi(yeuCau.hanTraMoi()); pm.setLyDoGiaHan(yeuCau.lyDo().trim()); pm.setTrangThaiGiaHan("CHO_DUYET");
+        pm = phieuMuonRepository.save(pm);
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "EMR", NhatKy.ThaoTac.SUA, "PhieuMuonGiaHan",
+            pm.getBenhAn().getMaBenhAn(), null, Map.of("trangThai", "CHO_DUYET", "hanTraDeNghi", yeuCau.hanTraMoi().toString()));
+        return mapPhieuMuon(pm);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Xử lý gia hạn phiếu mượn có kiểm tra bốn mắt và ghi nhật ký (UC-EMR-33)
+     */
+    @Transactional
+    public EmrPhanHoiDto.PhieuMuonPhanHoi xuLyGiaHanPhieuMuon(UUID id, boolean pheDuyet, String lyDoTuChoi) {
+        PhieuMuonBenhAn pm = phieuMuonRepository.findWithDetailsByIdForUpdate(id)
+            .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy phiếu mượn bệnh án."));
+        LuotKham lk = pm.getBenhAn().getLuotKham();
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyenVaPhamVi("EMR-33", lk.getKhoaPhong().getId(),
+            lk.getBacSiPhuTrach().getId(), lk.getNguoiBenh().getId(), "PhieuMuonBenhAn", pm.getBenhAn().getMaBenhAn());
+        if (pm.getTrangThai() != PhieuMuonBenhAn.TrangThai.DANG_MUON || !"CHO_DUYET".equals(pm.getTrangThaiGiaHan()))
+            throw NgoaiLeHeThong.loiNghiepVu("Không có đề nghị gia hạn đang chờ xử lý.");
+        kiemTraQuyenService.kiemTraBonMat(pm.getNguoiMuon().getId(), "EMR-33", "Người duyệt gia hạn phải khác người mượn.");
+        if (pheDuyet) pm.setHanTra(pm.getHanTraGiaHanDeNghi());
+        else {
+            if (lyDoTuChoi == null || lyDoTuChoi.isBlank()) throw NgoaiLeHeThong.loiNghiepVu("Phải nhập lý do từ chối gia hạn.");
+            pm.setLyDoGiaHan(lyDoTuChoi.trim());
+        }
+        pm.setTrangThaiGiaHan(pheDuyet ? "DA_DUYET" : "TU_CHOI");
+        pm = phieuMuonRepository.save(pm);
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "EMR", NhatKy.ThaoTac.SUA, "PhieuMuonGiaHan",
+            pm.getBenhAn().getMaBenhAn(), null, Map.of("trangThai", pm.getTrangThaiGiaHan(),
+                "hanTra", pm.getHanTra() != null ? pm.getHanTra().toString() : "", "lyDo", pm.getLyDoGiaHan() != null ? pm.getLyDoGiaHan() : ""));
         return mapPhieuMuon(pm);
     }
 
@@ -676,7 +757,8 @@ public class BenhAnHoSoBaoMatService {
             p.getBenhAn().getLuotKham().getNguoiBenh().getHoTen(),
             p.getNguoiMuon().getId(), p.getNguoiMuon().getHoTen(), p.getLyDoMuon(),
             p.getNgayMuon(), p.getHanTra(), p.getNgayTra(), quaHan, p.getTrangThai(),
-            p.getNguoiDuyet() != null ? p.getNguoiDuyet().getHoTen() : null
+            p.getNguoiDuyet() != null ? p.getNguoiDuyet().getHoTen() : null,
+            p.getLyDoTuChoi(), p.getHanTraGiaHanDeNghi(), p.getLyDoGiaHan(), p.getTrangThaiGiaHan()
         );
     }
 

@@ -15,9 +15,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import vn.edu.ptit.smarthms.hr.service.QuyetDinhDieuChuyenService;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -50,6 +55,9 @@ class HrModuleIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private QuyetDinhDieuChuyenService quyetDinhDieuChuyenService;
+
     private record AuthSession(Cookie sessionCookie, Cookie xsrfCookie, String csrfToken) {}
 
     private AuthSession loginAs(String username, String password) throws Exception {
@@ -70,7 +78,261 @@ class HrModuleIntegrationTest {
             .andReturn();
         Cookie sessionCookie = loginRes.getResponse().getCookie("SMARTHMS_SESSION");
         assertThat(sessionCookie).isNotNull();
-        return new AuthSession(sessionCookie, xsrfCookie, csrfToken);
+        MvcResult sessionCsrfRes = mockMvc.perform(get("/api/sys/csrf").cookie(sessionCookie, xsrfCookie))
+            .andExpect(status().isOk())
+            .andReturn();
+        Cookie sessionXsrfCookie = sessionCsrfRes.getResponse().getCookie("XSRF-TOKEN");
+        if (sessionXsrfCookie == null) sessionXsrfCookie = xsrfCookie;
+        String sessionCsrfToken = objectMapper.readTree(sessionCsrfRes.getResponse().getContentAsString())
+            .get("duLieu").get("token").asText();
+        return new AuthSession(sessionCookie, sessionXsrfCookie, sessionCsrfToken);
+    }
+
+    private String createTestEmployee(AuthSession qlns, String tag) throws Exception {
+        String[] org = jdbcTemplate.queryForObject("""
+            SELECT kp.id::text, vt.id::text FROM smarthms."tblKhoaPhong" kp
+            CROSS JOIN LATERAL (SELECT id FROM smarthms."tblViTriViecLam" WHERE "dangDung" = true ORDER BY id LIMIT 1) vt
+            WHERE kp."dangHoatDong" = true ORDER BY kp.id LIMIT 1
+            """, (rs, rowNum) -> new String[]{rs.getString(1), rs.getString(2)});
+        long suffix = Math.abs(System.nanoTime() % 1_000_000_000L);
+        MvcResult response = mockMvc.perform(post("/api/hr/nhan-vien")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.ofEntries(
+                    Map.entry("maNhanVien", "NV" + tag + suffix), Map.entry("hoTen", "Fixture " + tag),
+                    Map.entry("ngaySinh", "1990-01-01"), Map.entry("gioiTinh", "NU"),
+                    Map.entry("soCanCuoc", String.format("079%09d", suffix)),
+                    Map.entry("email", tag.toLowerCase() + suffix + "@fixture.test"),
+                    Map.entry("khoaPhongId", org[0]), Map.entry("viTriViecLamId", org[1])
+                ))))
+            .andExpect(status().isOk()).andReturn();
+        return objectMapper.readTree(response.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Kiểm tra B1/HR-18 chờ trước ngày hiệu lực, áp dụng bù đúng hạn đúng một lần và tạo event SCH đang chờ
+     */
+    @Test
+    void shouldDeferFutureTransferAndApplyItOnceWhenDueB1Hr18() throws Exception {
+        AuthSession qlns = loginAs("qlns01", "SmartHMS@2026");
+        AuthSession bgd = loginAs("bgd01", "SmartHMS@2026");
+        String[] employee = jdbcTemplate.queryForObject("""
+            SELECT nv.id::text, nv."tblKhoaPhongId"::text, nv."tblViTriViecLamId"::text,
+                   target.id::text
+            FROM smarthms."tblNhanVien" nv
+            CROSS JOIN LATERAL (
+                SELECT kp.id FROM smarthms."tblKhoaPhong" kp
+                WHERE kp."dangHoatDong" = true AND kp.id <> nv."tblKhoaPhongId"
+                ORDER BY kp.id LIMIT 1
+            ) target
+            WHERE nv."trangThai" = 'DANG_LAM_VIEC' AND nv."tblKhoaPhongId" IS NOT NULL
+              AND nv."tblViTriViecLamId" IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM smarthms."tblTaiKhoan" tk
+                  WHERE tk."tblNhanVienId" = nv.id AND tk."tenDangNhap" IN ('qlns01', 'bgd01'))
+            ORDER BY nv."maNhanVien" LIMIT 1
+            """, (rs, rowNum) -> new String[]{rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)});
+        assertThat(employee).isNotNull();
+
+        LocalDate effective = LocalDate.now().plusDays(1);
+        MvcResult transferRes = mockMvc.perform(post("/api/hr/nhan-vien/" + employee[0] + "/dieu-chuyen")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "khoaMoiId", employee[3],
+                    "viTriMoiId", employee[2],
+                    "ngayHieuLuc", effective.toString(),
+                    "lyDo", "Kiểm thử điều chuyển tương lai B1/HR-18",
+                    "soQuyetDinh", "QD-B1-FUTURE-" + System.nanoTime()
+                ))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.daApDung").value(false))
+            .andReturn();
+        String decisionId = objectMapper.readTree(transferRes.getResponse().getContentAsString())
+            .get("duLieu").get("id").asText();
+
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"tblKhoaPhongId\"::text FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, employee[0]))
+            .isEqualTo(employee[1]);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, decisionId)).isZero();
+
+        jdbcTemplate.update(
+            "UPDATE smarthms.\"tblQuyetDinhNhanSu\" SET \"ngayHieuLuc\" = CURRENT_DATE - 1 WHERE id = ?::uuid", decisionId);
+        CountDownLatch start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                start.await();
+                quyetDinhDieuChuyenService.apDungQuyetDinhDenHan();
+                return null;
+            });
+            var second = executor.submit(() -> {
+                start.await();
+                quyetDinhDieuChuyenService.apDungQuyetDinhDenHan();
+                return null;
+            });
+            start.countDown();
+            first.get(10, TimeUnit.SECONDS);
+            second.get(10, TimeUnit.SECONDS);
+        }
+
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"tblKhoaPhongId\"::text FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, employee[0]))
+            .isEqualTo(employee[3]);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblQuyetDinhNhanSu\" WHERE id = ?::uuid", String.class, decisionId))
+            .isEqualTo("DA_AP_DUNG");
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, decisionId)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"schTrangThaiGui\" FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            String.class, decisionId)).isEqualTo("CHO_GUI");
+        String schJson = jdbcTemplate.queryForObject(
+            "SELECT \"schNoiDung\"::text FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            String.class, decisionId);
+        JsonNode schPayload = objectMapper.readTree(schJson);
+        assertThat(schPayload.get("eventId").asText()).isEqualTo(decisionId + ":SCH");
+        assertThat(schPayload.get("nhanVienId").asText()).isEqualTo(employee[0]);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"schSoLanThu\" FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, decisionId)).isZero();
+
+        quyetDinhDieuChuyenService.apDungQuyetDinhDenHan();
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, decisionId)).isEqualTo(1);
+
+        // Khôi phục fixture nhân sự sau khi đã chứng minh áp dụng, tránh làm thay đổi quyền của tài khoản dùng chung.
+        jdbcTemplate.update("UPDATE smarthms.\"tblNhanVien\" SET \"tblKhoaPhongId\" = ?::uuid WHERE id = ?::uuid",
+            employee[1], employee[0]);
+
+        String hr15EmployeeId = jdbcTemplate.queryForObject("""
+            SELECT nv.id::text FROM smarthms."tblNhanVien" nv
+            WHERE nv."trangThai" = 'DANG_LAM_VIEC'
+              AND nv.id <> ?::uuid
+              AND NOT EXISTS (SELECT 1 FROM smarthms."tblTaiKhoan" tk
+                  WHERE tk."tblNhanVienId" = nv.id AND tk."tenDangNhap" IN ('qlns01', 'bgd01'))
+            ORDER BY nv."maNhanVien" LIMIT 1
+            """, String.class, employee[0]);
+        String hr15OriginalStatus = jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, hr15EmployeeId);
+        MvcResult futureDecision = mockMvc.perform(post("/api/hr/quyet-dinh")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-B1-HR15-" + System.nanoTime(),
+                    "tblNhanVienId", hr15EmployeeId,
+                    "loaiQuyetDinh", "DINH_CHI",
+                    "ngayHieuLuc", LocalDate.now().plusDays(1).toString(),
+                    "lyDo", "Kiểm thử quyết định bốn mắt hiệu lực tương lai"
+                ))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String approvedDecisionId = objectMapper.readTree(futureDecision.getResponse().getContentAsString())
+            .get("duLieu").get("id").asText();
+        // Tạo phiên BGĐ ngay trước bước duyệt để bài thử scheduler đồng thời không dùng lại phiên cũ.
+        AuthSession bgdApprover = loginAs("bgd01", "SmartHMS@2026");
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + approvedDecisionId + "/duyet")
+                .cookie(bgdApprover.sessionCookie(), bgdApprover.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgdApprover.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_DUYET"))
+            .andExpect(jsonPath("$.duLieu.daApDung").value(false));
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, hr15EmployeeId))
+            .isEqualTo(hr15OriginalStatus);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, approvedDecisionId)).isZero();
+        jdbcTemplate.update(
+            "UPDATE smarthms.\"tblQuyetDinhNhanSu\" SET \"ngayHieuLuc\" = CURRENT_DATE WHERE id = ?::uuid", approvedDecisionId);
+        quyetDinhDieuChuyenService.apDungQuyetDinhDenHan();
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, hr15EmployeeId))
+            .isEqualTo("TAM_DINH_CHI");
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, approvedDecisionId)).isEqualTo(1);
+        jdbcTemplate.update("UPDATE smarthms.\"tblNhanVien\" SET \"trangThai\" = ? WHERE id = ?::uuid",
+            hr15OriginalStatus, hr15EmployeeId);
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Kiểm tra HR-15 duyệt quyết định tương lai và BGĐ thu hồi bằng HR-16 trước hạn, không đổi nhân sự hay phát event
+     */
+    @Test
+    void shouldRevokeFutureApprovedDecisionBeforeItCanApplyC3() throws Exception {
+        AuthSession qlns = loginAs("qlns01", "SmartHMS@2026");
+        AuthSession bgd = loginAs("bgd01", "SmartHMS@2026");
+        String employeeId = jdbcTemplate.queryForObject("""
+            SELECT id::text FROM smarthms."tblNhanVien"
+            WHERE "trangThai" = 'DANG_LAM_VIEC' ORDER BY "maNhanVien" LIMIT 1
+            """, String.class);
+        String originalStatus = jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, employeeId);
+
+        MvcResult draft = mockMvc.perform(post("/api/hr/quyet-dinh")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soQuyetDinh", "QD-C3-FUTURE-" + System.nanoTime(),
+                    "tblNhanVienId", employeeId,
+                    "loaiQuyetDinh", "DINH_CHI",
+                    "ngayHieuLuc", LocalDate.now().plusDays(1).toString(),
+                    "lyDo", "Kiểm thử thu hồi quyết định tương lai C3"
+                ))))
+            .andExpect(status().isOk())
+            .andReturn();
+        String decisionId = objectMapper.readTree(draft.getResponse().getContentAsString())
+            .get("duLieu").get("id").asText();
+
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + decisionId + "/duyet")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pheDuyet\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_DUYET"))
+            .andExpect(jsonPath("$.duLieu.daApDung").value(false));
+
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, employeeId))
+            .isEqualTo(originalStatus);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, decisionId)).isZero();
+
+        mockMvc.perform(post("/api/hr/quyet-dinh/" + decisionId + "/thu-hoi")
+                .cookie(bgd.sessionCookie(), bgd.xsrfCookie())
+                .header("X-XSRF-TOKEN", bgd.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("lyDoThuHoi", "Thu hồi trước ngày hiệu lực"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.trangThai").value("DA_THU_HOI"));
+
+        jdbcTemplate.update(
+            "UPDATE smarthms.\"tblQuyetDinhNhanSu\" SET \"ngayHieuLuc\" = CURRENT_DATE - 1 WHERE id = ?::uuid", decisionId);
+        quyetDinhDieuChuyenService.apDungQuyetDinhDenHan();
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblQuyetDinhNhanSu\" WHERE id = ?::uuid", String.class, decisionId))
+            .isEqualTo("DA_THU_HOI");
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"daApDung\" FROM smarthms.\"tblQuyetDinhNhanSu\" WHERE id = ?::uuid", Boolean.class, decisionId))
+            .isFalse();
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT \"trangThai\" FROM smarthms.\"tblNhanVien\" WHERE id = ?::uuid", String.class, employeeId))
+            .isEqualTo(originalStatus);
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblSuKienNhanSu\" WHERE \"tblQuyetDinhNhanSuId\" = ?::uuid",
+            Integer.class, decisionId)).isZero();
     }
 
     /**
@@ -138,6 +400,17 @@ class HrModuleIntegrationTest {
             .get("duLieu").get("id").asText();
 
         // UC-HR-02, 03, 04, 05: Thêm nhân viên, sửa lạc quan 409, xem chi tiết và xóa nhập nhầm
+        mockMvc.perform(post("/api/hr/nhan-vien")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.ofEntries(
+                    Map.entry("maNhanVien", "NVHRFUTURE"), Map.entry("hoTen", "Nhân viên ngày sinh tương lai"),
+                    Map.entry("ngaySinh", LocalDate.now().plusDays(1).toString()), Map.entry("gioiTinh", "NU"),
+                    Map.entry("soCanCuoc", "079194003399"), Map.entry("email", "future.birth@quangmanh.vn"),
+                    Map.entry("khoaPhongId", khoaNoiId), Map.entry("viTriViecLamId", viTriId)
+                ))))
+            .andExpect(status().is4xxClientError());
         MvcResult nvCreate = mockMvc.perform(post("/api/hr/nhan-vien")
                 .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
                 .header("X-XSRF-TOKEN", qlns.csrfToken())
@@ -158,6 +431,18 @@ class HrModuleIntegrationTest {
         JsonNode createdNv = objectMapper.readTree(nvCreate.getResponse().getContentAsString()).get("duLieu");
         String newNvId = createdNv.get("id").asText();
         int pb = createdNv.get("phienBan").asInt();
+
+        mockMvc.perform(put("/api/hr/nhan-vien/" + newNvId)
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.ofEntries(
+                    Map.entry("maNhanVien", "NVHR301"), Map.entry("hoTen", "Phạm Nguyễn Thảo Nguyên"),
+                    Map.entry("ngaySinh", LocalDate.now().plusDays(1).toString()), Map.entry("gioiTinh", "NU"),
+                    Map.entry("soCanCuoc", "079194003301"), Map.entry("email", "nguyen.pnt@quangmanh.vn"),
+                    Map.entry("khoaPhongId", khoaNoiId), Map.entry("viTriViecLamId", viTriId), Map.entry("phienBan", pb)
+                ))))
+            .andExpect(status().is4xxClientError());
 
         // Xem chi tiết hồ sơ (UC-HR-05) - có 1 quá trình công tác ban đầu, CCCD không che với QLNS
         mockMvc.perform(get("/api/hr/nhan-vien/" + newNvId).cookie(qlns.sessionCookie()))
@@ -206,8 +491,21 @@ class HrModuleIntegrationTest {
         String bs02EmpId = jdbcTemplate.queryForObject(
             "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs02'", String.class);
 
+        String contractEmpId = bs02EmpId;
+        String existingContractId = jdbcTemplate.queryForObject("""
+            SELECT id::text FROM smarthms."tblHopDongLaoDong"
+            WHERE "tblNhanVienId" = ?::uuid AND "trangThai" = 'HIEU_LUC'
+            ORDER BY "tuNgay" DESC LIMIT 1
+            """, String.class, bs02EmpId);
+        mockMvc.perform(post("/api/hr/hop-dong/" + existingContractId + "/cham-dut")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lyDoChamDut\":\"Đóng hợp đồng seed trong fixture kiểm thử vòng đời\"}"))
+            .andExpect(status().isOk());
+
         // UC-HR-06: Lưu và chấm dứt hợp đồng lao động
-        MvcResult hdRes = mockMvc.perform(post("/api/hr/nhan-vien/" + bs02EmpId + "/hop-dong")
+        MvcResult hdRes = mockMvc.perform(post("/api/hr/nhan-vien/" + contractEmpId + "/hop-dong")
                 .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
                 .header("X-XSRF-TOKEN", qlns.csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -231,6 +529,19 @@ class HrModuleIntegrationTest {
             .andExpect(jsonPath("$.duLieu.trangThai").value("CHAM_DUT"));
 
         // UC-HR-10 & UC-HR-11: Ghi giấy phép -> CHO_XAC_MINH -> TU_CHOI (DEV-001) -> THU_HOI
+        mockMvc.perform(post("/api/hr/nhan-vien/" + bs02EmpId + "/giay-phep")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soGiayPhep", "CCHN-FUTURE-" + (System.nanoTime() % 100000),
+                    "phamViHanhNghe", "B10 ngày cấp tương lai",
+                    "noiCap", "Bộ Y tế",
+                    "ngayCap", LocalDate.now().plusDays(1).toString(),
+                    "ngayHetHan", LocalDate.now().plusYears(3).toString()
+                ))))
+            .andExpect(status().is4xxClientError());
+
         MvcResult gpRes = mockMvc.perform(post("/api/hr/nhan-vien/" + bs02EmpId + "/giay-phep")
                 .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
                 .header("X-XSRF-TOKEN", qlns.csrfToken())
@@ -239,7 +550,7 @@ class HrModuleIntegrationTest {
                     "soGiayPhep", "CCHN-M3-001",
                     "phamViHanhNghe", "Khám chữa bệnh Nội khoa",
                     "noiCap", "Bộ Y tế",
-                    "ngayCap", LocalDate.now().minusYears(1).toString(),
+                    "ngayCap", LocalDate.now().toString(),
                     "ngayHetHan", LocalDate.now().plusYears(3).toString()
                 ))))
             .andExpect(status().isOk())
@@ -303,6 +614,91 @@ class HrModuleIntegrationTest {
         mockMvc.perform(get("/api/hr/nhan-vien/" + bs02EmpId).cookie(qlns.sessionCookie()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.duLieu.tongSoTietCme").value(org.hamcrest.Matchers.greaterThanOrEqualTo(24)));
+    }
+
+    @Test
+    void b4ShouldRejectOverlapsAllowUnboundedAndValidateRenewalWithConcurrentRequests() throws Exception {
+        AuthSession qlns = loginAs("qlns01", "SmartHMS@2026");
+        String permanentEmployee = createTestEmployee(qlns, "B4A");
+        mockMvc.perform(post("/api/hr/nhan-vien/" + permanentEmployee + "/hop-dong")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soHopDong", "B4-OPEN-" + System.nanoTime(), "loaiHopDong", "KHONG_XAC_DINH_THOI_HAN",
+                    "ngayKy", LocalDate.now().toString(), "tuNgay", LocalDate.now().toString()
+                ))))
+            .andExpect(status().isOk());
+        for (String noEnd : List.of("2028-01-01", "2029-01-01")) {
+            mockMvc.perform(post("/api/hr/nhan-vien/" + permanentEmployee + "/hop-dong")
+                    .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(Map.of(
+                        "soHopDong", "B4-OVERLAP-" + System.nanoTime(), "loaiHopDong", "XAC_DINH_THOI_HAN",
+                        "ngayKy", LocalDate.now().toString(), "tuNgay", noEnd, "denNgay", "2030-01-01"
+                    ))))
+                .andExpect(status().isConflict());
+        }
+
+        String renewalEmployee = createTestEmployee(qlns, "B4B");
+        LocalDate parentEnd = LocalDate.now().plusDays(14);
+        MvcResult parent = mockMvc.perform(post("/api/hr/nhan-vien/" + renewalEmployee + "/hop-dong")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "soHopDong", "B4-PARENT-" + System.nanoTime(), "loaiHopDong", "XAC_DINH_THOI_HAN",
+                    "ngayKy", LocalDate.now().toString(), "tuNgay", LocalDate.now().toString(), "denNgay", parentEnd.toString()
+                ))))
+            .andExpect(status().isOk()).andReturn();
+        String parentId = objectMapper.readTree(parent.getResponse().getContentAsString()).get("duLieu").get("id").asText();
+        String renewalBody = objectMapper.writeValueAsString(Map.of(
+            "soHopDong", "B4-RENEW-" + System.nanoTime(), "loaiHopDong", "XAC_DINH_THOI_HAN",
+            "ngayKy", LocalDate.now().toString(), "tuNgay", parentEnd.plusDays(1).toString(),
+            "denNgay", parentEnd.plusYears(1).toString()
+        ));
+        Map<String, Object> wrongParentBody = new java.util.HashMap<>(objectMapper.readValue(renewalBody, Map.class));
+        wrongParentBody.put("soHopDong", "B4-WRONG-" + System.nanoTime());
+        wrongParentBody.put("hopDongGocId", java.util.UUID.randomUUID().toString());
+        mockMvc.perform(post("/api/hr/nhan-vien/" + renewalEmployee + "/hop-dong")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(wrongParentBody)))
+            .andExpect(status().is4xxClientError());
+        Map<String, Object> validRenewalBody = new java.util.HashMap<>(objectMapper.readValue(renewalBody, Map.class));
+        validRenewalBody.put("hopDongGocId", parentId);
+        mockMvc.perform(post("/api/hr/nhan-vien/" + renewalEmployee + "/hop-dong")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(validRenewalBody)))
+            .andExpect(status().isOk());
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM smarthms.\"tblHopDongLaoDong\" WHERE \"tblNhanVienId\" = ?::uuid",
+            Integer.class, renewalEmployee)).isEqualTo(2);
+
+        String concurrentEmployee = createTestEmployee(qlns, "B4C");
+        String concurrentBodyA = objectMapper.writeValueAsString(Map.of(
+            "soHopDong", "B4-CONC-A-" + System.nanoTime(), "loaiHopDong", "XAC_DINH_THOI_HAN",
+            "ngayKy", LocalDate.now().toString(), "tuNgay", LocalDate.now().plusDays(30).toString(), "denNgay", LocalDate.now().plusYears(1).toString()
+        ));
+        String concurrentBodyB = concurrentBodyA.replace("B4-CONC-A-", "B4-CONC-B-");
+        CountDownLatch start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                start.await();
+                return mockMvc.perform(post("/api/hr/nhan-vien/" + concurrentEmployee + "/hop-dong")
+                    .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                    .contentType(MediaType.APPLICATION_JSON).content(concurrentBodyA)).andReturn().getResponse().getStatus();
+            });
+            var second = executor.submit(() -> {
+                start.await();
+                return mockMvc.perform(post("/api/hr/nhan-vien/" + concurrentEmployee + "/hop-dong")
+                    .cookie(qlns.sessionCookie(), qlns.xsrfCookie()).header("X-XSRF-TOKEN", qlns.csrfToken())
+                    .contentType(MediaType.APPLICATION_JSON).content(concurrentBodyB)).andReturn().getResponse().getStatus();
+            });
+            start.countDown();
+            assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(200, 409);
+        }
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT count(*) FROM smarthms."tblHopDongLaoDong" WHERE "tblNhanVienId" = ?::uuid AND "trangThai" = 'HIEU_LUC'
+            """, Integer.class, concurrentEmployee)).isEqualTo(1);
     }
 
     /**

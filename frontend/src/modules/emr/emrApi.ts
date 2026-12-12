@@ -510,8 +510,16 @@ export const emrApi = {
     });
   },
 
-  xuLyPhieuMuon(id: string, trangThaiMoi: TrangThaiPhieuMuon): Promise<PhieuMuonPhanHoi> {
-    return apiRequest(`/api/emr/phieu-muon/${id}/xu-ly?trangThaiMoi=${trangThaiMoi}`, { method: 'POST' });
+  xuLyPhieuMuon(id: string, trangThaiMoi: TrangThaiPhieuMuon, hanTra?: string, lyDoTuChoi?: string): Promise<PhieuMuonPhanHoi> {
+    return apiRequest(`/api/emr/phieu-muon/${id}/xu-ly${toQuery({ trangThaiMoi, hanTra, lyDoTuChoi })}`, { method: 'POST' });
+  },
+
+  deNghiGiaHanPhieuMuon(id: string, hanTraMoi: string, lyDo: string): Promise<PhieuMuonPhanHoi> {
+    return apiRequest(`/api/emr/phieu-muon/${id}/gia-han`, { method: 'POST', body: JSON.stringify({ hanTraMoi, lyDo }) });
+  },
+
+  xuLyGiaHanPhieuMuon(id: string, pheDuyet: boolean, lyDoTuChoi?: string): Promise<PhieuMuonPhanHoi> {
+    return apiRequest(`/api/emr/phieu-muon/${id}/gia-han/xu-ly${toQuery({ pheDuyet, lyDoTuChoi })}`, { method: 'POST' });
   },
 
   danhSachKhanCap(): Promise<QuyenKhanCapPhanHoi[]> {

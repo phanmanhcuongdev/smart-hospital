@@ -17,6 +17,7 @@ import vn.edu.ptit.smarthms.sys.api.dto.SysPhanHoiDto;
 import vn.edu.ptit.smarthms.sys.api.dto.SysYeuCauDto;
 import vn.edu.ptit.smarthms.sys.domain.GanVaiTro;
 import vn.edu.ptit.smarthms.sys.domain.NhatKy;
+import vn.edu.ptit.smarthms.sys.domain.PhamViQuyen;
 import vn.edu.ptit.smarthms.sys.domain.Quyen;
 import vn.edu.ptit.smarthms.sys.domain.QuyenCuaVaiTro;
 import vn.edu.ptit.smarthms.sys.domain.RaSoatQuyen;
@@ -36,6 +37,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -165,9 +167,11 @@ public class PhanQuyenQuanTriService {
             .toList();
     }
 
+    private record QuyenPhamViKey(UUID quyenId, PhamViQuyen phamVi) {}
+
     /**
      * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
-     * Mục đích: Cập nhật ma trận quyền cho vai trò, chặn cấp quyền nghiệp vụ cho ROLE_QTHT và chuyển quyền nhạy cảm sang CHO_DUYET (UC-SYS-07)
+     * Mục đích: Cập nhật ma trận quyền cho vai trò theo chênh lệch, giữ nguyên dòng trùng cặp tblQuyenId/phamVi (UC-SYS-07, A2)
      */
     @Transactional
     public List<SysPhanHoiDto.QuyenCuaVaiTroPhanHoi> phanQuyen(UUID vaiTroId, SysYeuCauDto.PhanQuyenYeuCau yeuCau) {
@@ -175,40 +179,74 @@ public class PhanQuyenQuanTriService {
         VaiTro vt = vaiTroRepository.findById(vaiTroId)
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy vai trò."));
 
-        List<String> quyenCu = quyenCuaVaiTroRepository.findByVaiTroId(vaiTroId).stream()
+        List<QuyenCuaVaiTro> hienTai = quyenCuaVaiTroRepository.findByVaiTroId(vaiTroId);
+        List<String> quyenCu = hienTai.stream()
             .map(qv -> qv.getQuyen().getMaQuyen() + ":" + qv.getPhamVi().name())
             .toList();
 
-        List<QuyenCuaVaiTro> danhSachMoi = new ArrayList<>();
+        Map<QuyenPhamViKey, SysYeuCauDto.PhanQuyenMucYeuCau> yeuCauTheoQuyenVaPhamVi = new LinkedHashMap<>();
         for (SysYeuCauDto.PhanQuyenMucYeuCau muc : yeuCau.danhSachQuyen()) {
-            Quyen q = quyenRepository.findById(muc.tblQuyenId())
-                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy mã quyền."));
+            yeuCauTheoQuyenVaPhamVi.put(new QuyenPhamViKey(muc.tblQuyenId(), muc.phamVi()), muc);
+        }
 
+        Map<UUID, Quyen> quyenMap = new LinkedHashMap<>();
+        for (UUID quyenId : yeuCauTheoQuyenVaPhamVi.keySet().stream()
+            .map(QuyenPhamViKey::quyenId).distinct().toList()) {
+            Quyen q = quyenRepository.findById(quyenId)
+                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy mã quyền."));
             // BR-SYS-07: Quản trị hệ thống không được cấp quyền nghiệp vụ ngoài SYS
             if ("ROLE_QTHT".equals(vt.getMaVaiTro()) && !"SYS".equals(q.getModule())) {
                 throw NgoaiLeHeThong.khongCoQuyen("Không được phép cấp quyền nghiệp vụ module " + q.getModule() + " cho vai trò Quản trị hệ thống.");
             }
-
-            QuyenCuaVaiTro qv = new QuyenCuaVaiTro();
-            qv.setVaiTro(vt);
-            qv.setQuyen(q);
-            qv.setPhamVi(muc.phamVi());
-            qv.setTrangThaiDuyet(q.isNhayCam()
-                ? QuyenCuaVaiTro.TrangThaiDuyet.CHO_DUYET
-                : QuyenCuaVaiTro.TrangThaiDuyet.KHONG_CAN_DUYET);
-            danhSachMoi.add(qv);
+            quyenMap.put(quyenId, q);
         }
 
-        quyenCuaVaiTroRepository.deleteByVaiTroId(vaiTroId);
-        quyenCuaVaiTroRepository.flush();
-        List<QuyenCuaVaiTro> saved = quyenCuaVaiTroRepository.saveAll(danhSachMoi);
+        Map<QuyenPhamViKey, List<QuyenCuaVaiTro>> hienTaiTheoKey = new LinkedHashMap<>();
+        for (QuyenCuaVaiTro qv : hienTai) {
+            QuyenPhamViKey key = new QuyenPhamViKey(qv.getQuyen().getId(), qv.getPhamVi());
+            hienTaiTheoKey.computeIfAbsent(key, ignored -> new ArrayList<>()).add(qv);
+        }
 
-        List<String> quyenMoi = saved.stream()
+        List<QuyenCuaVaiTro> giuNguyen = new ArrayList<>();
+        List<QuyenCuaVaiTro> canThem = new ArrayList<>();
+        for (SysYeuCauDto.PhanQuyenMucYeuCau muc : yeuCauTheoQuyenVaPhamVi.values()) {
+            QuyenPhamViKey key = new QuyenPhamViKey(muc.tblQuyenId(), muc.phamVi());
+            List<QuyenCuaVaiTro> existing = hienTaiTheoKey.get(key);
+            if (existing != null) {
+                giuNguyen.addAll(existing);
+            } else {
+                Quyen q = quyenMap.get(muc.tblQuyenId());
+                QuyenCuaVaiTro qv = new QuyenCuaVaiTro();
+                qv.setVaiTro(vt);
+                qv.setQuyen(q);
+                qv.setPhamVi(muc.phamVi());
+                qv.setTrangThaiDuyet(q.isNhayCam()
+                    ? QuyenCuaVaiTro.TrangThaiDuyet.CHO_DUYET
+                    : QuyenCuaVaiTro.TrangThaiDuyet.KHONG_CAN_DUYET);
+                canThem.add(qv);
+            }
+        }
+
+        List<QuyenCuaVaiTro> canXoa = hienTaiTheoKey.entrySet().stream()
+            .filter(entry -> !yeuCauTheoQuyenVaPhamVi.containsKey(entry.getKey()))
+            .flatMap(entry -> entry.getValue().stream())
+            .toList();
+        if (!canXoa.isEmpty()) {
+            quyenCuaVaiTroRepository.deleteAll(canXoa);
+            quyenCuaVaiTroRepository.flush();
+        }
+        List<QuyenCuaVaiTro> daThem = canThem.isEmpty() ? List.of() : quyenCuaVaiTroRepository.saveAll(canThem);
+
+        List<QuyenCuaVaiTro> ketQua = new ArrayList<>(giuNguyen.size() + daThem.size());
+        ketQua.addAll(giuNguyen);
+        ketQua.addAll(daThem);
+
+        List<String> quyenMoi = ketQua.stream()
             .map(qv -> qv.getQuyen().getMaQuyen() + ":" + qv.getPhamVi().name() + "(" + qv.getTrangThaiDuyet().name() + ")")
             .toList();
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "SYS", NhatKy.ThaoTac.SUA, "QuyenCuaVaiTro", vt.getMaVaiTro(),
             Map.of("quyen", quyenCu), Map.of("quyen", quyenMoi));
-        return saved.stream().map(this::mapQuyenCuaVaiTro).toList();
+        return ketQua.stream().map(this::mapQuyenCuaVaiTro).toList();
     }
 
     /**
@@ -374,6 +412,9 @@ public class PhanQuyenQuanTriService {
         }
         Quyen quyen = quyenRepository.findById(yeuCau.tblQuyenId())
             .orElseThrow(() -> NgoaiLeHeThong.khongTimThay("Không tìm thấy mã quyền."));
+        if (!quyen.isNhayCam()) {
+            throw NgoaiLeHeThong.loiNghiepVu("Chỉ quyền được đánh dấu nhạy cảm mới được gửi theo luồng đề nghị quyền SYS-09.");
+        }
 
         LocalDate today = LocalDate.now(VN_ZONE);
         boolean nguoiNhanLaQtht = ganVaiTroRepository.timVaiTroHieuLuc(tk.getId(), today).stream()

@@ -39,6 +39,7 @@ export interface QuaTrinhCongTacPhanHoi {
   tuNgay: string;
   denNgay: string | null;
   soQuyetDinh: string | null;
+  daApDung: boolean;
 }
 
 export interface LichSuTrangThaiPhanHoi {
@@ -113,6 +114,12 @@ export interface NhanVienChiTietPhanHoi {
   daoTao: DaoTaoPhanHoi[];
   tongSoTietCme: number;
   khenThuongKyLuat: KhenThuongKyLuatPhanHoi[];
+}
+
+export interface NhanVienChinhSuaPhanHoi {
+  nhanVien: NhanVienTomTatPhanHoi;
+  diaChi: string | null;
+  ngayVaoLam: string | null;
 }
 
 export interface KhoaPhongPhanHoi {

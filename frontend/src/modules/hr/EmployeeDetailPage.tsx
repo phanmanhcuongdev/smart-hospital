@@ -34,6 +34,7 @@ import {
 export function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { hasPerm } = useAuth();
+  const canSeeSensitiveHistory = hasPerm('HR-06') || hasPerm('HR-10') || hasPerm('HR-13') || hasPerm('HR-17');
 
   const [detail, setDetail] = useState<NhanVienChiTietPhanHoi | null>(null);
   const [loading, setLoading] = useState(true);
@@ -272,7 +273,7 @@ export function EmployeeDetailPage() {
     }
     setSubmitting(true);
     try {
-      await hrApi.dieuChuyenNhanVien(id, {
+      const dieuChuyen = await hrApi.dieuChuyenNhanVien(id, {
         khoaMoiId: khoaMoi.id,
         viTriMoiId: viTriMoi.id,
         ngayHieuLuc: ngayHieuLucDc,
@@ -284,7 +285,12 @@ export function EmployeeDetailPage() {
       setViTriMoi(null);
       setSoQuyetDinhDc('');
       setLyDoDc('');
-      setToast({ type: 'success', message: 'Đã điều chuyển công tác và đồng bộ sự kiện sang SYS.' });
+      setToast({
+        type: 'success',
+        message: dieuChuyen.daApDung
+          ? 'Đã điều chuyển công tác và ghi nhận sự kiện đồng bộ sang SYS.'
+          : `Đã duyệt yêu cầu điều chuyển, chờ áp dụng từ ngày ${dieuChuyen.tuNgay}.`,
+      });
       await loadDetail();
     } catch (err) {
       setToast({ type: 'error', message: err instanceof Error ? err.message : 'Điều chuyển nhân viên thất bại.' });
@@ -371,15 +377,15 @@ export function EmployeeDetailPage() {
         <button type="button" className={`tab-btn ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>
           Quá trình công tác & Trạng thái
         </button>
-        <button type="button" className={`tab-btn ${tab === 'contracts' ? 'active' : ''}`} onClick={() => setTab('contracts')}>
+        {canSeeSensitiveHistory && <button type="button" className={`tab-btn ${tab === 'contracts' ? 'active' : ''}`} onClick={() => setTab('contracts')}>
           <FileSignature size={15} /> Hợp đồng ({detail.hopDong.length})
-        </button>
-        <button type="button" className={`tab-btn ${tab === 'licenses' ? 'active' : ''}`} onClick={() => setTab('licenses')}>
+        </button>}
+        {canSeeSensitiveHistory && <button type="button" className={`tab-btn ${tab === 'licenses' ? 'active' : ''}`} onClick={() => setTab('licenses')}>
           <ShieldCheck size={15} /> Giấy phép ({detail.giayPhep.length}) & CME ({detail.tongSoTietCme} tiết)
-        </button>
-        <button type="button" className={`tab-btn ${tab === 'rewards' ? 'active' : ''}`} onClick={() => setTab('rewards')}>
+        </button>}
+        {canSeeSensitiveHistory && <button type="button" className={`tab-btn ${tab === 'rewards' ? 'active' : ''}`} onClick={() => setTab('rewards')}>
           <Award size={15} /> Khen thưởng / Kỷ luật ({detail.khenThuongKyLuat.length})
-        </button>
+        </button>}
       </div>
 
       {tab === 'overview' && (
@@ -397,11 +403,12 @@ export function EmployeeDetailPage() {
                     <th>Từ ngày</th>
                     <th>Đến ngày</th>
                     <th>Số quyết định</th>
+                    <th>Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
                   {detail.quaTrinhCongTac.length === 0 ? (
-                    <tr><td colSpan={5} className="muted-text">Chưa có lịch sử công tác.</td></tr>
+                    <tr><td colSpan={6} className="muted-text">Chưa có lịch sử công tác.</td></tr>
                   ) : detail.quaTrinhCongTac.map((qt) => (
                     <tr key={qt.id}>
                       <td>{qt.tenKhoaPhong}</td>
@@ -409,6 +416,7 @@ export function EmployeeDetailPage() {
                       <td>{qt.tuNgay}</td>
                       <td>{qt.denNgay || 'Hiện tại'}</td>
                       <td>{qt.soQuyetDinh || '-'}</td>
+                      <td><StatusBadge label={qt.daApDung ? 'Đã áp dụng' : 'Chờ đến ngày hiệu lực'} tone={qt.daApDung ? 'success' : 'warning'} /></td>
                     </tr>
                   ))}
                 </tbody>

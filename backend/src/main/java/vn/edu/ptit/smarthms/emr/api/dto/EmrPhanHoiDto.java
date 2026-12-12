@@ -426,7 +426,11 @@ public final class EmrPhanHoiDto {
         LocalDate ngayTra,
         boolean quaHanTra,
         PhieuMuonBenhAn.TrangThai trangThai,
-        String tenNguoiDuyet
+        String tenNguoiDuyet,
+        String lyDoTuChoi,
+        LocalDate hanTraGiaHanDeNghi,
+        String lyDoGiaHan,
+        String trangThaiGiaHan
     ) {}
 
     public record QuyenKhanCapPhanHoi(

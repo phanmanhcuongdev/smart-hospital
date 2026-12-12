@@ -222,6 +222,14 @@ public class KhamBenhEmrController {
         return ApiPhanHoi.thanhCong("Ghi chẩn đoán thành công.", khamBenhService.ghiChanDoan(id, yeuCau));
     }
 
+    @PostMapping("/chan-doan/{id}/huy")
+    public ApiPhanHoi<EmrPhanHoiDto.ChanDoanPhanHoi> huyChanDoan(
+        @PathVariable UUID id,
+        @Valid @RequestBody EmrYeuCauDto.HuyChanDoanYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong("Hủy chẩn đoán chính thành công.", khamBenhService.huyChanDoan(id, yeuCau));
+    }
+
     /**
      * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
      * Mục đích: Xác nhận chẩn đoán chính thức (UC-EMR-08)

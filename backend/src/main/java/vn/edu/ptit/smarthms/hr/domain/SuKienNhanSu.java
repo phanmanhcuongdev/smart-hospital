@@ -57,6 +57,14 @@ public class SuKienNhanSu extends CoSoThucThe {
     @Column(name = "soLanThu", nullable = false)
     private Integer soLanThu = 0;
 
+    @Column(name = "schTrangThaiGui", nullable = false, length = 20)
+    private String schTrangThaiGui = "CHO_GUI";
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "schNoiDung", columnDefinition = "jsonb")
+    private Map<String, Object> schNoiDung;
+    @Column(name = "schSoLanThu", nullable = false)
+    private Integer schSoLanThu = 0;
+
     public NhanVien getNhanVien() { return nhanVien; }
     public void setNhanVien(NhanVien nhanVien) { this.nhanVien = nhanVien; }
     public QuyetDinhNhanSu getQuyetDinhNhanSu() { return quyetDinhNhanSu; }
@@ -71,4 +79,10 @@ public class SuKienNhanSu extends CoSoThucThe {
     public void setTrangThaiGui(TrangThaiGui trangThaiGui) { this.trangThaiGui = trangThaiGui; }
     public Integer getSoLanThu() { return soLanThu; }
     public void setSoLanThu(Integer soLanThu) { this.soLanThu = soLanThu; }
+    public String getSchTrangThaiGui() { return schTrangThaiGui; }
+    public void setSchTrangThaiGui(String value) { this.schTrangThaiGui = value; }
+    public Map<String, Object> getSchNoiDung() { return schNoiDung; }
+    public void setSchNoiDung(Map<String, Object> value) { this.schNoiDung = value; }
+    public Integer getSchSoLanThu() { return schSoLanThu; }
+    public void setSchSoLanThu(Integer value) { this.schSoLanThu = value; }
 }
