@@ -13,7 +13,7 @@ import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Thực thể ánh xạ bảng tblHopDongLaoDong phục vụ lưu, gia hạn và chấm dứt hợp đồng (UC-HR-06)
  */
 @Entity

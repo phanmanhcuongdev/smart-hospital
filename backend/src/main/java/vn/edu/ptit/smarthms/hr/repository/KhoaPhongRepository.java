@@ -17,7 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kho truy vấn dữ liệu bảng tblKhoaPhong
  */
 public interface KhoaPhongRepository extends JpaRepository<KhoaPhong, UUID>, JpaSpecificationExecutor<KhoaPhong> {
@@ -29,7 +29,7 @@ public interface KhoaPhongRepository extends JpaRepository<KhoaPhong, UUID>, Jpa
     boolean existsByMaKhoaAndIdNot(String maKhoa, UUID id);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm kiếm khoa phòng theo từ khóa không dấu, loại khoa và trạng thái hoạt động
      */
     default Page<KhoaPhong> timKiem(

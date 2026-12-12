@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 /**
@@ -43,6 +43,30 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const daFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      daFocusRef.current = false;
+      return;
+    }
+    if (!daFocusRef.current) {
+      daFocusRef.current = true;
+      closeRef.current?.focus();
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        e.stopPropagation();
+        setError('');
+        setReason('');
+        onCancel();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, submitting, onCancel]);
 
   if (!open) return null;
 
@@ -72,7 +96,7 @@ export function ConfirmModal({
             <AlertTriangle size={20} className={danger ? 'text-danger' : 'text-primary'} />
             <h3 id="confirm-modal-title">{title}</h3>
           </div>
-          <button type="button" className="icon-btn" onClick={handleClose} disabled={submitting} aria-label="Đóng">
+          <button type="button" ref={closeRef} className="icon-btn" onClick={handleClose} disabled={submitting} aria-label="Đóng hộp thoại">
             <X size={18} />
           </button>
         </div>

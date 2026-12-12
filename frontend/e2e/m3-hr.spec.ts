@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kiểm thử E2E trình duyệt thật Milestone 3 (phân quyền HR theo vai trò QLNS, BGĐ, TK; tra cứu không dấu; chi tiết hồ sơ; cảnh báo 90/30/7; báo cáo nhân lực)
  */
 test.describe('Milestone 3 — HR UI E2E', () => {

@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Building2, Edit3, Plus, PowerOff, Search, X } from 'lucide-react';
+import { Building2, Edit3, Plus, PowerOff, Search } from 'lucide-react';
 import { useAuth } from '../../common/auth/AuthContext';
 import { ConfirmModal } from '../../common/components/ConfirmModal';
 import {
@@ -13,9 +13,11 @@ import {
 import { TrangPhanHoi } from '../../common/types/api';
 import { hrApi } from './hrApi';
 import { KhoaPhongPhanHoi, LoaiKhoa, ViTriViecLamPhanHoi } from './hrTypes';
+import { HrModal } from './HrModal';
+import { nhanLoaiKhoa } from './hrLabels';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Màn hình quản lý khoa phòng (thêm, sửa, ngừng hoạt động) và vị trí việc làm (MH-HR-05, 06; UC-HR-07..09)
  */
 export function OrganizationPage() {
@@ -45,6 +47,7 @@ export function OrganizationPage() {
   const [maViTri, setMaViTri] = useState('');
   const [tenViTri, setTenViTri] = useState('');
   const [canGiayPhep, setCanGiayPhep] = useState(false);
+  const [dangDung, setDangDung] = useState(true);
   const [vaiTroMacDinh, setVaiTroMacDinh] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -117,6 +120,7 @@ export function OrganizationPage() {
         maViTri: maViTri.trim(),
         tenViTri: tenViTri.trim(),
         canGiayPhep,
+        dangDung,
         vaiTroMacDinh: vaiTroMacDinh.trim() || undefined,
         phienBan: editVtPhienBan,
       });
@@ -165,6 +169,7 @@ export function OrganizationPage() {
                 setMaViTri('');
                 setTenViTri('');
                 setCanGiayPhep(false);
+                setDangDung(true);
                 setVaiTroMacDinh('');
                 setVtModal(true);
               }}
@@ -244,7 +249,7 @@ export function OrganizationPage() {
                       <tr key={kp.id}>
                         <td><code>{kp.maKhoa}</code></td>
                         <td><strong>{kp.tenKhoa}</strong></td>
-                        <td><StatusBadge label={kp.loaiKhoa} tone="info" /></td>
+                        <td><StatusBadge label={nhanLoaiKhoa(kp.loaiKhoa)} tone="info" /></td>
                         <td>{kp.soNhanVienDangLam}</td>
                         <td>
                           <StatusBadge
@@ -258,6 +263,7 @@ export function OrganizationPage() {
                               <button
                                 type="button"
                                 className="btn btn-ghost btn-sm"
+                                aria-label={`Sửa khoa phòng ${kp.tenKhoa}`}
                                 onClick={() => {
                                   setEditKhoaId(kp.id);
                                   setEditKhoaPhienBan(kp.phienBan);
@@ -332,12 +338,14 @@ export function OrganizationPage() {
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
+                              aria-label={`Sửa vị trí việc làm ${vt.tenViTri}`}
                               onClick={() => {
                                 setEditVtId(vt.id);
                                 setEditVtPhienBan(vt.phienBan);
                                 setMaViTri(vt.maViTri);
                                 setTenViTri(vt.tenViTri);
                                 setCanGiayPhep(vt.canGiayPhep);
+                                setDangDung(vt.dangDung);
                                 setVaiTroMacDinh(vt.vaiTroMacDinh ?? '');
                                 setVtModal(true);
                               }}
@@ -363,14 +371,7 @@ export function OrganizationPage() {
       </div>
 
       {khoaModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card modal-sm">
-            <div className="modal-header">
-              <h3>{editKhoaId ? 'Cập nhật khoa phòng' : 'Thêm khoa phòng'}</h3>
-              <button type="button" className="icon-btn" onClick={() => setKhoaModal(false)} aria-label="Đóng">
-                <X size={18} />
-              </button>
-            </div>
+        <HrModal title={editKhoaId ? 'Cập nhật khoa phòng' : 'Thêm khoa phòng'} onClose={() => setKhoaModal(false)} cardClassName="modal-card modal-sm">
             <form onSubmit={(e) => void handleSaveKhoa(e)}>
               <div className="modal-body form-stack">
                 <div className="form-group">
@@ -395,19 +396,11 @@ export function OrganizationPage() {
                 <button type="submit" className="btn btn-primary" disabled={saving}>Lưu khoa phòng</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       {vtModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card modal-sm">
-            <div className="modal-header">
-              <h3>{editVtId ? 'Cập nhật vị trí việc làm' : 'Thêm vị trí việc làm'}</h3>
-              <button type="button" className="icon-btn" onClick={() => setVtModal(false)} aria-label="Đóng">
-                <X size={18} />
-              </button>
-            </div>
+        <HrModal title={editVtId ? 'Cập nhật vị trí việc làm' : 'Thêm vị trí việc làm'} onClose={() => setVtModal(false)} cardClassName="modal-card modal-sm">
             <form onSubmit={(e) => void handleSaveViTri(e)}>
               <div className="modal-body form-stack">
                 <div className="form-group">
@@ -426,14 +419,17 @@ export function OrganizationPage() {
                   <input type="checkbox" checked={canGiayPhep} onChange={(e) => setCanGiayPhep(e.target.checked)} />
                   <span>Yêu cầu giấy phép hành nghề</span>
                 </label>
+                <label className="checkbox-inline">
+                  <input type="checkbox" checked={dangDung} onChange={(e) => setDangDung(e.target.checked)} />
+                  <span>Đang sử dụng vị trí việc làm</span>
+                </label>
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setVtModal(false)}>Hủy</button>
                 <button type="submit" className="btn btn-primary" disabled={saving}>Lưu vị trí</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       <ConfirmModal

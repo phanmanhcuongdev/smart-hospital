@@ -15,6 +15,20 @@ public interface ThongBaoRepository extends JpaRepository<ThongBao, UUID> {
 
     boolean existsByCanhBaoIdAndNguoiNhanId(UUID canhBaoId, UUID nguoiNhanId);
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Chống trùng thông báo giấy phép sắp hết hạn theo giấy phép, người nhận, mốc ngày và loại (BUG-HR-20)
+     */
+    boolean existsByGiayPhepHanhNgheIdAndNguoiNhanIdAndMocNgayAndLoaiThongBao(
+        UUID giayPhepHanhNgheId, UUID nguoiNhanId, Integer mocNgay, String loaiThongBao);
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Chống trùng thông báo không gắn giấy phép (hợp đồng) theo loại, người nhận, mốc ngày và nội dung xác định đối tượng (BUG-HR-20)
+     */
+    boolean existsByLoaiThongBaoAndNguoiNhanIdAndMocNgayAndNoiDung(
+        String loaiThongBao, UUID nguoiNhanId, Integer mocNgay, String noiDung);
+
     @EntityGraph(attributePaths = {"canhBao", "canhBao.luotKham", "nguoiNhan"})
     List<ThongBao> findByNguoiNhanIdAndLoaiThongBaoOrderByThoiGianGuiDesc(UUID nguoiNhanId, String loaiThongBao);
 

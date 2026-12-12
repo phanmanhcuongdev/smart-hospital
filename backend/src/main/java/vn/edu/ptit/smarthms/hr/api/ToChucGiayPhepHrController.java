@@ -21,7 +21,7 @@ import vn.edu.ptit.smarthms.hr.service.HoSoNhanSuService;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Controller quản lý khoa phòng, vị trí việc làm và xác minh/cảnh báo giấy phép hành nghề (UC-HR-07..09, 11, 12)
  */
 @RestController
@@ -37,7 +37,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tra cứu danh sách khoa phòng (API phụ trợ UC-HR-07, 08)
      */
     @GetMapping("/khoa-phong")
@@ -55,7 +55,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Thêm hoặc sửa khoa phòng (UC-HR-07)
      */
     @PostMapping("/khoa-phong")
@@ -66,7 +66,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Cập nhật thông tin khoa phòng theo UUID (UC-HR-07)
      */
     @PutMapping("/khoa-phong/{id}")
@@ -79,7 +79,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ngừng hoạt động khoa phòng (UC-HR-08)
      */
     @PostMapping("/khoa-phong/{id}/ngung")
@@ -88,7 +88,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tra cứu danh sách vị trí việc làm (API phụ trợ UC-HR-09)
      */
     @GetMapping("/vi-tri")
@@ -105,7 +105,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Thêm vị trí việc làm mới (UC-HR-09)
      */
     @PostMapping("/vi-tri")
@@ -116,7 +116,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Cập nhật vị trí việc làm theo UUID (UC-HR-09)
      */
     @PutMapping("/vi-tri/{id}")
@@ -129,7 +129,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem danh sách giấy phép hành nghề có phân trang theo trạng thái xác minh (API phụ trợ UC-HR-10, 11)
      */
     @GetMapping("/giay-phep")
@@ -145,7 +145,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xác minh, từ chối (TU_CHOI) hoặc thu hồi giấy phép hành nghề (UC-HR-11)
      */
     @PostMapping("/giay-phep/{id}/xac-minh")
@@ -160,7 +160,7 @@ public class ToChucGiayPhepHrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Xem danh sách giấy phép sắp hết hạn theo các mốc 90, 30, 7 ngày (UC-HR-12)
      */
     @GetMapping("/giay-phep/sap-het-han")

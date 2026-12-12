@@ -11,7 +11,7 @@ import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Thực thể ánh xạ bảng tblLichSuTrangThai theo dõi lịch sử thay đổi trạng thái làm việc của nhân viên
  */
 @Entity

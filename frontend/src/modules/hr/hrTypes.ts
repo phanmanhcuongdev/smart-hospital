@@ -1,5 +1,5 @@
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Định nghĩa các kiểu dữ liệu yêu cầu và phản hồi cho toàn bộ 19 use case module HR
  */
 
@@ -12,6 +12,7 @@ export type TrangThaiGiayPhep = 'CHO_XAC_MINH' | 'DA_XAC_MINH' | 'TU_CHOI' | 'TH
 export type LoaiQuyetDinh = 'TIEP_NHAN' | 'DINH_CHI' | 'CHO_TRO_LAI' | 'NGHI_VIEC' | 'DIEU_CHUYEN';
 export type TrangThaiQuyetDinh = 'DU_THAO' | 'DA_DUYET' | 'DA_AP_DUNG' | 'DA_THU_HOI';
 export type LoaiKhenThuongKyLuat = 'KHEN_THUONG' | 'KY_LUAT';
+export type TrangThaiKhenThuongKyLuat = 'CHO_DUYET' | 'DA_DUYET' | 'TU_CHOI';
 
 export interface NhanVienTomTatPhanHoi {
   id: string;
@@ -101,6 +102,10 @@ export interface KhenThuongKyLuatPhanHoi {
   lyDo: string;
   tenNguoiKy: string | null;
   fileScan: string | null;
+  trangThai: TrangThaiKhenThuongKyLuat;
+  tenNguoiDuyet: string | null;
+  ngayDuyet: string | null;
+  lyDoTuChoi: string | null;
 }
 
 export interface NhanVienChiTietPhanHoi {
@@ -174,4 +179,20 @@ export interface BaoCaoNhanLucPhanHoi {
   soSapHetHan90Ngay: number;
   theoKhoa: Array<{ ten: string; soLuong: number }>;
   theoViTri: Array<{ ten: string; soLuong: number }>;
+}
+
+export interface DaoTaoTheoLopYeuCau {
+  tenKhoaHoc: string;
+  donViToChuc?: string;
+  tuNgay: string;
+  denNgay?: string;
+  soTiet: number;
+  fileScan?: string;
+  danhSachHocVien: Array<{ nhanVienId: string; soChungChi?: string }>;
+}
+
+export interface DaoTaoTheoLopPhanHoi {
+  tenKhoaHoc: string;
+  soHocVien: number;
+  danhSachHocVien: unknown[];
 }

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Kho truy vấn bảng tblGiayPhepHanhNghe phục vụ HR và kiểm tra hành nghề của EMR
  */
 public interface GiayPhepHanhNgheRepository extends JpaRepository<GiayPhepHanhNghe, UUID>, JpaSpecificationExecutor<GiayPhepHanhNghe> {
@@ -27,6 +27,14 @@ public interface GiayPhepHanhNgheRepository extends JpaRepository<GiayPhepHanhNg
     boolean existsBySoGiayPhep(String soGiayPhep);
 
     boolean existsByNhanVienId(UUID nhanVienId);
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Liệt kê giấy phép theo trạng thái xác minh có ngày hết hạn trong khoảng để sinh thông báo tự động (BUG-HR-20)
+     */
+    @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong"})
+    List<GiayPhepHanhNghe> findByTrangThaiXacMinhAndNgayHetHanBetweenOrderByNgayHetHanAsc(
+        GiayPhepHanhNghe.TrangThaiXacMinh trangThaiXacMinh, LocalDate tuNgay, LocalDate denNgay);
 
     @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong"})
     List<GiayPhepHanhNghe> findByNhanVienIdOrderByNgayCapDesc(UUID nhanVienId);
@@ -44,7 +52,7 @@ public interface GiayPhepHanhNgheRepository extends JpaRepository<GiayPhepHanhNg
     Page<GiayPhepHanhNghe> findAll(Specification<GiayPhepHanhNghe> spec, Pageable pageable);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Liệt kê giấy phép hành nghề có phân trang và lọc theo trạng thái xác minh + khoa phòng (UC-HR-10, 11)
      */
     default Page<GiayPhepHanhNghe> timTheoTrangThai(
@@ -67,7 +75,7 @@ public interface GiayPhepHanhNgheRepository extends JpaRepository<GiayPhepHanhNg
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tìm giấy phép hành nghề đã xác minh có ngày hết hạn trước mốc ngày chỉ định (tùy chọn chỉ lấy sắp hết hạn chưa quá ngày)
      */
     default Page<GiayPhepHanhNghe> timHetHanTruoc(
@@ -93,7 +101,7 @@ public interface GiayPhepHanhNgheRepository extends JpaRepository<GiayPhepHanhNg
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Tiện ích nạp giấy phép sắp hết hạn hoặc đã hết hạn tính đến mốc ngày (UC-HR-19)
      */
     default Page<GiayPhepHanhNghe> timHetHanTruoc(LocalDate denNgay, UUID khoaId, Pageable pageable) {

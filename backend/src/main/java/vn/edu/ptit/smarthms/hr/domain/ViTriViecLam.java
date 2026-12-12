@@ -6,7 +6,7 @@ import jakarta.persistence.Table;
 import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Hoàng Nam
  * Mục đích: Thực thể ánh xạ bảng tblViTriViecLam phục vụ quản lý vị trí và vai trò mặc định nhân viên
  */
 @Entity

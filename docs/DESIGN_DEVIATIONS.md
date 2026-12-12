@@ -210,3 +210,17 @@ Mỗi mục khác biệt sử dụng đúng cấu trúc 9 trường sau:
    - `backend/src/main/java/vn/edu/ptit/smarthms/common/security/SecurityConfig.java`
    - `README.md`
 9. **Cách kiểm thử và kết quả xác minh:** `npm run build` PASS, probe `http://127.0.0.1:8080/swagger-ui/index.html` (`200` trong `demo`), `ProdProfileSecurityTest` (`1/1` PASS kiểm tra `prod` chặn Swagger & ẩn OTP) và `remediation-e2e.spec.ts` Test 1 & 3 (`11/11` PASS).
+
+---
+
+### DEV-011: Hợp nhất màn hình và lớp xử lý HR theo luồng nghiệp vụ (`VERIFIED`)
+
+1. **Mã quyết định:** `DEV-011` (khắc phục `BUG-HR-23`, đối chiếu audit HR AUD-16/AUD-17)
+2. **Tài liệu gốc, mã màn hình và mã use case liên quan:** `IV.2.2_HR_Thiet_ke.docx`, `IV.0_Khung_chung_pha_thiet_ke.docx` | `MH-HR-01..13` | `UC-HR-01..19`
+3. **Thiết kế ban đầu:** Kiến trúc 5 gói với lớp giao diện riêng, controller/service tách theo từng thực thể và 13 màn hình HR riêng lẻ.
+4. **Vấn đề phát hiện:** Tách nhỏ theo thực thể làm một luồng nghiệp vụ nhân sự phải qua nhiều màn hình/lớp trung gian, trong khi các nghiệp vụ hồ sơ, giấy phép, quyết định và báo cáo dùng chung dữ liệu nhân viên và kiểm tra quyền HR.
+5. **Giải pháp triển khai thực tế:** Backend giữ 4 gói `api/service/repository/domain` với 3 controller và 4 service gộp theo nhóm nghiệp vụ, repository vẫn tách 1-1 theo thực thể; frontend hợp nhất thành 5 trang theo luồng (`EmployeeListPage`, `EmployeeDetailPage`, `OrganizationPage`, `LicenseAlertsPage`, `HrDecisionsReportPage`). DTO yêu cầu/phản hồi đặt tại `hr.api.dto` làm hợp đồng dùng chung giữa controller và service. Nhãn trạng thái trên giao diện hiển thị tiếng Việt thay mã enum kỹ thuật.
+6. **Lý do lựa chọn giải pháp:** Giữ nguyên ranh giới module HR, kiểm tra quyền tại service và truy vết đủ 19 UC, đồng thời giảm chuyển màn hình khi xử lý một hồ sơ nhân viên.
+7. **Ảnh hưởng đến nghiệp vụ và hệ thống:** Không đổi API nghiệp vụ, cơ sở dữ liệu hay phạm vi quyền; chỉ khác cách tổ chức lớp và màn hình so với thiết kế chi tiết.
+8. **Đường dẫn các file source code liên quan:** `backend/src/main/java/vn/edu/ptit/smarthms/hr/`, `frontend/src/modules/hr/`.
+9. **Cách kiểm thử và kết quả xác minh:** Đối chiếu truy vết 19 UC trong báo cáo audit HR, UAT-HR-01..05 đạt 5/5 sau sửa, backend test và frontend build kiểm chứng ở đợt sửa BUG-HR-20..23.
