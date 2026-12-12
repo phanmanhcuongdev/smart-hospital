@@ -35,9 +35,6 @@ import vn.edu.ptit.smarthms.hr.repository.ViTriViecLamRepository;
 import vn.edu.ptit.smarthms.sys.domain.NhatKy;
 import vn.edu.ptit.smarthms.sys.service.QuanTriTaiKhoanService;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -46,8 +43,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 /**
  * Người thực hiện: Trần Hoàng Nam
@@ -590,7 +585,7 @@ public class QuyetDinhDieuChuyenService {
             if (i == 0) {
                 sb.append(dong[0]).append(',').append(dong[1]).append(',').append(dong[2]).append('\n');
             } else {
-                sb.append(escapeCsv(dong[0])).append(",\"").append(escapeCsv(dong[1])).append("\",").append(dong[2]).append('\n');
+                sb.append(XuatBangTinhHr.escapeCsv(dong[0])).append(",\"").append(XuatBangTinhHr.escapeCsv(dong[1])).append("\",").append(dong[2]).append('\n');
             }
         }
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XUAT, "BaoCaoNhanLuc", "CSV", null, null);
@@ -676,7 +671,7 @@ public class QuyetDinhDieuChuyenService {
     @Transactional
     public byte[] xuatBaoCaoNhanLucXlsx() {
         HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-19", "BaoCaoNhanLuc", "EXPORT");
-        byte[] xlsx = taoXlsx(dongBaoCaoNhanLuc());
+        byte[] xlsx = XuatBangTinhHr.taoXlsx(dongBaoCaoNhanLuc(), "Bao cao nhan luc", 2);
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XUAT, "BaoCaoNhanLuc", "XLSX", null, null);
         return xlsx;
     }
@@ -703,87 +698,6 @@ public class QuyetDinhDieuChuyenService {
             dong.add(new String[]{"Vị trí", v.ten(), String.valueOf(v.soLuong())});
         }
         return dong;
-    }
-
-    /**
-     * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Sinh tệp XLSX tối thiểu chuẩn OOXML bằng java.util.zip, không thêm thư viện ngoài (UC-HR-19)
-     */
-    private byte[] taoXlsx(List<String[]> dong) {
-        StringBuilder sheet = new StringBuilder();
-        sheet.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
-        sheet.append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
-        sheet.append("<sheetData>");
-        for (int r = 0; r < dong.size(); r++) {
-            sheet.append("<row r=\"").append(r + 1).append("\">");
-            String[] cot = dong.get(r);
-            for (int c = 0; c < cot.length; c++) {
-                String o = String.valueOf((char) ('A' + c)) + (r + 1);
-                if (c == 2 && r > 0) {
-                    sheet.append("<c r=\"").append(o).append("\"><v>").append(cot[c]).append("</v></c>");
-                } else {
-                    sheet.append("<c r=\"").append(o).append("\" t=\"inlineStr\"><is><t>")
-                        .append(escapeXml(cot[c])).append("</t></is></c>");
-                }
-            }
-            sheet.append("</row>");
-        }
-        sheet.append("</sheetData></worksheet>");
-        try {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            try (ZipOutputStream zip = new ZipOutputStream(baos, StandardCharsets.UTF_8)) {
-                ghiZip(zip, "[Content_Types].xml",
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                        + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
-                        + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
-                        + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-                        + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
-                        + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
-                        + "</Types>");
-                ghiZip(zip, "_rels/.rels",
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                        + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-                        + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>"
-                        + "</Relationships>");
-                ghiZip(zip, "xl/workbook.xml",
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                        + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
-                        + " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
-                        + "<sheets><sheet name=\"Bao cao nhan luc\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
-                ghiZip(zip, "xl/_rels/workbook.xml.rels",
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                        + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-                        + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
-                        + "</Relationships>");
-                ghiZip(zip, "xl/worksheets/sheet1.xml", sheet.toString());
-            }
-            return baos.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Không tạo được tệp XLSX báo cáo nhân lực.", e);
-        }
-    }
-
-    /**
-     * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Ghi một phần XML vào gói ZIP của tệp XLSX (UC-HR-19)
-     */
-    private void ghiZip(ZipOutputStream zip, String ten, String noiDung) throws IOException {
-        zip.putNextEntry(new ZipEntry(ten));
-        zip.write(noiDung.getBytes(StandardCharsets.UTF_8));
-        zip.closeEntry();
-    }
-
-    /**
-     * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Escape ký tự đặc biệt XML và khử ký tự mở đầu công thức trong ô XLSX (UC-HR-19)
-     */
-    private String escapeXml(String value) {
-        String v = value == null ? "" : value;
-        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
-            v = "'" + v;
-        }
-        return v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            .replace("\"", "&quot;").replace("'", "&apos;");
     }
 
     /**
@@ -827,18 +741,6 @@ public class QuyetDinhDieuChuyenService {
             && nv.getViTriViecLam() != null && nv.getViTriViecLam().getId().equals(viTriMoi.getId())) {
             throw NgoaiLeHeThong.loiNghiepVu("Nhân viên đã thuộc khoa phòng và vị trí việc làm đích, không cần điều chuyển.");
         }
-    }
-
-    /**
-     * Người thực hiện: Trần Hoàng Nam
-     * Mục đích: Escape ô CSV và khử ký tự mở đầu công thức khi mở bằng Excel
-     */
-    private String escapeCsv(String value) {
-        String v = value == null ? "" : value;
-        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
-            v = "'" + v;
-        }
-        return v.replace("\"", "\"\"");
     }
 
     /**

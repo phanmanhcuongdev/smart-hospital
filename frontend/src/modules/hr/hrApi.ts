@@ -3,6 +3,8 @@ import { TrangPhanHoi } from '../../common/types/api';
 import {
   BaoCaoNhanLucPhanHoi,
   DaoTaoPhanHoi,
+  DaoTaoTheoLopPhanHoi,
+  DaoTaoTheoLopYeuCau,
   GiayPhepPhanHoi,
   GioiTinh,
   HopDongPhanHoi,
@@ -49,6 +51,25 @@ export const hrApi = {
     kichThuoc?: number;
   }): Promise<TrangPhanHoi<NhanVienTomTatPhanHoi>> {
     return apiRequest(`/api/hr/nhan-vien${toQuery(params)}`);
+  },
+
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Xuất danh sách nhân viên CSV/Excel theo bộ lọc hiện tại (BUG-HR-21)
+   */
+  xuatDanhSachNhanVien(
+    params: {
+      tuKhoa?: string;
+      khoaId?: string;
+      viTriId?: string;
+      trangThai?: TrangThaiNhanVien | '';
+    },
+    dinhDang: 'csv' | 'xlsx' = 'csv'
+  ): Promise<void> {
+    return downloadFile(
+      `/api/hr/nhan-vien/xuat${toQuery({ ...params, dinhDang })}`,
+      `danh-sach-nhan-vien.${dinhDang}`
+    );
   },
 
   chiTietNhanVien(id: string): Promise<NhanVienChiTietPhanHoi> {
@@ -248,6 +269,17 @@ export const hrApi = {
     }
   ): Promise<DaoTaoPhanHoi> {
     return apiRequest(`/api/hr/nhan-vien/${nhanVienId}/dao-tao`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Ghi đào tạo CME cho nhiều nhân viên theo lớp trong một lần (BUG-HR-21)
+   */
+  ghiDaoTaoTheoLop(payload: DaoTaoTheoLopYeuCau): Promise<DaoTaoTheoLopPhanHoi> {
+    return apiRequest('/api/hr/dao-tao/theo-lop', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

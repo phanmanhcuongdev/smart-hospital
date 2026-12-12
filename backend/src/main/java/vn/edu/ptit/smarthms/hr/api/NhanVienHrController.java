@@ -1,6 +1,9 @@
 package vn.edu.ptit.smarthms.hr.api;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -60,6 +63,35 @@ public class NhanVienHrController {
             "Tải danh sách nhân viên thành công.",
             hoSoService.timDanhSachNhanVien(tuKhoa, khoaId, viTriId, trangThai, trang, kichThuoc)
         );
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Xuất danh sách nhân viên theo bộ lọc hiện tại dạng CSV/XLSX theo tham số dinhDang (UC-HR-01, BUG-HR-21)
+     */
+    @GetMapping("/nhan-vien/xuat")
+    public ResponseEntity<byte[]> xuatDanhSachNhanVien(
+        @RequestParam(required = false) String tuKhoa,
+        @RequestParam(required = false) UUID khoaId,
+        @RequestParam(required = false) UUID viTriId,
+        @RequestParam(required = false) NhanVien.TrangThai trangThai,
+        @RequestParam(required = false, defaultValue = "csv") String dinhDang
+    ) {
+        if ("xlsx".equalsIgnoreCase(dinhDang)) {
+            return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"danh-sach-nhan-vien.xlsx\"")
+                .contentType(MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(hoSoService.xuatDanhSachNhanVienXlsx(tuKhoa, khoaId, viTriId, trangThai));
+        }
+        if (!"csv".equalsIgnoreCase(dinhDang)) {
+            throw vn.edu.ptit.smarthms.common.api.NgoaiLeHeThong.loiNghiepVu(
+                "Định dạng xuất danh sách nhân viên chỉ hỗ trợ csv hoặc xlsx.");
+        }
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"danh-sach-nhan-vien.csv\"")
+            .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+            .body(hoSoService.xuatDanhSachNhanVienCsv(tuKhoa, khoaId, viTriId, trangThai));
     }
 
     /**
@@ -159,6 +191,18 @@ public class NhanVienHrController {
         @Valid @RequestBody HrYeuCauDto.GhiDaoTaoYeuCau yeuCau
     ) {
         return ApiPhanHoi.thanhCong("Ghi nhận đào tạo liên tục thành công.", giayPhepDaoTaoService.ghiDaoTao(id, yeuCau));
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ghi đào tạo liên tục CME theo lớp cho nhiều nhân viên một lần (UC-HR-13, BUG-HR-21)
+     */
+    @PostMapping("/dao-tao/theo-lop")
+    public ApiPhanHoi<HrPhanHoiDto.DaoTaoTheoLopPhanHoi> ghiDaoTaoTheoLop(
+        @Valid @RequestBody HrYeuCauDto.GhiDaoTaoTheoLopYeuCau yeuCau
+    ) {
+        return ApiPhanHoi.thanhCong(
+            "Ghi nhận đào tạo liên tục theo lớp thành công.", giayPhepDaoTaoService.ghiDaoTaoTheoLop(yeuCau));
     }
 
     /**

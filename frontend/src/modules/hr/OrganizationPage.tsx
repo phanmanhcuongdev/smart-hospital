@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Building2, Edit3, Plus, PowerOff, Search, X } from 'lucide-react';
+import { Building2, Edit3, Plus, PowerOff, Search } from 'lucide-react';
 import { useAuth } from '../../common/auth/AuthContext';
 import { ConfirmModal } from '../../common/components/ConfirmModal';
 import {
@@ -13,6 +13,8 @@ import {
 import { TrangPhanHoi } from '../../common/types/api';
 import { hrApi } from './hrApi';
 import { KhoaPhongPhanHoi, LoaiKhoa, ViTriViecLamPhanHoi } from './hrTypes';
+import { HrModal } from './HrModal';
+import { nhanLoaiKhoa } from './hrLabels';
 
 /**
  * Người thực hiện: Trần Hoàng Nam
@@ -247,7 +249,7 @@ export function OrganizationPage() {
                       <tr key={kp.id}>
                         <td><code>{kp.maKhoa}</code></td>
                         <td><strong>{kp.tenKhoa}</strong></td>
-                        <td><StatusBadge label={kp.loaiKhoa} tone="info" /></td>
+                        <td><StatusBadge label={nhanLoaiKhoa(kp.loaiKhoa)} tone="info" /></td>
                         <td>{kp.soNhanVienDangLam}</td>
                         <td>
                           <StatusBadge
@@ -261,6 +263,7 @@ export function OrganizationPage() {
                               <button
                                 type="button"
                                 className="btn btn-ghost btn-sm"
+                                aria-label={`Sửa khoa phòng ${kp.tenKhoa}`}
                                 onClick={() => {
                                   setEditKhoaId(kp.id);
                                   setEditKhoaPhienBan(kp.phienBan);
@@ -335,6 +338,7 @@ export function OrganizationPage() {
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
+                              aria-label={`Sửa vị trí việc làm ${vt.tenViTri}`}
                               onClick={() => {
                                 setEditVtId(vt.id);
                                 setEditVtPhienBan(vt.phienBan);
@@ -367,14 +371,7 @@ export function OrganizationPage() {
       </div>
 
       {khoaModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card modal-sm">
-            <div className="modal-header">
-              <h3>{editKhoaId ? 'Cập nhật khoa phòng' : 'Thêm khoa phòng'}</h3>
-              <button type="button" className="icon-btn" onClick={() => setKhoaModal(false)} aria-label="Đóng">
-                <X size={18} />
-              </button>
-            </div>
+        <HrModal title={editKhoaId ? 'Cập nhật khoa phòng' : 'Thêm khoa phòng'} onClose={() => setKhoaModal(false)} cardClassName="modal-card modal-sm">
             <form onSubmit={(e) => void handleSaveKhoa(e)}>
               <div className="modal-body form-stack">
                 <div className="form-group">
@@ -399,19 +396,11 @@ export function OrganizationPage() {
                 <button type="submit" className="btn btn-primary" disabled={saving}>Lưu khoa phòng</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       {vtModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card modal-sm">
-            <div className="modal-header">
-              <h3>{editVtId ? 'Cập nhật vị trí việc làm' : 'Thêm vị trí việc làm'}</h3>
-              <button type="button" className="icon-btn" onClick={() => setVtModal(false)} aria-label="Đóng">
-                <X size={18} />
-              </button>
-            </div>
+        <HrModal title={editVtId ? 'Cập nhật vị trí việc làm' : 'Thêm vị trí việc làm'} onClose={() => setVtModal(false)} cardClassName="modal-card modal-sm">
             <form onSubmit={(e) => void handleSaveViTri(e)}>
               <div className="modal-body form-stack">
                 <div className="form-group">
@@ -440,8 +429,7 @@ export function OrganizationPage() {
                 <button type="submit" className="btn btn-primary" disabled={saving}>Lưu vị trí</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       <ConfirmModal

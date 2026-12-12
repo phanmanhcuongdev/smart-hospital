@@ -1,7 +1,9 @@
 package vn.edu.ptit.smarthms.hr.api.dto;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
@@ -15,6 +17,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import vn.edu.ptit.smarthms.hr.domain.QuyetDinhNhanSu;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -96,6 +99,23 @@ public final class HrYeuCauDto {
         @NotNull(message = "Số tiết đào tạo không được để trống") @Min(value = 1, message = "Số tiết phải lớn hơn 0") Integer soTiet,
         @Size(max = 50) String soChungChi,
         @Size(max = 500) String fileScan
+    ) {}
+
+    public record HocVienCmeYeuCau(
+        @NotNull(message = "Phải chọn nhân viên học CME") UUID nhanVienId,
+        @Size(max = 50) String soChungChi
+    ) {}
+
+    public record GhiDaoTaoTheoLopYeuCau(
+        @NotBlank(message = "Tên khóa học không được để trống") @Size(max = 300) String tenKhoaHoc,
+        @Size(max = 200) String donViToChuc,
+        @NotNull(message = "Ngày bắt đầu không được để trống") LocalDate tuNgay,
+        LocalDate denNgay,
+        @NotNull(message = "Số tiết đào tạo không được để trống") @Min(value = 1, message = "Số tiết phải lớn hơn 0") Integer soTiet,
+        @Size(max = 500) String fileScan,
+        @NotEmpty(message = "Danh sách học viên CME không được để trống")
+        @Size(max = 200, message = "Một lớp CME ghi tối đa 200 học viên")
+        List<@Valid @NotNull HocVienCmeYeuCau> danhSachHocVien
     ) {}
 
     public record SoanQuyetDinhYeuCau(

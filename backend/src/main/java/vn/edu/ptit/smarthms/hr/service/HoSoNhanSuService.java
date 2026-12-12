@@ -37,6 +37,7 @@ import vn.edu.ptit.smarthms.sys.repository.TaiKhoanRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -119,6 +120,69 @@ public class HoSoNhanSuService {
             PageRequest.of(Math.max(trang, 0), Math.min(Math.max(kichThuoc, 1), 50))
         );
         return TrangPhanHoi.tuPage(page.map(nv -> mapTomTat(nv, cheCanCuoc)));
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Xuất danh sách nhân viên theo bộ lọc hiện tại dạng CSV UTF-8, tôn trọng phạm vi Trưởng khoa và che CCCD như danh sách (UC-HR-01, BUG-HR-21)
+     */
+    @Transactional
+    public byte[] xuatDanhSachNhanVienCsv(
+        String tuKhoa, UUID khoaId, UUID viTriId, NhanVien.TrangThai trangThai
+    ) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-01", "NhanVien", "EXPORT");
+        byte[] csv = XuatBangTinhHr.taoCsv(dongDanhSachNhanVien(user, tuKhoa, khoaId, viTriId, trangThai));
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XUAT, "NhanVien", "CSV", null, null);
+        return csv;
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Xuất danh sách nhân viên theo bộ lọc hiện tại dạng XLSX, tôn trọng phạm vi Trưởng khoa và che CCCD như danh sách (UC-HR-01, BUG-HR-21)
+     */
+    @Transactional
+    public byte[] xuatDanhSachNhanVienXlsx(
+        String tuKhoa, UUID khoaId, UUID viTriId, NhanVien.TrangThai trangThai
+    ) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-01", "NhanVien", "EXPORT");
+        byte[] xlsx = XuatBangTinhHr.taoXlsx(
+            dongDanhSachNhanVien(user, tuKhoa, khoaId, viTriId, trangThai), "Danh sach nhan vien", -1);
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.XUAT, "NhanVien", "XLSX", null, null);
+        return xlsx;
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Dựng mọi dòng danh sách nhân viên theo bộ lọc, ép khoa của Trưởng khoa và che CCCD/email/SĐT khi không toàn viện, dùng chung cho CSV/XLSX (BUG-HR-21)
+     */
+    private List<String[]> dongDanhSachNhanVien(
+        HmsUserPrincipal user, String tuKhoa, UUID khoaId, UUID viTriId, NhanVien.TrangThai trangThai
+    ) {
+        boolean toanVien = user.coPhamViToanVien("HR-01");
+        UUID effectiveKhoa = toanVien ? khoaId : user.khoaPhongId();
+        List<String[]> dong = new ArrayList<>();
+        dong.add(new String[]{"Mã nhân viên", "Họ tên", "Ngày sinh", "Giới tính", "CCCD", "Email",
+            "Số điện thoại", "Khoa phòng", "Vị trí việc làm", "Trạng thái"});
+        int trang = 0;
+        Page<NhanVien> page;
+        do {
+            page = nhanVienRepository.timTheoBoLoc(
+                ChuanHoaChuoi.khongDau(tuKhoa), effectiveKhoa, viTriId, trangThai, toanVien,
+                PageRequest.of(trang, 500));
+            for (NhanVien nv : page.getContent()) {
+                HrPhanHoiDto.NhanVienTomTatPhanHoi t = mapTomTat(nv, !toanVien);
+                dong.add(new String[]{
+                    t.maNhanVien(), t.hoTen(),
+                    t.ngaySinh() != null ? t.ngaySinh().toString() : "",
+                    t.gioiTinh() != null ? t.gioiTinh().name() : "",
+                    t.soCanCuoc(), t.email(), t.soDienThoai(),
+                    t.tenKhoaPhong(), t.tenViTriViecLam(),
+                    t.trangThai() != null ? t.trangThai().name() : ""
+                });
+            }
+            trang++;
+        } while (page.hasNext());
+        return dong;
     }
 
     /**

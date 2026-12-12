@@ -1,6 +1,7 @@
 package vn.edu.ptit.smarthms.hr;
 
 import jakarta.servlet.http.Cookie;
+import vn.edu.ptit.smarthms.hr.service.GiayPhepDaoTaoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -57,6 +58,8 @@ class HrModuleIntegrationTest {
 
     @Autowired
     private QuyetDinhDieuChuyenService quyetDinhDieuChuyenService;
+    @Autowired
+    private GiayPhepDaoTaoService giayPhepDaoTaoService;
 
     private record AuthSession(Cookie sessionCookie, Cookie xsrfCookie, String csrfToken) {}
 
@@ -1297,5 +1300,163 @@ class HrModuleIntegrationTest {
         mockMvc.perform(get("/api/hr/bao-cao/nhan-luc/xuat?dinhDang=pdf")
                 .cookie(qlns.sessionCookie()))
             .andExpect(status().isBadRequest());
+    }
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Hồi quy BUG-HR-20/21: thông báo hết hạn giấy phép/hợp đồng chống trùng, xuất danh sách đúng phạm vi/định dạng, ghi CME theo lớp và rollback khi một học viên lỗi
+     */
+    @Test
+    void shouldNotifyExpiryWithoutDuplicatesExportScopedListAndRecordBulkCme() throws Exception {
+        AuthSession qlns = loginAs("qlns01", "SmartHMS@2026");
+        AuthSession bs01 = loginAs("bs01", "SmartHMS@2026"); // ROLE_TK khoa Nội
+        java.time.LocalDate homNay = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        String bs01EmpId = jdbcTemplate.queryForObject(
+            "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs01'", String.class);
+        String bs02EmpId = jdbcTemplate.queryForObject(
+            "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs02'", String.class);
+        String bs05EmpId = jdbcTemplate.queryForObject(
+            "SELECT \"tblNhanVienId\"::text FROM smarthms.\"tblTaiKhoan\" WHERE \"tenDangNhap\" = 'bs05'", String.class);
+
+        // BUG-HR-20: giấy phép DA_XAC_MINH hết hạn sau 20 ngày (mốc 30), hợp đồng HIEU_LUC sau 5 ngày (mốc 7),
+        // giấy phép CHO_XAC_MINH hết hạn sau 5 ngày không được thông báo
+        String gpId = jdbcTemplate.queryForObject(
+            "INSERT INTO smarthms.\"tblGiayPhepHanhNghe\" (\"soGiayPhep\", \"tblNhanVienId\", \"phamViHanhNghe\", \"ngayCap\", \"ngayHetHan\", \"trangThaiXacMinh\") "
+                + "VALUES ('CCHN-BUG20-01', ?::uuid, 'Khám chữa bệnh Nội khoa', ?, ?, 'DA_XAC_MINH') RETURNING \"id\"::text",
+            String.class, bs02EmpId, java.sql.Date.valueOf(homNay.minusYears(1)), java.sql.Date.valueOf(homNay.plusDays(20)));
+        String gpChoId = jdbcTemplate.queryForObject(
+            "INSERT INTO smarthms.\"tblGiayPhepHanhNghe\" (\"soGiayPhep\", \"tblNhanVienId\", \"phamViHanhNghe\", \"ngayCap\", \"ngayHetHan\", \"trangThaiXacMinh\") "
+                + "VALUES ('CCHN-BUG20-02', ?::uuid, 'Khám chữa bệnh Nội khoa', ?, ?, 'CHO_XAC_MINH') RETURNING \"id\"::text",
+            String.class, bs02EmpId, java.sql.Date.valueOf(homNay.minusYears(1)), java.sql.Date.valueOf(homNay.plusDays(5)));
+        jdbcTemplate.update(
+            "INSERT INTO smarthms.\"tblHopDongLaoDong\" (\"soHopDong\", \"tblNhanVienId\", \"loaiHopDong\", \"ngayKy\", \"tuNgay\", \"denNgay\", \"trangThai\") "
+                + "VALUES ('HD-BUG20-01', ?::uuid, 'XAC_DINH_THOI_HAN', ?, ?, ?, 'HIEU_LUC')",
+            bs02EmpId, java.sql.Date.valueOf(homNay.minusYears(1)),
+            java.sql.Date.valueOf(homNay.minusYears(1)), java.sql.Date.valueOf(homNay.plusDays(5)));
+
+        int lanDau = giayPhepDaoTaoService.sinhThongBaoHetHan(homNay);
+        int lanHai = giayPhepDaoTaoService.sinhThongBaoHetHan(homNay);
+        assertThat(lanDau).isGreaterThanOrEqualTo(2);
+        assertThat(lanHai).isZero();
+
+        Integer tbGiayPhep = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM smarthms.\"tblThongBao\" WHERE \"tblGiayPhepHanhNgheId\" = ?::uuid "
+                + "AND \"loaiThongBao\" = 'GIAY_PHEP' AND \"mocNgay\" = 30 AND \"nguoiNhanId\" = ?::uuid AND \"daDoc\" = false",
+            Integer.class, gpId, bs02EmpId);
+        assertThat(tbGiayPhep).isEqualTo(1);
+        Integer tbChoXacMinh = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM smarthms.\"tblThongBao\" WHERE \"tblGiayPhepHanhNgheId\" = ?::uuid",
+            Integer.class, gpChoId);
+        assertThat(tbChoXacMinh).isZero();
+        Integer tbHopDong = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM smarthms.\"tblThongBao\" WHERE \"loaiThongBao\" = 'HOP_DONG' AND \"mocNgay\" = 7 "
+                + "AND \"nguoiNhanId\" = ?::uuid AND \"tblGiayPhepHanhNgheId\" IS NULL AND \"noiDung\" LIKE '%HD-BUG20-01%'",
+            Integer.class, bs02EmpId);
+        assertThat(tbHopDong).isEqualTo(1);
+
+        // BUG-HR-21 xuất danh sách: Trưởng khoa truyền khoaId khoa khác vẫn chỉ xuất khoa mình, CCCD đã che
+        String bs01Ma = jdbcTemplate.queryForObject(
+            "SELECT \"maNhanVien\" FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs01EmpId);
+        String bs01Cccd = jdbcTemplate.queryForObject(
+            "SELECT \"soCanCuoc\" FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs01EmpId);
+        String bs05Ma = jdbcTemplate.queryForObject(
+            "SELECT \"maNhanVien\" FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs05EmpId);
+        String bs05KhoaId = jdbcTemplate.queryForObject(
+            "SELECT \"tblKhoaPhongId\"::text FROM smarthms.\"tblNhanVien\" WHERE \"id\" = ?::uuid", String.class, bs05EmpId);
+        MvcResult csvRes = mockMvc.perform(get("/api/hr/nhan-vien/xuat?dinhDang=csv&khoaId=" + bs05KhoaId)
+                .cookie(bs01.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", org.hamcrest.Matchers.containsString("text/csv")))
+            .andExpect(header().string("Content-Disposition",
+                org.hamcrest.Matchers.containsString("danh-sach-nhan-vien.csv")))
+            .andReturn();
+        String csv = csvRes.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).startsWith("\uFEFF\"Mã nhân viên\"")
+            .contains(bs01Ma)
+            .doesNotContain(bs05Ma)
+            .doesNotContain(bs01Cccd)
+            .contains("****");
+
+        // QLNS xuất XLSX theo bộ lọc từ khóa: tệp OOXML thật, CCCD không che ở phạm vi toàn viện
+        MvcResult xlsxRes = mockMvc.perform(get("/api/hr/nhan-vien/xuat?dinhDang=xlsx&tuKhoa=" + bs01Ma)
+                .cookie(qlns.sessionCookie()))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type",
+                org.hamcrest.Matchers.containsString("spreadsheetml.sheet")))
+            .andReturn();
+        byte[] xlsx = xlsxRes.getResponse().getContentAsByteArray();
+        assertThat(xlsx[0]).isEqualTo((byte) 'P');
+        assertThat(xlsx[1]).isEqualTo((byte) 'K');
+        String sheetXml = null;
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(xlsx))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                if ("xl/worksheets/sheet1.xml".equals(entry.getName())) {
+                    sheetXml = new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }
+        }
+        assertThat(sheetXml).isNotNull().contains(bs01Ma).contains(bs01Cccd).doesNotContain(bs05Ma);
+
+        mockMvc.perform(get("/api/hr/nhan-vien/xuat?dinhDang=pdf").cookie(qlns.sessionCookie()))
+            .andExpect(status().isBadRequest());
+
+        // BUG-HR-21 CME theo lớp: ghi đủ 2 học viên kèm số chứng chỉ riêng từng người
+        mockMvc.perform(post("/api/hr/dao-tao/theo-lop")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "tenKhoaHoc", "CME lớp BUG-HR-21",
+                    "donViToChuc", "Bệnh viện Quang Mạnh",
+                    "tuNgay", homNay.minusDays(3).toString(),
+                    "denNgay", homNay.minusDays(1).toString(),
+                    "soTiet", 16,
+                    "danhSachHocVien", java.util.List.of(
+                        Map.of("nhanVienId", bs01EmpId, "soChungChi", "CME-BUG21-01"),
+                        Map.of("nhanVienId", bs02EmpId, "soChungChi", "CME-BUG21-02"))))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duLieu.soHocVien").value(2))
+            .andExpect(jsonPath("$.duLieu.danhSachHocVien.length()").value(2));
+        Integer soCmeLop = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM smarthms.\"tblDaoTaoLienTuc\" WHERE \"tenKhoaHoc\" = 'CME lớp BUG-HR-21' AND \"soTiet\" = 16",
+            Integer.class);
+        assertThat(soCmeLop).isEqualTo(2);
+
+        // Một học viên không tồn tại -> 404 và rollback, không ghi người còn lại
+        mockMvc.perform(post("/api/hr/dao-tao/theo-lop")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "tenKhoaHoc", "CME lớp BUG-HR-21 rollback",
+                    "tuNgay", homNay.minusDays(3).toString(),
+                    "soTiet", 8,
+                    "danhSachHocVien", java.util.List.of(
+                        Map.of("nhanVienId", bs01EmpId),
+                        Map.of("nhanVienId", java.util.UUID.randomUUID().toString()))))))
+            .andExpect(status().isNotFound());
+        Integer soCmeRollback = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM smarthms.\"tblDaoTaoLienTuc\" WHERE \"tenKhoaHoc\" = 'CME lớp BUG-HR-21 rollback'",
+            Integer.class);
+        assertThat(soCmeRollback).isZero();
+
+        // Trùng học viên trong lớp -> 400, không ghi bản ghi nào
+        mockMvc.perform(post("/api/hr/dao-tao/theo-lop")
+                .cookie(qlns.sessionCookie(), qlns.xsrfCookie())
+                .header("X-XSRF-TOKEN", qlns.csrfToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "tenKhoaHoc", "CME lớp BUG-HR-21 trùng",
+                    "tuNgay", homNay.minusDays(3).toString(),
+                    "soTiet", 8,
+                    "danhSachHocVien", java.util.List.of(
+                        Map.of("nhanVienId", bs01EmpId),
+                        Map.of("nhanVienId", bs01EmpId))))))
+            .andExpect(status().isBadRequest());
+        Integer soCmeTrung = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM smarthms.\"tblDaoTaoLienTuc\" WHERE \"tenKhoaHoc\" = 'CME lớp BUG-HR-21 trùng'",
+            Integer.class);
+        assertThat(soCmeTrung).isZero();
     }
 }

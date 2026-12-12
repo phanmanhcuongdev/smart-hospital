@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { BarChart3, CheckCircle, Download, FilePlus2, Pencil, RotateCcw, Trash2, Undo2, X, XCircle } from 'lucide-react';
+import { BarChart3, CheckCircle, Download, FilePlus2, Pencil, RotateCcw, Trash2, Undo2, XCircle } from 'lucide-react';
 import { useAuth } from '../../common/auth/AuthContext';
 import { ConfirmModal } from '../../common/components/ConfirmModal';
 import { SearchableAutocomplete } from '../../common/components/SearchableAutocomplete';
@@ -13,6 +13,8 @@ import {
 } from '../../common/components/StateViews';
 import { TrangPhanHoi } from '../../common/types/api';
 import { hrApi } from './hrApi';
+import { HrModal } from './HrModal';
+import { nhanLoaiQuyetDinh, nhanTrangThaiQuyetDinh } from './hrLabels';
 import {
   BaoCaoNhanLucPhanHoi,
   KhoaPhongPhanHoi,
@@ -277,7 +279,8 @@ export function HrDecisionsReportPage() {
               }}
             >
               <option value="">Tất cả trạng thái</option>
-              <option value="DU_THAO">Chờ duyệt (Dự thảo)</option>
+              <option value="DU_THAO">Chờ duyệt (dự thảo)</option>
+              <option value="DA_DUYET">Đã duyệt</option>
               <option value="DA_AP_DUNG">Đã duyệt & Áp dụng</option>
               <option value="DA_THU_HOI">Đã thu hồi / Từ chối</option>
             </select>
@@ -334,7 +337,7 @@ export function HrDecisionsReportPage() {
                             <div className="muted-text" style={{ fontSize: 12 }}>{qd.maNhanVien}</div>
                           </td>
                           <td>
-                            <StatusBadge label={qd.loaiQuyetDinh} tone="info" />
+                            <StatusBadge label={nhanLoaiQuyetDinh(qd.loaiQuyetDinh)} tone="info" />
                             {qd.tenKhoaMoi && <div className="muted-text" style={{ fontSize: 12 }}>→ {qd.tenKhoaMoi}</div>}
                           </td>
                           <td>{qd.ngayHieuLuc}</td>
@@ -344,7 +347,7 @@ export function HrDecisionsReportPage() {
                           </td>
                           <td>
                             <StatusBadge
-                              label={qd.trangThai}
+                              label={nhanTrangThaiQuyetDinh(qd.trangThai)}
                               tone={
                                 qd.trangThai === 'DA_AP_DUNG' || qd.trangThai === 'DA_DUYET'
                                   ? 'success'
@@ -512,12 +515,10 @@ export function HrDecisionsReportPage() {
       )}
 
       {draftOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>{editingQd ? 'Sửa dự thảo quyết định nhân sự (UC-HR-14)' : 'Soạn quyết định nhân sự (UC-HR-14)'}</h3>
-              <button type="button" className="icon-btn" onClick={() => setDraftOpen(false)}><X size={18} /></button>
-            </div>
+        <HrModal
+          title={editingQd ? 'Sửa dự thảo quyết định nhân sự (UC-HR-14)' : 'Soạn quyết định nhân sự (UC-HR-14)'}
+          onClose={() => setDraftOpen(false)}
+        >
             <form onSubmit={(e) => void handleDraftSubmit(e)} className="modal-body">
               <div className="form-grid">
                 <div className="form-group">
@@ -587,8 +588,7 @@ export function HrDecisionsReportPage() {
                 <button type="submit" className="btn btn-primary" disabled={submitting}>{editingQd ? 'Lưu sửa dự thảo' : 'Lưu quyết định dự thảo'}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       <ConfirmModal
@@ -609,7 +609,7 @@ export function HrDecisionsReportPage() {
         description={
           <span>
             Quyết định <strong>{confirmAction?.qd.soQuyetDinh}</strong> áp dụng cho{' '}
-            <strong>{confirmAction?.qd.hoTenNhanVien}</strong> ({confirmAction?.qd.loaiQuyetDinh}).
+            <strong>{confirmAction?.qd.hoTenNhanVien}</strong> ({confirmAction ? nhanLoaiQuyetDinh(confirmAction.qd.loaiQuyetDinh) : ''}).
           </span>
         }
         confirmLabel={

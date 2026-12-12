@@ -28,6 +28,14 @@ public interface GiayPhepHanhNgheRepository extends JpaRepository<GiayPhepHanhNg
 
     boolean existsByNhanVienId(UUID nhanVienId);
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Liệt kê giấy phép theo trạng thái xác minh có ngày hết hạn trong khoảng để sinh thông báo tự động (BUG-HR-20)
+     */
+    @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong"})
+    List<GiayPhepHanhNghe> findByTrangThaiXacMinhAndNgayHetHanBetweenOrderByNgayHetHanAsc(
+        GiayPhepHanhNghe.TrangThaiXacMinh trangThaiXacMinh, LocalDate tuNgay, LocalDate denNgay);
+
     @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong"})
     List<GiayPhepHanhNghe> findByNhanVienIdOrderByNgayCapDesc(UUID nhanVienId);
 
