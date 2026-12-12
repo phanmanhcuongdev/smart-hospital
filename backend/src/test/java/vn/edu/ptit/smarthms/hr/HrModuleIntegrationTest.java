@@ -268,6 +268,9 @@ class HrModuleIntegrationTest {
             Integer.class, approvedDecisionId)).isEqualTo(1);
         jdbcTemplate.update("UPDATE smarthms.\"tblNhanVien\" SET \"trangThai\" = ? WHERE id = ?::uuid",
             hr15OriginalStatus, hr15EmployeeId);
+        // Đồng bộ HR→SYS đã khóa tài khoản khi đình chỉ; khôi phục để không làm hỏng fixture dùng chung (bs01) cho test sau
+        jdbcTemplate.update("UPDATE smarthms.\"tblTaiKhoan\" SET \"trangThai\" = 'HOAT_DONG', \"lyDoKhoa\" = NULL, "
+            + "\"soLanSai\" = 0, \"khoaDen\" = NULL WHERE \"tblNhanVienId\" = ?::uuid", hr15EmployeeId);
     }
 
     /**

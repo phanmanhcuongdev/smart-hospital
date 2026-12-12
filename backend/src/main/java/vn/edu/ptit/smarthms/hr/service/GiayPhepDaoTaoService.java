@@ -91,7 +91,8 @@ public class GiayPhepDaoTaoService {
         if (yeuCau.denNgay() != null && !yeuCau.denNgay().isAfter(yeuCau.tuNgay())) {
             throw NgoaiLeHeThong.loiNghiepVu("Ngày kết thúc hợp đồng phải sau ngày bắt đầu hiệu lực.");
         }
-        LocalDate denNgayKiemTra = yeuCau.denNgay() != null ? yeuCau.denNgay() : LocalDate.MAX;
+        // Hợp đồng không xác định thời hạn: chặn mốc kiểm tra ở 9999-12-31 vì LocalDate.MAX tràn kiểu date của PostgreSQL
+        LocalDate denNgayKiemTra = yeuCau.denNgay() != null ? yeuCau.denNgay() : LocalDate.of(9999, 12, 31);
         boolean chongHopDong = hopDongRepository
             .existsByNhanVienIdAndTrangThaiAndTuNgayLessThanEqualAndDenNgayGreaterThanEqual(
                 nhanVienId, HopDongLaoDong.TrangThai.HIEU_LUC, denNgayKiemTra, yeuCau.tuNgay())
