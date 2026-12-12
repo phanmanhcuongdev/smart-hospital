@@ -19,7 +19,7 @@ import java.time.OffsetDateTime;
 import java.util.Map;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể lượt khám / đợt nằm viện của người bệnh (tblLuotKham)
  */
 @Entity

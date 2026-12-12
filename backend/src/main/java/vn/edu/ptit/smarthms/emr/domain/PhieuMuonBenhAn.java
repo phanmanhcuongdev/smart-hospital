@@ -14,7 +14,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể phiếu mượn bệnh án có thời hạn (tblPhieuMuonBenhAn, UC-EMR-33)
  */
 @Entity

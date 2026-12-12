@@ -11,7 +11,7 @@ import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Ánh xạ tối thiểu bảng tblLoThuoc phục vụ tra cứu tồn kho dự kiến khi lập đơn thuốc (NOI-PHA-EMR-01)
  */
 @Entity

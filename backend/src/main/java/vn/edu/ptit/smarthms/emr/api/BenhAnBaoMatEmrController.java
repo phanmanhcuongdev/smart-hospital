@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Duy Hiếu
  * Mục đích: Controller quản lý bệnh án (trình ký, duyệt/khóa V4, bổ sung, cho mượn, mở khẩn cấp T 4h, nhật ký truy cập) - UC-EMR-29..35
  */
 @RestController
@@ -45,7 +45,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Tra cứu bệnh án toàn viện theo từ khóa để lập phiếu mượn (UC-EMR-33, RV-004)
      */
     @GetMapping("/benh-an/tra-cuu-muon")
@@ -61,7 +61,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Tra cứu định danh lượt khám tối thiểu ngoài phạm vi phục vụ mở hồ sơ khẩn cấp 4 giờ (UC-EMR-34, RV-004)
      */
     @GetMapping("/quyen-khan-cap/tim-ho-so")
@@ -77,7 +77,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Liệt kê danh sách bệnh án theo phạm vi quyền (UC-EMR-29..33)
      */
     @GetMapping("/benh-an")
@@ -90,7 +90,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Bác sĩ trình ký bệnh án (UC-EMR-29)
      */
     @PostMapping("/benh-an/{id}/trinh-ky")
@@ -102,7 +102,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Trưởng khoa duyệt và khóa bệnh án theo nguyên tắc V4 (UC-EMR-30)
      */
     @PostMapping("/benh-an/{id}/khoa")
@@ -114,7 +114,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Lập bản bổ sung cho bệnh án đã khóa (UC-EMR-31)
      */
     @PostMapping("/benh-an/{id}/ban-bo-sung")
@@ -126,7 +126,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Xác nhận bản bổ sung bệnh án theo nguyên tắc V4 (UC-EMR-32)
      */
     @PostMapping("/ban-bo-sung/{id}/xac-nhan")
@@ -138,7 +138,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Liệt kê phiếu mượn hồ sơ bệnh án (UC-EMR-33)
      */
     @GetMapping("/phieu-muon")
@@ -151,7 +151,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:  Trần Duy Hiếu
      * Mục đích: Đề nghị mượn hồ sơ bệnh án có thời hạn (UC-EMR-33)
      */
     @PostMapping("/phieu-muon")
@@ -162,7 +162,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Duyệt, từ chối hoặc thu hồi phiếu mượn bệnh án (UC-EMR-33)
      */
     @PostMapping("/phieu-muon/{id}/xu-ly")
@@ -198,7 +198,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Liệt kê các lượt mở hồ sơ khẩn cấp phục vụ hậu kiểm (UC-EMR-34)
      */
     @GetMapping("/quyen-khan-cap")
@@ -207,7 +207,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Mở hồ sơ khẩn cấp tạm thời T trong 4 giờ kèm re-auth (UC-EMR-34, DEV-004)
      */
     @PostMapping("/quyen-khan-cap")
@@ -218,7 +218,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Hậu kiểm lượt mở hồ sơ khẩn cấp (UC-EMR-34)
      */
     @PostMapping("/quyen-khan-cap/{id}/hau-kiem")
@@ -227,7 +227,7 @@ public class BenhAnBaoMatEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Xem nhật ký truy cập bệnh án (UC-EMR-35, DEV-002)
      */
     @GetMapping("/nhat-ky-truy-cap")

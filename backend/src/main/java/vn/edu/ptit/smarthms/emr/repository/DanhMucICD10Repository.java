@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository tra cứu danh mục mã bệnh ICD-10 (UC-EMR-07, 36)
  */
 public interface DanhMucICD10Repository extends JpaRepository<DanhMucICD10, UUID>, JpaSpecificationExecutor<DanhMucICD10> {

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Controller điều trị nội trú, y lệnh, hội chẩn, chăm sóc, giao ca và giấy ra viện/chuyển tuyến (UC-EMR-20..24, 26..28)
  */
 @RestController
@@ -31,7 +31,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Chỉ định nhập viện và chuyển thông tin sang khoa nội trú (UC-EMR-20)
      */
     @PostMapping("/luot-kham/{id}/nhap-vien")
@@ -43,7 +43,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận tiếp nhận nhập viện tối thiểu từ hàng đợi ADM (NOI-ADM-EMR-01, UC-EMR-20)
      */
     @PostMapping("/nhap-vien/{id}/tiep-nhan")
@@ -55,7 +55,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Bác sĩ ra y lệnh điều trị nội trú (UC-EMR-21)
      */
     @PostMapping("/luot-kham/{id}/y-lenh")
@@ -67,7 +67,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Tạo hoặc ký hội chẩn ca bệnh khó (UC-EMR-22)
      */
     @PostMapping("/luot-kham/{id}/hoi-chan")
@@ -79,7 +79,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Điều dưỡng xác nhận thực hiện y lệnh theo giờ (UC-EMR-23)
      */
     @PostMapping("/lan-thuc-hien/{id}/xac-nhan")
@@ -91,7 +91,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Điều dưỡng ghi phiếu chăm sóc người bệnh (UC-EMR-24)
      */
     @PostMapping("/luot-kham/{id}/phieu-cham-soc")
@@ -103,7 +103,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xem danh sách biên bản giao ca điều dưỡng theo khoa (UC-EMR-26)
      */
     @GetMapping("/giao-ca")
@@ -114,7 +114,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập biên bản giao ca điều dưỡng (UC-EMR-26)
      */
     @PostMapping("/giao-ca")
@@ -125,7 +125,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận nhận ca từ biên bản giao ca điều dưỡng (UC-EMR-26)
      */
     @PostMapping("/giao-ca/{id}/nhan")
@@ -134,7 +134,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập và ký giấy ra viện kèm tóm tắt bệnh án (UC-EMR-27)
      */
     @PostMapping("/luot-kham/{id}/giay-ra-vien")
@@ -146,7 +146,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập giấy chuyển tuyến tới cơ sở KCB khác (UC-EMR-28)
      */
     @PostMapping("/luot-kham/{id}/giay-chuyen-tuyen")
@@ -158,7 +158,7 @@ public class NoiTruEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Trưởng khoa duyệt giấy chuyển tuyến theo nguyên tắc V4 (UC-EMR-28)
      */
     @PostMapping("/giay-chuyen-tuyen/{id}/duyet")

@@ -15,7 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Ánh xạ tối thiểu bảng tblYeuCauNhapVien phục vụ adapter chuyển thông tin nhập viện EMR -> ADM (UC-EMR-20)
  */
 @Entity

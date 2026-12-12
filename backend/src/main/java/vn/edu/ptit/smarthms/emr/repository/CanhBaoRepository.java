@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý cảnh báo CLS nguy kịch và sinh hiệu bất thường (UC-EMR-15, 25)
  */
 public interface CanhBaoRepository extends JpaRepository<CanhBao, UUID>, JpaSpecificationExecutor<CanhBao> {

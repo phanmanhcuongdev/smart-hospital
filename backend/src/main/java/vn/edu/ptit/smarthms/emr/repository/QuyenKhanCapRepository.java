@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý quyền mở hồ sơ khẩn cấp tạm thời T trong 4 giờ (UC-EMR-34, DEV-004)
  */
 public interface QuyenKhanCapRepository extends JpaRepository<QuyenKhanCap, UUID> {

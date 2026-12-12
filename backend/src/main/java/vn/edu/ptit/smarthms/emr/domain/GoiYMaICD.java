@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể lưu kết quả gợi ý mã ICD-10 tất định và lựa chọn xác nhận của bác sĩ (tblGoiYMaICD, UC-EMR-36)
  */
 @Entity

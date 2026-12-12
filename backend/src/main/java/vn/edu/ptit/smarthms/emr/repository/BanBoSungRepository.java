@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý bản bổ sung bệnh án đã khóa theo nguyên tắc V4 (UC-EMR-31, 32)
  */
 public interface BanBoSungRepository extends JpaRepository<BanBoSung, UUID> {

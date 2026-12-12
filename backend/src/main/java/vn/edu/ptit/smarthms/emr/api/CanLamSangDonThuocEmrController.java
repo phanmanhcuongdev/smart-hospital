@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Trần Duy Hiếu
  * Mục đích: Controller chỉ định & kết quả CLS, cảnh báo nguy kịch 30p/sinh hiệu 10p và đơn thuốc ngoại trú (UC-EMR-10..18, 25)
  */
 @RestController
@@ -35,7 +35,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Tạo chỉ định cận lâm sàng (UC-EMR-10)
      */
     @PostMapping("/luot-kham/{id}/chi-dinh-cls")
@@ -47,7 +47,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Kích hoạt luồng nhập tay fallback khi chỉ định CLS lỗi kết nối LIS/PACS (UC-EMR-10, TD-ISS-05)
      */
     @PostMapping("/chi-dinh/{id}/fallback")
@@ -59,7 +59,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Hủy chỉ định cận lâm sàng (UC-EMR-11)
      */
     @PostMapping("/chi-dinh/{id}/huy")
@@ -71,7 +71,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Xem hàng đợi chỉ định CLS thuộc khoa thực hiện của kỹ thuật viên (UC-EMR-12)
      */
     @GetMapping("/chi-dinh/hang-doi")
@@ -84,7 +84,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Kỹ thuật viên cập nhật tiến độ thực hiện chỉ định CLS (UC-EMR-12)
      */
     @PatchMapping("/chi-dinh/{id}/tien-do")
@@ -96,7 +96,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Kỹ thuật viên trả kết quả cận lâm sàng (UC-EMR-13)
      */
     @PostMapping("/chi-dinh/{id}/ket-qua")
@@ -108,7 +108,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Xem kết quả cận lâm sàng và đánh dấu đã đọc (UC-EMR-14)
      */
     @GetMapping("/luot-kham/{id}/ket-qua")
@@ -120,7 +120,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Liệt kê cảnh báo y khoa (CLS nguy kịch & sinh hiệu bất thường) theo phạm vi quyền (UC-EMR-15, 25)
      */
     @GetMapping("/canh-bao")
@@ -132,7 +132,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Xem danh sách thông báo cảnh báo quá hạn 30p/10p gửi tới Trưởng khoa và Bác sĩ trực (UC-EMR-15, 25)
      */
     @GetMapping("/canh-bao/thong-bao")
@@ -141,7 +141,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Đánh dấu đã đọc thông báo cảnh báo quá hạn (UC-EMR-15, 25)
      */
     @PostMapping("/canh-bao/thong-bao/{id}/da-doc")
@@ -150,7 +150,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Xác nhận cảnh báo kết quả CLS nguy kịch hạn 30 phút bằng DTO CLS riêng (UC-EMR-15, DEV-002)
      */
     @PostMapping("/canh-bao/{id}/xac-nhan")
@@ -162,7 +162,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Xử lý cảnh báo sinh hiệu bất thường hạn 10 phút (UC-EMR-25)
      */
     @PostMapping("/canh-bao/{id}/xu-ly")
@@ -174,7 +174,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Lập đơn thuốc ngoại trú kèm kiểm tra dị ứng người bệnh (UC-EMR-16)
      */
     @PostMapping("/luot-kham/{id}/don-thuoc")
@@ -186,7 +186,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Phát hành đơn thuốc với kiểm tra CCHN và re-auth ký điện tử (UC-EMR-17)
      */
     @PostMapping("/don-thuoc/{id}/phat-hanh")
@@ -198,7 +198,7 @@ public class CanLamSangDonThuocEmrController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Trần Duy Hiếu
      * Mục đích: Hủy đơn thuốc mềm kèm lý do (UC-EMR-18)
      */
     @PostMapping("/don-thuoc/{id}/huy")

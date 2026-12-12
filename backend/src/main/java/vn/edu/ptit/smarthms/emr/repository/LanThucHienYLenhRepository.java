@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý lịch thực hiện y lệnh nội trú theo giờ (UC-EMR-21, 23)
  */
 public interface LanThucHienYLenhRepository extends JpaRepository<LanThucHienYLenh, UUID> {

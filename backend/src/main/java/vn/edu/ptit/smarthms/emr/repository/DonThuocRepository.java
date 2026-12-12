@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Repository quản lý đơn thuốc ngoại trú EMR (UC-EMR-16..18)
  */
 public interface DonThuocRepository extends JpaRepository<DonThuoc, UUID> {

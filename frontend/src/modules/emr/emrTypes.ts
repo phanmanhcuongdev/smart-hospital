@@ -1,38 +1,55 @@
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Kiểu dữ liệu yêu cầu và phản hồi cho toàn bộ 36 Use Case module EMR
  */
 
-export type GioiTinh = 'NAM' | 'NU';
-export type LoaiLuotKham = 'NGOAI_TRU' | 'NOI_TRU';
+export type GioiTinh = "NAM" | "NU";
+export type LoaiLuotKham = "NGOAI_TRU" | "NOI_TRU";
 export type TrangThaiLuotKham =
-  | 'CHO_KHAM'
-  | 'DANG_KHAM'
-  | 'CHO_CLS'
-  | 'DA_CHAN_DOAN'
-  | 'HOAN_THANH'
-  | 'DANG_DIEU_TRI'
-  | 'DA_RA_VIEN'
-  | 'VANG'
-  | 'DA_HUY';
-export type LoaiChanDoan = 'CHINH' | 'KEM_THEO';
-export type TrangThaiChanDoan = 'SO_BO' | 'XAC_DINH' | 'DA_HUY';
-export type LoaiChiDinh = 'XET_NGHIEM' | 'CHAN_DOAN_HINH_ANH' | 'THAM_DO_CHUC_NANG';
-export type TrangThaiChiDinh = 'NHAP' | 'DA_GUI' | 'DA_NHAN' | 'DANG_THUC_HIEN' | 'HOAN_THANH' | 'DA_HUY';
-export type TrangThaiKetQua = 'HIEU_LUC' | 'DA_THAY_THE';
-export type LoaiCanhBao = 'KET_QUA' | 'SINH_HIEU';
-export type MucDoCanhBao = 'CAO' | 'NGUY_KICH';
-export type TrangThaiCanhBao = 'CHO_XAC_NHAN' | 'DA_XAC_NHAN' | 'QUA_HAN';
-export type TrangThaiDonThuoc = 'NHAP' | 'DA_PHAT_HANH' | 'DA_CAP_PHAT' | 'DA_HUY';
-export type LoaiYLenh = 'THUOC' | 'CHAM_SOC' | 'THEO_DOI';
-export type TrangThaiYLenh = 'NHAP' | 'DA_KY' | 'DA_NGUNG';
-export type KetQuaYLenh = 'CHUA_LAM' | 'DA_LAM' | 'KHONG_LAM';
-export type CapChamSoc = 'CAP_1' | 'CAP_2' | 'CAP_3';
-export type CaTruc = 'SANG' | 'CHIEU' | 'DEM';
-export type TrangThaiGiaoCa = 'NHAP' | 'CHO_NHAN' | 'DA_NHAN';
-export type TrangThaiBenhAn = 'NHAP' | 'CHO_DUYET' | 'DA_KHOA';
-export type TrangThaiBanBoSung = 'CHO_XAC_NHAN' | 'DA_XAC_NHAN' | 'TU_CHOI';
-export type TrangThaiPhieuMuon = 'CHO_DUYET' | 'DANG_MUON' | 'TU_CHOI' | 'DA_THU_HOI';
+  | "CHO_KHAM"
+  | "DANG_KHAM"
+  | "CHO_CLS"
+  | "DA_CHAN_DOAN"
+  | "HOAN_THANH"
+  | "DANG_DIEU_TRI"
+  | "DA_RA_VIEN"
+  | "VANG"
+  | "DA_HUY";
+export type LoaiChanDoan = "CHINH" | "KEM_THEO";
+export type TrangThaiChanDoan = "SO_BO" | "XAC_DINH" | "DA_HUY";
+export type LoaiChiDinh =
+  | "XET_NGHIEM"
+  | "CHAN_DOAN_HINH_ANH"
+  | "THAM_DO_CHUC_NANG";
+export type TrangThaiChiDinh =
+  | "NHAP"
+  | "DA_GUI"
+  | "DA_NHAN"
+  | "DANG_THUC_HIEN"
+  | "HOAN_THANH"
+  | "DA_HUY";
+export type TrangThaiKetQua = "HIEU_LUC" | "DA_THAY_THE";
+export type LoaiCanhBao = "KET_QUA" | "SINH_HIEU";
+export type MucDoCanhBao = "CAO" | "NGUY_KICH";
+export type TrangThaiCanhBao = "CHO_XAC_NHAN" | "DA_XAC_NHAN" | "QUA_HAN";
+export type TrangThaiDonThuoc =
+  | "NHAP"
+  | "DA_PHAT_HANH"
+  | "DA_CAP_PHAT"
+  | "DA_HUY";
+export type LoaiYLenh = "THUOC" | "CHAM_SOC" | "THEO_DOI";
+export type TrangThaiYLenh = "NHAP" | "DA_KY" | "DA_NGUNG";
+export type KetQuaYLenh = "CHUA_LAM" | "DA_LAM" | "KHONG_LAM";
+export type CapChamSoc = "CAP_1" | "CAP_2" | "CAP_3";
+export type CaTruc = "SANG" | "CHIEU" | "DEM";
+export type TrangThaiGiaoCa = "NHAP" | "CHO_NHAN" | "DA_NHAN";
+export type TrangThaiBenhAn = "NHAP" | "CHO_DUYET" | "DA_KHOA";
+export type TrangThaiBanBoSung = "CHO_XAC_NHAN" | "DA_XAC_NHAN" | "TU_CHOI";
+export type TrangThaiPhieuMuon =
+  | "CHO_DUYET"
+  | "DANG_MUON"
+  | "TU_CHOI"
+  | "DA_THU_HOI";
 
 export interface BacSiTraCuuPhanHoi {
   id: string;
@@ -149,7 +166,7 @@ export interface SinhHieuPhanHoi {
   canNang: number | null;
   chieuCao: number | null;
   tenNguoiDo: string | null;
-  nguon: 'NHAP_TAY' | 'THIET_BI';
+  nguon: "NHAP_TAY" | "THIET_BI";
   hopLe: boolean;
   lyDoNhapLai: string | null;
 }
@@ -209,7 +226,7 @@ export interface KetQuaClsPhanHoi {
   lyDoSua: string | null;
   thoiGianTra: string;
   tenKyThuatVien: string | null;
-  nguon: 'NHAP_TAY' | 'LIS';
+  nguon: "NHAP_TAY" | "LIS";
   daDoc: boolean;
   trangThaiKetNoiLis: string;
 }
@@ -266,7 +283,7 @@ export interface DonThuocPhanHoi {
 export interface YeuCauNhapVienPhanHoi {
   id: string;
   tenKhoaPhong: string;
-  mucDo: 'THUONG' | 'UU_TIEN' | 'CAP_CUU';
+  mucDo: "THUONG" | "UU_TIEN" | "CAP_CUU";
   chanDoanSoBo: string;
   trangThai: string;
   thoiGianChiDinh: string;
@@ -306,7 +323,7 @@ export interface HoiChanPhanHoi {
   huongXuTri: string | null;
   tenNguoiDeNghi: string;
   tenNguoiChuTri: string | null;
-  trangThai: 'DE_NGHI' | 'DA_KY';
+  trangThai: "DE_NGHI" | "DA_KY";
   hashNoiDung?: string | null;
 }
 
@@ -350,7 +367,7 @@ export interface GiayRaVienPhanHoi {
   phuongPhapDieuTri: string | null;
   loiDan: string | null;
   tenNguoiKy: string | null;
-  trangThai: 'NHAP' | 'DA_KY';
+  trangThai: "NHAP" | "DA_KY";
   hashNoiDung?: string | null;
 }
 
@@ -364,7 +381,7 @@ export interface GiayChuyenTuyenPhanHoi {
   nguoiLapId: string;
   tenNguoiLap: string;
   tenNguoiDuyet: string | null;
-  trangThai: 'NHAP' | 'CHO_DUYET' | 'DA_DUYET' | 'DA_HUY';
+  trangThai: "NHAP" | "CHO_DUYET" | "DA_DUYET" | "DA_HUY";
   hashNoiDung?: string | null;
 }
 

@@ -49,7 +49,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Dịch vụ điều trị nội trú, y lệnh, hội chẩn, chăm sóc, giao ca điều dưỡng, giấy ra viện và chuyển tuyến (UC-EMR-20..24, 26..28)
  */
 @Service
@@ -117,7 +117,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Chỉ định nhập viện, tạo yêu cầu chờ tiếp nhận ở ADM tối thiểu (UC-EMR-20, NOI-EMR-ADM-01, RV-014)
      */
     @Transactional
@@ -149,7 +149,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận tiếp nhận nhập viện tối thiểu từ hàng đợi ADM (NOI-ADM-EMR-01) để đóng lượt ngoại trú và mở đợt nội trú
      */
     @Transactional
@@ -203,7 +203,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Bác sĩ ra y lệnh nội trú kèm kiểm tra CCHN và tự sinh lịch thực hiện theo giờ (UC-EMR-21, NOI-HR-EMR-01)
      */
     @Transactional
@@ -250,7 +250,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Ghi nhận hoặc ký kết luận hội chẩn ca bệnh khó (UC-EMR-22)
      */
     @Transactional
@@ -291,7 +291,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Điều dưỡng xác nhận thực hiện y lệnh theo giờ (UC-EMR-23)
      */
     @Transactional
@@ -325,7 +325,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Điều dưỡng ghi phiếu chăm sóc người bệnh theo cấp chăm sóc (UC-EMR-24)
      */
     @Transactional
@@ -354,7 +354,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Liệt kê biên bản giao ca điều dưỡng theo phạm vi khoa (UC-EMR-26)
      */
     @Transactional(readOnly = true)
@@ -368,7 +368,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập biên bản giao ca điều dưỡng theo khoa và ca trực (UC-EMR-26)
      */
     @Transactional
@@ -427,7 +427,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Xác nhận nhận ca từ biên bản giao ca điều dưỡng (UC-EMR-26)
      */
     @Transactional
@@ -452,7 +452,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập và ký giấy ra viện kèm tóm tắt bệnh án theo Thông tư 32/2023/TT-BYT (UC-EMR-27)
      */
     @Transactional
@@ -503,7 +503,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Lập giấy chuyển tuyến tới cơ sở KCB tuyến trên/khác (UC-EMR-28)
      */
     @Transactional
@@ -532,7 +532,7 @@ public class NoiTruDieuTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện:Trần Duy Hiếu
      * Mục đích: Trưởng khoa duyệt giấy chuyển tuyến theo nguyên tắc bốn mắt V4 kèm SHA-256 (UC-EMR-28)
      */
     @Transactional

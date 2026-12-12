@@ -14,7 +14,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện:Trần Duy Hiếu
  * Mục đích: Thực thể giấy ra viện và tóm tắt bệnh án theo Thông tư 32/2023/TT-BYT (tblGiayRaVien, UC-EMR-27)
  */
 @Entity
