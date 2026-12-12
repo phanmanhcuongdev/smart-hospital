@@ -4,7 +4,7 @@ import { ArrowLeft, KeyRound, MailCheck } from 'lucide-react';
 import { sysApi } from './sysApi';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình lấy lại mật khẩu qua OTP mô phỏng nội bộ (MH-SYS-03, UC-SYS-03)
  */
 export function ForgotPasswordPage() {
@@ -19,6 +19,10 @@ export function ForgotPasswordPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Gửi yêu cầu cấp mã OTP lấy lại mật khẩu
+   */
   const handleRequestOtp = async (e: FormEvent) => {
     e.preventDefault();
     if (!tenDangNhap.trim()) {
@@ -40,6 +44,10 @@ export function ForgotPasswordPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra mật khẩu mới và đặt lại mật khẩu bằng mã OTP
+   */
   const handleReset = async (e: FormEvent) => {
     e.preventDefault();
     if (!maOtp.trim() || !matKhauMoi) {

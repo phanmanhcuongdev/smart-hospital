@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Controller tra cứu/xuất nhật ký thao tác, cấu hình tham số và danh mục dùng chung (UC-SYS-13, 15, 16)
  */
 @RestController
@@ -35,12 +35,16 @@ public class HeThongSysController {
 
     private final NhatKyThamSoDanhMucService service;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo HeThongSysController và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public HeThongSysController(NhatKyThamSoDanhMucService service) {
         this.service = service;
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu nhật ký thao tác bất biến theo bộ lọc (UC-SYS-13)
      */
     @GetMapping("/nhat-ky")
@@ -61,7 +65,7 @@ public class HeThongSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xuất nhật ký thao tác dạng tệp CSV UTF-8 có ghi nhận audit (UC-SYS-13)
      */
     @GetMapping("/nhat-ky/xuat")
@@ -80,7 +84,7 @@ public class HeThongSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Lấy danh sách tham số cấu hình hệ thống (API phụ trợ UC-SYS-15)
      */
     @GetMapping("/tham-so")
@@ -89,7 +93,7 @@ public class HeThongSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Cập nhật giá trị tham số hệ thống có kiểm tra giới hạn và khóa lạc quan phienBan (UC-SYS-15)
      */
     @PutMapping("/tham-so/{id}")
@@ -101,7 +105,7 @@ public class HeThongSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu danh mục dùng chung theo loại và từ khóa tiếng Việt không dấu (API phụ trợ UC-SYS-16 & liên module)
      */
     @GetMapping("/danh-muc")
@@ -119,7 +123,7 @@ public class HeThongSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Nhập hoặc cập nhật hàng loạt danh mục dùng chung (UC-SYS-16)
      */
     @PostMapping("/danh-muc/nhap")

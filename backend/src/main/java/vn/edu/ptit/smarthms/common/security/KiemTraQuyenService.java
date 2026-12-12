@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Dịch vụ kiểm tra mã quyền, phạm vi R/K/V/V4/T và chống tự duyệt tại tầng Service (IV.1, PQ-01..08)
  */
 @Service
@@ -19,12 +19,16 @@ public class KiemTraQuyenService {
 
     private final NhatKyHoatDongService nhatKyService;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo KiemTraQuyenService và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public KiemTraQuyenService(NhatKyHoatDongService nhatKyService) {
         this.nhatKyService = nhatKyService;
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Lấy thông tin người dùng đang đăng nhập hoặc ném lỗi 401
      */
     public HmsUserPrincipal nguoiDungHienTai() {
@@ -36,7 +40,7 @@ public class KiemTraQuyenService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra bắt buộc người dùng phải có mã quyền tương ứng; nếu thiếu ghi nhật ký TU_CHOI và trả HTTP 403
      */
     public HmsUserPrincipal yeuCauQuyen(String maQuyen, String doiTuong, String maDoiTuong) {
@@ -60,7 +64,7 @@ public class KiemTraQuyenService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra quyền theo phạm vi R/K/V/V4/T và đối tượng dữ liệu (chống IDOR)
      */
     public HmsUserPrincipal yeuCauQuyenVaPhamVi(String maQuyen, UUID khoaMucTieuId, UUID nguoiPhuTrachId,
@@ -88,7 +92,7 @@ public class KiemTraQuyenService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Thực thi quy tắc bốn mắt V4 (người duyệt phải khác người lập/đề nghị)
      */
     public void kiemTraBonMat(UUID nguoiLapId, String maQuyen, String thongBaoLoi) {
@@ -108,6 +112,10 @@ public class KiemTraQuyenService {
         }
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Kiểm tra quy tắc PQ-04 ngăn tài khoản có vai trò ROLE_QTHT truy cập nghiệp vụ ngoài module SYS
+     */
     private boolean laQthtVuotPhamVi(HmsUserPrincipal user, String module) {
         if ("SYS".equals(module)) {
             return false;
@@ -115,6 +123,10 @@ public class KiemTraQuyenService {
         return user.roleCodes().contains("ROLE_QTHT");
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Trích xuất mã module từ tiền tố của mã quyền
+     */
     private String trichXuatModule(String maQuyen) {
         if (maQuyen == null || !maQuyen.contains("-")) {
             return "SYS";

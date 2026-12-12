@@ -7,12 +7,16 @@ import { sysApi } from './sysApi';
 import { QuyenPhanHoi, VaiTroPhanHoi } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình quản lý vai trò và ma trận phân quyền R/K/V/V4/T (MH-SYS-05, 06; UC-SYS-06, 07)
  */
 
 const SCOPES: PhamViQuyen[] = ['R', 'K', 'V', 'V4', 'T'];
 
+/**
+ * Người thực hiện: Phùng Xuân Nam
+ * Mục đích: Màn hình quản lý vai trò và ma trận phân quyền (UC-SYS-06, UC-SYS-07)
+ */
 export function RolePermissionPage() {
   const { hasPerm } = useAuth();
   const [roles, setRoles] = useState<VaiTroPhanHoi[]>([]);
@@ -36,6 +40,10 @@ export function RolePermissionPage() {
   const [dangDung, setDangDung] = useState(true);
   const [savingRole, setSavingRole] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải danh sách vai trò và danh mục quyền ban đầu
+   */
   const loadBase = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -75,6 +83,10 @@ export function RolePermissionPage() {
       .finally(() => setMatrixLoading(false));
   }, [selectedRole, hasPerm]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Mở hộp thoại tạo mới hoặc sửa vai trò
+   */
   const openRoleModal = (role?: VaiTroPhanHoi) => {
     if (role) {
       setEditingRoleId(role.id);
@@ -94,6 +106,10 @@ export function RolePermissionPage() {
     setRoleModalOpen(true);
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra và lưu thông tin vai trò
+   */
   const handleSaveRole = async (e: FormEvent) => {
     e.preventDefault();
     if (!maVaiTro.trim() || !tenVaiTro.trim()) return;
@@ -119,6 +135,10 @@ export function RolePermissionPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Bật hoặc tắt một quyền trong ma trận của vai trò đang chọn
+   */
   const togglePermission = (quyenId: string, checked: boolean) => {
     setSelectedMatrix((prev) => {
       const next = { ...prev };
@@ -131,6 +151,10 @@ export function RolePermissionPage() {
     });
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Lưu ma trận quyền của vai trò đang chọn
+   */
   const handleSaveMatrix = async () => {
     if (!selectedRole) return;
     setSavingMatrix(true);

@@ -17,7 +17,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.util.stream.Collectors;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Chuẩn hóa xử lý lỗi REST trả thông báo tiếng Việt thân thiện, không lộ stacktrace
  */
 @RestControllerAdvice
@@ -26,7 +26,7 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xử lý ngoại lệ nghiệp vụ và trả đúng mã HTTP tương ứng
      */
     @ExceptionHandler(NgoaiLeHeThong.class)
@@ -35,7 +35,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xử lý lỗi khóa lạc quan khi hai người cùng sửa một bản ghi
      */
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
@@ -45,7 +45,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xử lý lỗi validation dữ liệu đầu vào DTO
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -57,7 +57,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xử lý lỗi JSON không đọc được, thiếu trường hoặc sai kiểu dữ liệu trả HTTP 400 tiếng Việt không lộ chi tiết kỹ thuật (NRV-003)
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xử lý lỗi sai kiểu tham số đường dẫn hoặc query trả HTTP 400 thân thiện (NRV-003)
      */
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
@@ -77,7 +77,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xử lý lỗi toàn vẹn dữ liệu CSDL (trùng mã hoặc còn tham chiếu)
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -87,7 +87,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xử lý lỗi từ chối quyền từ Spring Security
      */
     @ExceptionHandler(AccessDeniedException.class)
@@ -97,7 +97,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Bắt lỗi hệ thống ngoài dự kiến mà không lộ chi tiết kỹ thuật ra giao diện
      */
     @ExceptionHandler(Exception.class)

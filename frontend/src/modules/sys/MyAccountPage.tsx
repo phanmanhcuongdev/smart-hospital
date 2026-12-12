@@ -7,7 +7,7 @@ import { sysApi } from './sysApi';
 import { HoSoCaNhanPhanHoi } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình xem tài khoản cá nhân, vai trò, phiên đang mở và đổi mật khẩu (MH-SYS-02, UC-SYS-02, 04)
  */
 export function MyAccountPage() {
@@ -25,6 +25,10 @@ export function MyAccountPage() {
   const [revokeSessionId, setRevokeSessionId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải hồ sơ tài khoản và danh sách phiên của người dùng hiện tại
+   */
   const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -42,6 +46,10 @@ export function MyAccountPage() {
     void loadData();
   }, [loadData]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra và gửi yêu cầu đổi mật khẩu
+   */
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
     if (!matKhauCu || !matKhauMoi) {
@@ -68,6 +76,10 @@ export function MyAccountPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Hủy phiên đăng nhập đang chọn của người dùng
+   */
   const handleRevokeSession = async () => {
     if (!revokeSessionId) return;
     setRevoking(true);

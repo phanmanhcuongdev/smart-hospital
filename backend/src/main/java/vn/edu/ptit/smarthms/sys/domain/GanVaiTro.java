@@ -15,7 +15,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Thực thể ánh xạ bảng tblGanVaiTro gán vai trò cho tài khoản kèm khoa áp dụng và thời hạn
  */
 @Entity

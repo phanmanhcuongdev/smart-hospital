@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Bộ lọc xác thực cookie HttpOnly phiên đăng nhập và nạp SecurityContext cho mỗi request API
  */
 @Component
@@ -33,11 +33,19 @@ public class SessionCookieAuthenticationFilter extends OncePerRequestFilter {
     private final PhienXacThucService phienXacThucService;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo SessionCookieAuthenticationFilter và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public SessionCookieAuthenticationFilter(PhienXacThucService phienXacThucService, ObjectMapper objectMapper) {
         this.phienXacThucService = phienXacThucService;
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Bỏ qua lọc xác thực cookie đối với các endpoint công khai và tài nguyên tĩnh
+     */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
@@ -48,6 +56,10 @@ public class SessionCookieAuthenticationFilter extends OncePerRequestFilter {
             || path.equals("/api/sys/csrf");
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Xác thực cookie phiên, chặn truy cập nếu bắt buộc đổi mật khẩu và nạp quyền vào SecurityContext
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
         throws ServletException, IOException {
@@ -80,6 +92,10 @@ public class SessionCookieAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Trích xuất giá trị cookie phiên theo tên từ HttpServletRequest
+     */
     private String extractCookie(HttpServletRequest request, String name) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) return null;

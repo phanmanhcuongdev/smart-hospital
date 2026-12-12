@@ -23,7 +23,7 @@ import vn.edu.ptit.smarthms.sys.service.QuanTriTaiKhoanService;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Controller quản trị tài khoản, sự kiện nhân sự lỗi và API tra cứu phụ trợ (UC-SYS-05, 11, 12)
  */
 @RestController
@@ -34,6 +34,10 @@ public class TaiKhoanSysController {
     private final NhanSuNenTangService nhanSuService;
     private final KiemTraQuyenService kiemTraQuyenService;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo TaiKhoanSysController và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public TaiKhoanSysController(
         QuanTriTaiKhoanService quanTriTaiKhoanService,
         NhanSuNenTangService nhanSuService,
@@ -45,7 +49,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tìm kiếm danh sách tài khoản hệ thống có phân trang phía server (API phụ trợ UC-SYS-05/11)
      */
     @GetMapping("/tai-khoan")
@@ -62,7 +66,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tìm nhân viên đang làm việc chưa có tài khoản cho ô gợi ý autocomplete (API phụ trợ UC-SYS-05)
      */
     @GetMapping("/nhan-vien-chua-co-tai-khoan")
@@ -78,7 +82,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tạo tài khoản mới từ hồ sơ nhân viên HR (UC-SYS-05)
      */
     @PostMapping("/tai-khoan")
@@ -89,7 +93,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Khóa hoặc mở khóa tài khoản người dùng (UC-SYS-11)
      */
     @PostMapping("/tai-khoan/{id}/khoa")
@@ -101,7 +105,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Lấy danh sách sự kiện nhân sự đồng bộ HR-SYS (API phụ trợ UC-SYS-12)
      */
     @GetMapping("/su-kien-nhan-su")
@@ -117,7 +121,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Áp dụng thủ công sự kiện nhân sự gửi lỗi (UC-SYS-12)
      */
     @PostMapping("/su-kien-nhan-su/{id}/ap-dung")
@@ -132,7 +136,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu khoa phòng phục vụ các ô tìm kiếm gợi ý dùng chung (API phụ trợ TD-ISS-03)
      */
     @GetMapping("/tra-cuu/khoa-phong")
@@ -149,7 +153,7 @@ public class TaiKhoanSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu nhân viên đang làm việc phục vụ các ô tìm kiếm gợi ý liên module (API phụ trợ TD-ISS-03)
      */
     @GetMapping("/tra-cuu/nhan-vien")

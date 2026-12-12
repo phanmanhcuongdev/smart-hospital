@@ -16,7 +16,7 @@ import { sysApi } from './sysApi';
 import { QuyenPhanHoi, TaiKhoanPhanHoi, TrangThaiYeuCauQuyen, YeuCauQuyenPhanHoi } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình đề nghị (Trưởng khoa) và duyệt bốn mắt (Ban Giám đốc) quyền nhạy cảm (MH-SYS-08; UC-SYS-09, 10)
  */
 export function SensitivePermissionPage() {
@@ -46,6 +46,10 @@ export function SensitivePermissionPage() {
   const [decisionTarget, setDecisionTarget] = useState<{ req: YeuCauQuyenPhanHoi; approve: boolean } | null>(null);
   const [deciding, setDeciding] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải danh sách yêu cầu quyền nhạy cảm theo bộ lọc
+   */
   const loadList = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -72,11 +76,19 @@ export function SensitivePermissionPage() {
     });
   }, [hasPerm]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tìm nhân sự có tài khoản cho ô gợi ý khi lập đề nghị
+   */
   const searchAccounts = useCallback(async (kw: string) => {
     const res = await sysApi.traCuuNhanSuDeNghiQuyen(kw, 0, 10);
     return res.danhSach;
   }, []);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra và gửi đề nghị cấp quyền nhạy cảm
+   */
   const handleSubmitRequest = async (e: FormEvent) => {
     e.preventDefault();
     if (!targetAccount || !quyenId || !lyDo.trim()) {
@@ -104,6 +116,10 @@ export function SensitivePermissionPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Gửi quyết định phê duyệt hoặc từ chối yêu cầu quyền
+   */
   const handleDecision = async (reason: string) => {
     if (!decisionTarget) return;
     setDeciding(true);
@@ -122,6 +138,10 @@ export function SensitivePermissionPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Chọn màu nhãn theo trạng thái yêu cầu quyền
+   */
   const toneFor = (st: TrangThaiYeuCauQuyen) =>
     st === 'DA_DUYET' ? 'success' : st === 'CHO_DUYET' ? 'warning' : 'danger';
 

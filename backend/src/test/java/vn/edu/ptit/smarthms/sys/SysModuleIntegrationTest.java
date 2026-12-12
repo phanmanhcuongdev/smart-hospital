@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kiểm thử tích hợp toàn bộ 16 UC SYS, bảo mật Cookie/CSRF, RBAC phạm vi R/K/V/V4 và audit bất biến
  */
 @SpringBootTest
@@ -57,6 +57,10 @@ class SysModuleIntegrationTest {
 
     private record CsrfPair(Cookie xsrfCookie, String token) {}
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Lấy cookie XSRF-TOKEN và CSRF token từ API /api/sys/csrf trước khi gửi yêu cầu ghi
+     */
     private CsrfPair fetchCsrf() throws Exception {
         MvcResult csrfRes = mockMvc.perform(get("/api/sys/csrf"))
             .andExpect(status().isOk())
@@ -68,7 +72,7 @@ class SysModuleIntegrationTest {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Thực hiện đăng nhập qua API thật và trả về cookie phiên HttpOnly cùng CSRF token hợp lệ
      */
     private AuthSession loginAs(String username, String password) throws Exception {
@@ -93,7 +97,7 @@ class SysModuleIntegrationTest {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm thử UC-SYS-01..04: CSRF chặn request thiếu token, khóa tạm 5 lần sai, xem hồ sơ, đổi mật khẩu và OTP mô phỏng
      */
     @Test
@@ -166,7 +170,7 @@ class SysModuleIntegrationTest {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm thử UC-SYS-05, 06, 07, 08, 11, 20 và quy tắc PQ-04 chặn ROLE_QTHT vượt phạm vi
      */
     @Test
@@ -285,7 +289,7 @@ class SysModuleIntegrationTest {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm thử UC-SYS-09/10 (phạm vi khoa K và bốn mắt V4), UC-SYS-13 (nhật ký & CSV), UC-SYS-15 (phienBan 409) và UC-SYS-16
      */
     @Test
@@ -462,6 +466,10 @@ class SysModuleIntegrationTest {
             .andExpect(jsonPath("$.duLieu.danhSach[*].ma", org.hamcrest.Matchers.hasItem("BVQM01")));
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Đọc trực tiếp ma trận quyền của vai trò từ CSDL để kiểm tra dòng được giữ nguyên, thêm mới hoặc xóa
+     */
     private List<Map<String, Object>> taiQuyenCuaVaiTroTuDb(String vaiTroId) {
         return jdbcTemplate.queryForList(
             "SELECT qv.\"id\"::text AS id, qv.\"tblQuyenId\"::text AS quyen_id, q.\"maQuyen\" AS ma_quyen, "
@@ -476,7 +484,7 @@ class SysModuleIntegrationTest {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm thử cập nhật ma trận quyền theo chênh lệch (A2): giữ nguyên DA_DUYET khi không đổi, CHO_DUYET khi thêm/đổi phạm vi quyền nhạy cảm và xóa dòng gỡ
      */
     @Test

@@ -21,7 +21,7 @@ import vn.edu.ptit.smarthms.common.api.ApiPhanHoi;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Cấu hình bảo mật Spring Security: deny-by-default, session cookie HttpOnly, CSRF Double-Submit và BCrypt
  */
 @Configuration
@@ -36,7 +36,7 @@ public class SecurityConfig {
     private boolean swaggerEnabled;
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Thiết lập filter xác thực cookie, bảo vệ CSRF theo profile demo/prod và chuẩn hóa lỗi 401/403
      */
     @Bean
@@ -93,7 +93,7 @@ public class SecurityConfig {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Cung cấp PasswordEncoder BCrypt chuẩn cho mật khẩu tài khoản
      */
     @Bean

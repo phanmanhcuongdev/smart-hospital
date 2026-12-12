@@ -13,16 +13,28 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kho truy vấn bảng tblPhienDangNhap quản lý phiên và thu hồi phiên khi khóa tài khoản/điều chuyển
  */
 public interface PhienDangNhapRepository extends JpaRepository<PhienDangNhap, UUID> {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tìm phiên đăng nhập theo mã phiên (giá trị băm cookie) kèm tài khoản và khoa để xác thực mỗi yêu cầu
+     */
     @EntityGraph(attributePaths = {"taiKhoan", "taiKhoan.nhanVien", "taiKhoan.nhanVien.khoaPhong"})
     Optional<PhienDangNhap> findByMaPhien(String maPhien);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Lấy lịch sử phiên đăng nhập của tài khoản, mới nhất trước
+     */
     List<PhienDangNhap> findByTaiKhoanIdOrderByBatDauDesc(UUID taiKhoanId);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Gia hạn thời điểm hết hạn của phiên đang mở (sliding timeout 30 phút)
+     */
     @Modifying
     @Query("""
         UPDATE PhienDangNhap p
@@ -32,6 +44,10 @@ public interface PhienDangNhapRepository extends JpaRepository<PhienDangNhap, UU
         """)
     int giaHanPhien(@Param("phienId") UUID phienId, @Param("hetHanMoi") OffsetDateTime hetHanMoi, @Param("lucSua") OffsetDateTime lucSua);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Hủy toàn bộ phiên đang mở của tài khoản khi khóa, đổi mật khẩu hoặc đồng bộ sự kiện nhân sự
+     */
     @Modifying
     @Query("""
         UPDATE PhienDangNhap p

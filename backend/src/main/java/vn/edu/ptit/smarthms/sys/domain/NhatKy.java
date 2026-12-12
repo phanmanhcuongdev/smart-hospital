@@ -17,7 +17,7 @@ import java.time.OffsetDateTime;
 import java.util.Map;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Thực thể ánh xạ bảng bất biến tblNhatKy (chỉ ghi thêm append-only)
  */
 @Entity

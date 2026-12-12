@@ -1,13 +1,17 @@
 import { ApiPhanHoi } from '../types/api';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Tiện ích gọi REST API chuẩn hóa cookie HttpOnly, CSRF Double-Submit và xử lý lỗi tiếng Việt
  */
 
 export class ApiError extends Error {
   status: number;
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tạo lỗi API kèm mã trạng thái HTTP và thông báo tiếng Việt
+   */
   constructor(status: number, message: string) {
     super(message);
     this.status = status;
@@ -17,7 +21,7 @@ export class ApiError extends Error {
 let unauthorizedHandler: (() => void) | null = null;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Đăng ký callback xử lý khi phiên đăng nhập hết hạn (HTTP 401)
  */
 export function registerUnauthorizedHandler(handler: (() => void) | null): void {
@@ -25,7 +29,7 @@ export function registerUnauthorizedHandler(handler: (() => void) | null): void 
 }
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Đọc giá trị cookie theo tên từ trình duyệt
  */
 function readCookie(name: string): string | null {
@@ -41,7 +45,7 @@ function readCookie(name: string): string | null {
 }
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Bảo đảm có CSRF token hợp lệ trước khi gửi các yêu cầu thay đổi dữ liệu
  */
 export async function ensureCsrfToken(): Promise<string> {
@@ -61,7 +65,7 @@ export async function ensureCsrfToken(): Promise<string> {
 }
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Gửi HTTP request kèm cookie phiên, CSRF token và bóc tách dữ liệu ApiPhanHoi
  */
 export async function apiRequest<T>(
@@ -110,7 +114,7 @@ export async function apiRequest<T>(
 }
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Tải xuống tệp xuất dữ liệu (CSV/PDF) kèm cookie xác thực
  */
 export async function downloadFile(url: string, fallbackFileName: string): Promise<void> {

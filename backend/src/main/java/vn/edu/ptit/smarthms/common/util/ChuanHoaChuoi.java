@@ -8,7 +8,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Tiện ích chuẩn hóa chuỗi tiếng Việt không dấu phục vụ tìm kiếm autocomplete và che dữ liệu nhạy cảm
  */
 public final class ChuanHoaChuoi {
@@ -20,11 +20,15 @@ public final class ChuanHoaChuoi {
         "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd"
             + "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd";
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chặn khởi tạo đối tượng cho lớp tiện ích tĩnh ChuanHoaChuoi
+     */
     private ChuanHoaChuoi() {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tạo biểu thức LIKE không dấu trong PostgreSQL dùng chung cho Specification
      */
     public static Predicate likeKhongDau(CriteriaBuilder cb, Expression<String> column, String tuKhoaKhongDau) {
@@ -39,7 +43,7 @@ public final class ChuanHoaChuoi {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Chuyển chuỗi tiếng Việt có dấu sang chữ thường không dấu để tìm kiếm thống nhất
      */
     public static String khongDau(String input) {
@@ -54,7 +58,7 @@ public final class ChuanHoaChuoi {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Che một phần số căn cước công dân giữ lại 4 ký tự cuối theo quy tắc bảo mật BR-HR-12
      */
     public static String cheCanCuoc(String soCanCuoc) {

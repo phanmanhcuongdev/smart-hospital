@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Đối tượng xác thực lưu thông tin tài khoản, nhân viên, vai trò và quyền theo phạm vi trong SecurityContext
  */
 public record HmsUserPrincipal(
@@ -25,13 +25,13 @@ public record HmsUserPrincipal(
     Set<UUID> emergencyPatientIds
 ) {
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Mô tả một quyền hiệu lực kèm phạm vi và khoa áp dụng
      */
     public record QuyenHieuLuc(PhamViQuyen phamVi, UUID khoaApDungId) {}
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra người dùng có sở hữu một mã quyền cụ thể hay không
      */
     public boolean coQuyen(String maQuyen) {
@@ -39,7 +39,7 @@ public record HmsUserPrincipal(
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra người dùng có phạm vi toàn viện hoặc bốn mắt đối với mã quyền
      */
     public boolean coPhamViToanVien(String maQuyen) {
@@ -49,7 +49,7 @@ public record HmsUserPrincipal(
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra người dùng có phạm vi khoa phòng khớp khoa mục tiêu
      */
     public boolean coPhamViKhoa(String maQuyen, UUID targetKhoaId) {
@@ -65,7 +65,7 @@ public record HmsUserPrincipal(
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra người dùng có phạm vi phụ trách riêng đối với mã quyền
      */
     public boolean coPhamViRieng(String maQuyen) {
@@ -75,7 +75,7 @@ public record HmsUserPrincipal(
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra người dùng có quyền mở hồ sơ khẩn cấp phạm vi T còn hiệu lực trên người bệnh
      */
     public boolean coQuyenKhanCap(String maQuyen, UUID nguoiBenhId) {

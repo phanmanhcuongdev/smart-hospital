@@ -42,7 +42,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Dịch vụ xác thực, quản lý phiên đăng nhập, đổi và khôi phục mật khẩu (UC-SYS-01..04)
  */
 @Service
@@ -76,6 +76,10 @@ public class XacThucService {
     private final NhatKyHoatDongService nhatKyService;
     private final KiemTraQuyenService kiemTraQuyenService;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo XacThucService và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public XacThucService(
         TaiKhoanRepository taiKhoanRepository,
         PhienDangNhapRepository phienRepository,
@@ -99,7 +103,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xác thực tài khoản, xử lý khóa tạm 5 lần sai, tạo phiên và cấp cookie HttpOnly (UC-SYS-01)
      */
     @Transactional(noRollbackFor = NgoaiLeHeThong.class)
@@ -187,7 +191,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đăng xuất phiên hiện tại và xóa cookie phiên đăng nhập (UC-SYS-02)
      */
     @Transactional
@@ -209,7 +213,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đổi mật khẩu cho người dùng đang đăng nhập và hủy các phiên khác (UC-SYS-02, BR-SYS-02)
      */
     @Transactional
@@ -246,7 +250,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Gửi mã OTP mô phỏng qua email/SĐT công vụ và đặt lại mật khẩu khi xác nhận đúng OTP (UC-SYS-03, BR-SYS-04)
      */
     @Transactional
@@ -303,7 +307,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Lấy hồ sơ tài khoản, vai trò hiệu lực và danh sách phiên đăng nhập của người dùng hiện tại (UC-SYS-04)
      */
     @Transactional(readOnly = true)
@@ -362,7 +366,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Cho phép người dùng tự đăng xuất một phiên lạ thuộc tài khoản của mình (UC-SYS-04)
      */
     @Transactional
@@ -380,7 +384,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra độ phức tạp mật khẩu theo cấu hình DO_DAI_MAT_KHAU_TOI_THIEU và BR-SYS-02
      */
     public void kiemTraDoManhMatKhau(String matKhau) {
@@ -397,6 +401,10 @@ public class XacThucService {
         }
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tổng hợp thông tin tài khoản, vai trò và quyền hiệu lực trả về cho giao diện sau đăng nhập/đổi mật khẩu
+     */
     private SysPhanHoiDto.TaiKhoanPhanHoi taoTaiKhoanPhanHoi(TaiKhoan tk, LocalDate today) {
         List<GanVaiTro> activeGrants = ganVaiTroRepository.timVaiTroHieuLuc(tk.getId(), today);
         Set<String> roles = new HashSet<>();
@@ -440,6 +448,10 @@ public class XacThucService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Đọc giá trị tham số cấu hình kiểu số nguyên từ bảng tblThamSo kèm giá trị dự phòng
+     */
     private int layThamSoInt(String ten, int fallback) {
         return thamSoRepository.findByTen(ten)
             .map(t -> {
@@ -451,12 +463,20 @@ public class XacThucService {
             }).orElse(fallback);
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Lấy địa chỉ IP client phục vụ lưu vết phiên đăng nhập
+     */
     private String layIp(HttpServletRequest req) {
         String ip = req.getHeader("X-Real-IP");
         if (ip == null || ip.isBlank()) ip = req.getRemoteAddr();
         return ip;
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Che bớt thông tin email hoặc số điện thoại khi phản hồi yêu cầu lấy lại mật khẩu
+     */
     private String cheKenhLienLac(String kenh) {
         if (kenh.contains("@")) {
             int at = kenh.indexOf('@');
@@ -466,7 +486,7 @@ public class XacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xác thực lại mật khẩu người dùng phục vụ mô phỏng ký điện tử và mở hồ sơ khẩn cấp liên module (NOI-SYS-EMR-01)
      */
     @Transactional(readOnly = true)

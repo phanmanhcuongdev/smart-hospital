@@ -11,11 +11,15 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Tập hợp các DTO yêu cầu (*YeuCau) của module SYS đúng quy chuẩn thiết kế IV.0 và IV.2.10
  */
 public final class SysYeuCauDto {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chặn khởi tạo đối tượng cho lớp tiện ích tĩnh SysYeuCauDto
+     */
     private SysYeuCauDto() {}
 
     public record DangNhapTaiKhoanYeuCau(

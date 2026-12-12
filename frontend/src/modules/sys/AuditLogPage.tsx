@@ -13,7 +13,7 @@ import { sysApi } from './sysApi';
 import { KetQuaNhatKy, NhatKyPhanHoi } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình tra cứu và xuất nhật ký thao tác bất biến dành cho Ban Giám đốc (MH-SYS-10; UC-SYS-13)
  */
 export function AuditLogPage() {
@@ -28,6 +28,10 @@ export function AuditLogPage() {
   const [detail, setDetail] = useState<NhatKyPhanHoi | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải nhật ký hoạt động theo bộ lọc và trang hiện tại
+   */
   const loadLogs = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -52,6 +56,10 @@ export function AuditLogPage() {
     return () => window.clearTimeout(t);
   }, [loadLogs]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Xuất nhật ký đang lọc ra tệp CSV
+   */
   const handleExport = async () => {
     setExporting(true);
     try {

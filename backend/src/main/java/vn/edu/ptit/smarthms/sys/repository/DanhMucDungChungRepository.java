@@ -17,15 +17,19 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kho truy vấn bảng tblDanhMucDungChung
  */
 public interface DanhMucDungChungRepository extends JpaRepository<DanhMucDungChung, UUID>, JpaSpecificationExecutor<DanhMucDungChung> {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tìm mục danh mục dùng chung theo loại danh mục và mã (UC-SYS-15)
+     */
     Optional<DanhMucDungChung> findByLoaiDanhMucAndMa(DanhMucDungChung.LoaiDanhMuc loaiDanhMuc, String ma);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tìm kiếm danh mục dùng chung theo loại, trạng thái và từ khóa không dấu
      */
     default Page<DanhMucDungChung> timKiem(

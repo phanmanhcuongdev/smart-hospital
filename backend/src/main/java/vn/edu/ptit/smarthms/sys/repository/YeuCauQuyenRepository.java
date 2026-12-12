@@ -19,17 +19,21 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kho truy vấn bảng tblYeuCauQuyen cho quy trình đề nghị và duyệt quyền nhạy cảm
  */
 public interface YeuCauQuyenRepository extends JpaRepository<YeuCauQuyen, UUID>, JpaSpecificationExecutor<YeuCauQuyen> {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tra cứu yêu cầu quyền nhạy cảm có lọc động và phân trang (UC-SYS-09/10)
+     */
     @Override
     @EntityGraph(attributePaths = {"taiKhoan", "taiKhoan.nhanVien", "quyen", "nguoiDeNghi", "nguoiDuyet"})
     Page<YeuCauQuyen> findAll(Specification<YeuCauQuyen> spec, Pageable pageable);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Truy vấn danh sách đề nghị quyền nhạy cảm theo trạng thái và khoa áp dụng
      */
     default Page<YeuCauQuyen> timTheoBoLoc(YeuCauQuyen.TrangThai trangThai, UUID khoaId, Pageable pageable) {
@@ -49,6 +53,10 @@ public interface YeuCauQuyenRepository extends JpaRepository<YeuCauQuyen, UUID>,
         return findAll(spec, sorted);
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Lấy các quyền nhạy cảm đã duyệt và còn thời hạn của tài khoản để nạp vào phiên
+     */
     @EntityGraph(attributePaths = {"quyen"})
     @Query("""
         SELECT y FROM YeuCauQuyen y
@@ -58,6 +66,10 @@ public interface YeuCauQuyenRepository extends JpaRepository<YeuCauQuyen, UUID>,
         """)
     List<YeuCauQuyen> timQuyenNhayCamConHan(@Param("taiKhoanId") UUID taiKhoanId, @Param("ngay") LocalDate ngay);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Kiểm tra tài khoản có yêu cầu quyền nhạy cảm đã duyệt và còn thời hạn cho quyền chỉ định
+     */
     boolean existsByTaiKhoanIdAndQuyenIdAndTrangThaiAndThoiHanGreaterThanEqual(
         UUID taiKhoanId, UUID quyenId, YeuCauQuyen.TrangThai trangThai, LocalDate ngay
     );

@@ -8,10 +8,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kho truy vấn bảng tblQuyen
  */
 public interface QuyenRepository extends JpaRepository<Quyen, UUID> {
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tìm quyền theo mã quyền
+     */
     Optional<Quyen> findByMaQuyen(String maQuyen);
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Lấy danh mục quyền sắp xếp theo mã phục vụ màn hình phân quyền
+     */
     List<Quyen> findAllByOrderByMaQuyenAsc();
 }

@@ -18,11 +18,15 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Tập hợp các DTO phản hồi (*PhanHoi) của module SYS bảo đảm không rò rỉ dữ liệu nhạy cảm
  */
 public final class SysPhanHoiDto {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chặn khởi tạo đối tượng cho lớp tiện ích tĩnh SysPhanHoiDto
+     */
     private SysPhanHoiDto() {}
 
     public record TaiKhoanPhanHoi(
