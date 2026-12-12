@@ -45,7 +45,8 @@ public final class HrPhanHoiDto {
         String tenViTriViecLam,
         LocalDate tuNgay,
         LocalDate denNgay,
-        String soQuyetDinh
+        String soQuyetDinh,
+        boolean daApDung
     ) {}
 
     public record LichSuTrangThaiPhanHoi(
@@ -120,6 +121,12 @@ public final class HrPhanHoiDto {
         List<DaoTaoPhanHoi> daoTao,
         int tongSoTietCme,
         List<KhenThuongKyLuatPhanHoi> khenThuongKyLuat
+    ) {}
+
+    public record NhanVienChinhSuaPhanHoi(
+        NhanVienTomTatPhanHoi nhanVien,
+        String diaChi,
+        LocalDate ngayVaoLam
     ) {}
 
     public record KhoaPhongPhanHoi(

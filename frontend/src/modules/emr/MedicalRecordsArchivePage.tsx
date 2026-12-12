@@ -159,7 +159,11 @@ export function MedicalRecordsArchivePage() {
 
   const handleProcessLoan = async (id: string, nextState: 'DANG_MUON' | 'TU_CHOI' | 'DA_THU_HOI') => {
     try {
-      await emrApi.xuLyPhieuMuon(id, nextState);
+      const hanTra = nextState === 'DANG_MUON' ? window.prompt('Chọn hạn trả (YYYY-MM-DD):', new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)) || undefined : undefined;
+      const lyDoTuChoi = nextState === 'TU_CHOI' ? window.prompt('Nhập lý do từ chối:') || undefined : undefined;
+      if (nextState === 'DANG_MUON' && !hanTra) return;
+      if (nextState === 'TU_CHOI' && !lyDoTuChoi?.trim()) return;
+      await emrApi.xuLyPhieuMuon(id, nextState, hanTra, lyDoTuChoi);
       setToast({ type: 'success', message: 'Đã cập nhật trạng thái phiếu mượn bệnh án.' });
       await loadData();
     } catch (err) {
@@ -401,6 +405,7 @@ export function MedicalRecordsArchivePage() {
                           <div>Hạn: {pm.hanTra || '-'}</div>
                           {pm.ngayTra && <div className="muted-text" style={{ fontSize: 12 }}>Đã trả: {pm.ngayTra}</div>}
                           {pm.quaHanTra && <StatusBadge label="Quá hạn trả" tone="danger" />}
+                          {pm.lyDoTuChoi && <div className="muted-text" style={{ fontSize: 12 }}>Lý do từ chối: {pm.lyDoTuChoi}</div>}
                         </td>
                         <td>
                           <StatusBadge
@@ -421,9 +426,23 @@ export function MedicalRecordsArchivePage() {
                               </>
                             )}
                             {pm.trangThai === 'DANG_MUON' && (
-                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleProcessLoan(pm.id, 'DA_THU_HOI')}>
-                                Thu hồi
-                              </button>
+                              <>
+                                {user?.nhanVienId === pm.nguoiMuonId && <button type="button" className="btn btn-secondary btn-sm" onClick={() => {
+                                  const hanTraMoi = window.prompt('Hạn trả mới (YYYY-MM-DD):');
+                                  if (!hanTraMoi) return;
+                                  const lyDo = window.prompt('Lý do gia hạn:');
+                                  if (!lyDo?.trim()) return;
+                                  void emrApi.deNghiGiaHanPhieuMuon(pm.id, hanTraMoi, lyDo.trim()).then(loadData);
+                                }}>Đề nghị gia hạn</button>}
+                                {pm.trangThaiGiaHan === 'CHO_DUYET' && user?.nhanVienId !== pm.nguoiMuonId && <>
+                                  <button type="button" className="btn btn-primary btn-sm" onClick={() => void emrApi.xuLyGiaHanPhieuMuon(pm.id, true).then(loadData)}>Duyệt gia hạn</button>
+                                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => {
+                                    const reason = window.prompt('Lý do từ chối gia hạn:');
+                                    if (reason?.trim()) void emrApi.xuLyGiaHanPhieuMuon(pm.id, false, reason.trim()).then(loadData);
+                                  }}>Từ chối gia hạn</button>
+                                </>}
+                                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleProcessLoan(pm.id, 'DA_THU_HOI')}>Thu hồi</button>
+                              </>
                             )}
                           </div>
                         </td>

@@ -14,5 +14,5 @@ import java.util.UUID;
 public interface DongThuocRepository extends JpaRepository<DongThuoc, UUID> {
 
     @EntityGraph(attributePaths = {"thuoc"})
-    List<DongThuoc> findByDonThuocIdOrderByNgayTaoAsc(UUID donThuocId);
+    List<DongThuoc> findByDonThuocIdOrderByNgayTaoAscIdAsc(UUID donThuocId);
 }

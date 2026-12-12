@@ -99,3 +99,27 @@ Tài liệu này là **nguồn chuẩn duy nhất (Single Source of Truth)** ghi
 | `TD-PS-CON-03` | Tài liệu hạ tầng gốc nhắc tới phần cứng/môi trường bệnh viện đầy đủ không phù hợp demo 1 lệnh | Chốt kiến trúc Docker Compose đúng 3 service (`frontend`/Nginx, `backend`, `postgres`) phục vụ tại `http://localhost:8080` sau `docker compose up -d --build`; tách các hạng mục phần cứng bệnh viện (`GAP-NFR-01..03`, `ORG-01..06`) sang trạng thái `DEFERRED` | `DECIDED` | `docs/PRODUCT_STANDARDS.md`, `docs/agent/PROJECT_SCOPE.md` |
 | `TD-PS-CON-04` | V2 cung cấp file SQL thô (`SmartHMS_schema.sql`, `SmartHMS_du_lieu_mau.sql`) cần tích hợp vào Flyway và xác minh đăng nhập tài khoản mẫu | Đóng gói schema gốc (`V1`) + seed gốc (`V2`) + migration sửa lỗi/bổ sung (`V3`: `TU_CHOI`, tách `tblThamSo`, điều chỉnh ngày demo nếu tách script) dưới Flyway tự chạy idempotent khi boot; kiểm tra tương thích BCrypt của seed `tblTaiKhoan` với mật khẩu demo thực tế trước khi bàn giao | `DECIDED` | `docs/PRODUCT_STANDARDS.md`, `docs/DESIGN_DEVIATIONS.md` |
 | `TD-PS-CON-05` | Cân bằng giữa tiện ích kiểm tra API (Swagger/Actuator) và bảo mật | Bật OpenAPI/Swagger UI ở profile dev/demo phục vụ kiểm thử & nghiệm thu, cấu hình tắt hoặc yêu cầu xác thực ở profile prod; Spring Actuator chỉ mở công khai `/actuator/health` cho Docker healthcheck, chặn hoặc bảo vệ toàn bộ endpoint quản trị khác | `DECIDED` | `docs/PRODUCT_STANDARDS.md` |
+
+## 6. Khắc phục UAT A2 và migration dữ liệu V6
+
+- **Trạng thái:** `DECIDED`; A2, V1–V7 clean DB, và V7 clone UAT sau V6 đã được kiểm thử tích hợp.
+- Bản dump UAT Vinh gửi ghi V6 đã áp dụng với checksum Flyway `1979997091`. Vì vậy `V6__chuan_hoa_du_lieu_mau_uat.sql` được lưu nguyên byte theo file gốc; mọi hiệu chỉnh sau V6 dùng số migration kế tiếp `V7`.
+- `PhanQuyenQuanTriService.phanQuyen` chỉ xóa cặp quyền/phạm vi bị gỡ, giữ entity khi cặp không đổi và tạo entity mới khi thêm/đổi phạm vi. Quyền nhạy cảm thêm/đổi phạm vi tiếp tục `CHO_DUYET`.
+- V7 chỉ thao tác UUID đã trích từ V2 trên đúng bảng đích: sửa 10 lượt V3 còn giờ vào tương lai, giữ dòng có `nguoiSua` hoặc `nguoiTao` khác `NULL`, sửa trạng thái sự kiện seed không đồng nghĩa với đã đồng bộ và tính lại hash A9 theo payload Java. Thứ tự dòng đơn thuốc được chốt `ngayTao, id` để SQL và Java thống nhất.
+- **Bằng chứng:** DB sạch chạy V1–V7; test A1–A10 và hash A9 qua. Clone sau V6 giữ checksum V6, áp V7 một lần; restart Flyway không chạy lại. Snapshot 15 dòng có actor không đổi.
+- **Giới hạn:** không có bản sao V1–V5 có UAT trước V6 để đối chiếu toàn bộ ID/dữ liệu qua migration gốc. V6 gốc chứa cập nhật tổng quát, giữ checksum đã áp dụng; V7 không thể đảo tác động cũ không rõ trên các bản ghi không có audit actor. Không chạy trên volume đang dùng.
+- Bằng chứng và trạng thái kiểm thử theo lượt xem `docs/regression-review/A2_V6_STATUS.md`.
+
+## 6. Prompt 2–7 contract and verification notes
+
+- HR decisions effective in the future remain `DA_DUYET` and unapplied until the Vietnam-date worker applies them under lock; HR-18 remains immediate for effective-today transfers. Actual application is the boundary for SYS and SCH events.
+- Borrowed EMR access is read-only and scoped to the exact encounter linked by the loan, the borrower, `DANG_MUON`, start date reached, and expiry not passed in `Asia/Ho_Chi_Minh`.
+- UC-EMR-19 records distinct BIL and APT handoffs. HR application records SCH separately from SYS. No receiver is configured in this implementation, so outgoing states remain pending instead of reporting successful delivery.
+- V8 is additive against existing tables to preserve the 122-table design and V1–V7 history. Its execution and restart behavior have not been verified in this turn.
+- Full API/payload notes and acceptance cases: [PROMPT2_7_HANDOVER.md](../regression-review/PROMPT2_7_HANDOVER.md).
+- Acceptance found that B2 described a valid cancellation path but the API had no operation to reach `DA_HUY`. Added `POST /api/emr/chan-doan/{id}/huy` with a required reason; it locks and validates the open encounter, requires an authorized licensed clinician, only cancels a primary diagnosis, preserves the row, and records the reason and audit transition. No schema migration is required.
+- UC-EMR-19 completion is idempotent for an already `HOAN_THANH` encounter: the service takes a pessimistic lock and returns the saved encounter without changing its conclusion or recreating BIL/APT handoffs. Each destination retains its stable `<luotKhamId>:BIL` or `<luotKhamId>:APT` event ID and pending state; no receiver/retry worker is implied by this behavior.
+
+## Prompt 3 vital-sign validation bounds
+
+The incoming measurement plausibility checks currently reject: pulse outside 25–250 bpm, temperature outside 25–45 °C, incomplete systolic/diastolic pairs or values outside 40–300/20–200 mmHg and systolic ≤ diastolic, respiratory rate outside 4–80/min, SpO₂ outside 50–100%, weight outside 0.2–500 kg, and height outside 20–250 cm. These are implementation plausibility limits; clinical abnormal-but-plausible measurements continue through the existing alert workflow. They have not been clinically validated or runtime-tested in this turn.

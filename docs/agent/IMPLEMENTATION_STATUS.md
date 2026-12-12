@@ -55,3 +55,27 @@ Chi tiết từng UC xem [USE_CASE_MATRIX.md](file:///D:/QLDAPM/SmartHMS_V2/docs
   - Trình duyệt thật (`browser` subagent trên `28080`) và HTTP probes: xác minh đầy đủ `NRV-001`..`NRV-004` (`0` console/500/unexpected-403).
   - Stack demo `smarthms_v2`: đã rebuild bảo toàn dữ liệu (`docker compose up -d --build`, `3/3` container healthy tại `http://127.0.0.1:8080`).
   - Giữ nguyên toàn bộ `docs/review/`, `docs/remediation/`, `docs/regression-review/` và migration `V1`–`V5`.
+
+## 5. Cập nhật sau UAT Vinh — A2 và V6/V7 (`2026-12-12`)
+
+- A2 có code cập nhật quyền theo chênh lệch; V6 gốc được lưu nguyên byte theo Vinh gửi vì dump UAT xác nhận version `6`, checksum `1979997091`. Migration hiệu chỉnh mới dùng V7.
+- V7 sửa 10 UUID lượt khám V3 còn giờ tương lai; sửa trạng thái 7 sự kiện HR seed `CHO_GUI` không đồng nghĩa với đã đồng bộ; tính lại hash A9 cho UUID seed đã xác minh. Java và SQL thống nhất thứ tự dòng thuốc theo `ngayTao, id`.
+- Trạng thái lượt này: A2 đã qua test tích hợp; V1–V7 qua trên DB sạch cô lập; V7 qua trên clone dump UAT sau V6 và restart Flyway. `EmrModuleIntegrationTest` kiểm tra fixture A1–A10 và Java/SQL hash A9.
+- Clone UAT ghi nhận V6 checksum `1979997091`; V7 checksum `312629040`, chạy một lần và restart không chạy lại. Sau migration có 0/10 lượt seed V3 còn giờ tương lai và 7/7 sự kiện ở `CHO_GUI`. Snapshot 15 dòng có actor cho kết quả `0` dòng thay đổi/mất; A6 mới chỉ sửa seed có actor rỗng.
+- **Giới hạn nghiệm thu:** không có bản sao DB V1–V5 có UAT trước V6, nên chưa đối chiếu toàn bộ ID và dữ liệu UAT trước/sau V6. V6 gốc giữ checksum nhưng còn DML tổng quát theo điều kiện thời gian; V7 bổ sung sửa A6 có allowlist UUID. Không thao tác volume DB đang dùng.
+- Chi tiết test/lệnh: [A2_V6_STATUS.md](../regression-review/A2_V6_STATUS.md).
+
+## 6. Implementation update after Prompt 2–7 (`2026-12-12`)
+
+- Prompt 2–7 were implemented in code/docs in this working tree; Prompt 1 A2/V6/V7 remained intact. This turn did not run tests, build, Docker, database migration, HTTP probes or UAT. Do not interpret earlier PASS entries above as verification of these changes.
+- Added V8 as additive DDL for loan lifecycle fields and BIL/APT/SCH handoff state/payload columns on existing tables. V1–V7 were not edited. V8 clean-start, upgrade-from-V7 and restart checks are pending.
+- Primary code groups: HR effective-date application and HR-18 pending display; EMR primary diagnosis/vitals/doctor/duplicate encounter/patient lookup; HR contract/profile/security/date validation; EMR loan lifecycle and exact encounter access; BIL/APT and SCH pending handoff states.
+- C1–C4 and seed acceptance steps are documented as pending in [PROMPT2_7_HANDOVER.md](../regression-review/PROMPT2_7_HANDOVER.md) and [TEAM_UAT_CHECKLIST.md](../regression-review/TEAM_UAT_CHECKLIST.md).
+- **Current verification status:** `NOT_RUN` for Prompt 2–7. The prior clean V1–V7 and post-V6 V7 results remain historical evidence for the earlier A2/V6/V7 change only.
+- Acceptance follow-up adds `POST /api/emr/chan-doan/{id}/huy` to realize the B2 replacement path (reason required, open encounter and authorized licensed clinician required, primary diagnoses only, row retained with `DA_HUY` and audit). This contract addition does not change schema; the integration test remains pending until its targeted rerun completes.
+
+## 7. Targeted independent-test follow-up — C3, fixture isolation, X2 (`2026-12-12`)
+
+- C3 UI approval messaging now uses the returned decision `trangThai`/`daApDung`; future-effective drafts show a pending-effective label and toast, while a same-day applied result reports application only. The response DTO does not prove delivery to SYS, so the UI no longer claims synchronization.
+- Backend fixtures for `slice4CAnd4DInpatientVitalAlertRecordLockV4SupplementLoanEmergencyScopeTAndAudit` and `rv006ShouldEnforceHistoryScopeIdorLockedRecordWriteBlockLicenseAndClosingRules` select active patients without an open visit in the target department; `rv006` assigns a valid KKB physician for the encounter whose diagnosis it writes. Playwright receptionist/nurse flow uses separate patient IDs and filters the nurse actions to its own visit.
+- UC-EMR-19 repeated completion uses a row lock and returns the saved completed encounter; BIL/APT remain single stable handoffs. Targeted verification completed: C3 headed UI confirmed pending-effective/revoked and same-day applied branches; both fixture tests passed; the X2 idempotency integration test passed; the targeted Playwright pair passed in sequence. No receiver/consumer exists here, so real delivery/retry remains unverified. Evidence is appended to `ai_results/ket_qua_kiem_thu_doc_lap_smarthms_v2.md` under “Kiểm thử lại 3 nhóm còn mở”.

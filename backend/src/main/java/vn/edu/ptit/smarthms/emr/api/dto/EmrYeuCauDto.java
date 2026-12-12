@@ -95,6 +95,10 @@ public final class EmrYeuCauDto {
         String ghiChu
     ) {}
 
+    public record HuyChanDoanYeuCau(
+        @NotBlank(message = "Vui lòng nhập lý do hủy chẩn đoán") String lyDo
+    ) {}
+
     /**
      * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
      * Mục đích: Yêu cầu gợi ý mã ICD-10 tất định từ bệnh sử và chọn mã (UC-EMR-36)
@@ -356,6 +360,11 @@ public final class EmrYeuCauDto {
         @NotNull(message = "Vui lòng chọn bệnh án") UUID benhAnId,
         @NotBlank(message = "Vui lòng nhập lý do mượn bệnh án") String lyDoMuon,
         LocalDate hanTraDeNghi
+    ) {}
+
+    public record DeNghiGiaHanPhieuMuonYeuCau(
+        @NotNull(message = "Vui lòng chọn hạn trả mới") LocalDate hanTraMoi,
+        @NotBlank(message = "Vui lòng nhập lý do gia hạn") String lyDo
     ) {}
 
     /**

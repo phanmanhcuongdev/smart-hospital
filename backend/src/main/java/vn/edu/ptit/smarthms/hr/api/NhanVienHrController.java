@@ -106,6 +106,15 @@ public class NhanVienHrController {
 
     /**
      * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Mục đích: Tải dữ liệu gốc cho biểu mẫu sửa sau kiểm tra HR-03, tách khỏi DTO chi tiết đã che theo HR-05 (B6)
+     */
+    @GetMapping("/nhan-vien/{id}/chinh-sua")
+    public ApiPhanHoi<HrPhanHoiDto.NhanVienChinhSuaPhanHoi> duLieuChinhSuaNhanVien(@PathVariable UUID id) {
+        return ApiPhanHoi.thanhCong("Tải dữ liệu sửa hồ sơ thành công.", hoSoService.xemDuLieuChinhSua(id));
+    }
+
+    /**
+     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
      * Mục đích: Lưu hoặc gia hạn hợp đồng lao động cho nhân viên (UC-HR-06)
      */
     @PostMapping("/nhan-vien/{id}/hop-dong")
@@ -176,6 +185,12 @@ public class NhanVienHrController {
         @PathVariable UUID id,
         @Valid @RequestBody HrYeuCauDto.DieuChuyenNhanVienYeuCau yeuCau
     ) {
-        return ApiPhanHoi.thanhCong("Điều chuyển công tác thành công.", quyetDinhService.dieuChuyenNhanVien(id, yeuCau));
+        HrPhanHoiDto.QuaTrinhCongTacPhanHoi ketQua = quyetDinhService.dieuChuyenNhanVien(id, yeuCau);
+        return ApiPhanHoi.thanhCong(
+            ketQua.daApDung()
+                ? "Điều chuyển công tác thành công."
+                : "Đã ghi nhận yêu cầu điều chuyển, chờ áp dụng đến ngày hiệu lực.",
+            ketQua
+        );
     }
 }

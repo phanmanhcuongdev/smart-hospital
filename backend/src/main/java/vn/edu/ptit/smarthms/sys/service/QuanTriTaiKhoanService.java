@@ -289,7 +289,7 @@ public class QuanTriTaiKhoanService {
 
     private void xuLySuKienNoiBo(SuKienNhanSu sk, UUID actorTaiKhoanId, String ghiChu) {
         LocalDate today = LocalDate.now(VN_ZONE);
-        taiKhoanRepository.findByNhanVienId(sk.getNhanVien().getId()).ifPresent(tk -> {
+        boolean coDichNhan = taiKhoanRepository.findByNhanVienId(sk.getNhanVien().getId()).map(tk -> {
             switch (sk.getLoaiSuKien()) {
                 case NGHI_VIEC, DINH_CHI -> {
                     tk.setTrangThai(TaiKhoan.TrangThai.DA_KHOA);
@@ -322,10 +322,16 @@ public class QuanTriTaiKhoanService {
                     // Đã sẵn sàng cho tạo tài khoản qua UC-SYS-05
                 }
             }
-        });
+            return true;
+        }).orElse(false);
 
-        sk.setTrangThaiGui(SuKienNhanSu.TrangThaiGui.DA_GUI);
-        sk.setSoLanThu((sk.getSoLanThu() == null ? 0 : sk.getSoLanThu()) + 1);
+        // Chỉ xác nhận SYS đã nhận khi có tài khoản đích được xử lý; sự kiện tuyển mới chờ tạo tài khoản.
+        if (coDichNhan) {
+            sk.setTrangThaiGui(SuKienNhanSu.TrangThaiGui.DA_GUI);
+            sk.setSoLanThu((sk.getSoLanThu() == null ? 0 : sk.getSoLanThu()) + 1);
+        } else {
+            sk.setTrangThaiGui(SuKienNhanSu.TrangThaiGui.CHO_GUI);
+        }
         suKienRepository.save(sk);
 
         nhatKyService.ghiThanhCongVoiSuKien(actorTaiKhoanId, sk, "SYS", NhatKy.ThaoTac.SUA, "SuKienNhanSu",
