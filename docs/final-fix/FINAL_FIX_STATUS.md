@@ -1,5 +1,7 @@
 # FINAL_FIX_STATUS — Kết quả Đợt Sửa lỗi Tập trung Cuối Trước Bàn giao UAT (`NRV-001`..`NRV-005`)
 
+> Hồ sơ lịch sử theo đợt. Kết quả nghiệm thu mới nhất xem tại [Trạng thái triển khai](../agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
+
 **Ngày hoàn tất:** 2026-12-09  
 **Trạng thái tổng thể:** **Đã khắc phục toàn bộ `NRV-001`..`NRV-005` và kiểm chứng hồi quy hoàn chỉnh**  
 **Đánh giá sẵn sàng bàn giao cho nhóm kiểm thử:** **`READY FOR TEAM UAT`**

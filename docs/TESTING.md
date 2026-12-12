@@ -1,10 +1,10 @@
 # TESTING — Chiến lược và Báo cáo Kết quả Kiểm thử SmartHMS V2
 
-Tài liệu này là kế hoạch và kết quả kiểm thử tổng hợp cho **71 Use Case** thuộc phạm vi SmartHMS V2.  
-- **Đã triển khai (`IMPLEMENTED`):** **`71/71` UC** (`36` EMR, `19` HR, `16` SYS).
-- **Đã tự kiểm thử tự động (`PASSED`):** **`18/18` Backend Integration & Regression Tests** trên Testcontainers PostgreSQL 17 + Flyway `V1..V5`, **`npm run build`**, **`11/11` Playwright E2E** trên stack Docker cô lập, kiểm thử trình duyệt thật và clean Docker deployment + persistence.
-- **Đã review độc lập:** Đợt hậu kiểm độc lập ([REGRESSION_REPORT.md](regression-review/REGRESSION_REPORT.md)) xác minh **`69/71` UC** đạt `FULLY_IMPLEMENTED` và `20/21` finding ban đầu `VERIFIED_FIXED`; `2` UC còn lại (`UC-EMR-12`, `UC-EMR-26`) cùng `NRV-001..NRV-005` được Agent vá và tự kiểm chứng sau đó ([FINAL_FIX_STATUS.md](final-fix/FINAL_FIX_STATUS.md)).
-- **UAT độc lập của thành viên nhóm (Mục 2 tầng 10):** **`Chờ thành viên nhóm review/UAT`** theo [TEAM_UAT_CHECKLIST.md](regression-review/TEAM_UAT_CHECKLIST.md) (giữ nguyên chưa điền kết quả UAT).
+Tài liệu này mô tả cách chạy kiểm thử cho 71 Use Case thuộc phạm vi SmartHMS V2.
+
+**Mốc nghiệm thu 12/12/2026 (`d784345`):** cài mới Docker với DB trống và Flyway `V1–V8` đạt, kể cả restart. Backend **26/26** và Playwright **12/12** đạt trong lượt chạy toàn bộ mỗi bộ, 0 lỗi và 0 bỏ qua. Kết quả và phạm vi đã kiểm được tổng hợp tại [Trạng thái triển khai](agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
+
+Mẫu [checklist UAT](regression-review/TEAM_UAT_CHECKLIST.md) để trống phần xác nhận của thành viên nhóm cho đợt họ trực tiếp thực hiện. Phần gửi thật và retry tới hệ thống nhận vẫn cần môi trường tích hợp phù hợp.
 
 ---
 
@@ -55,7 +55,7 @@ Tài liệu này là kế hoạch và kết quả kiểm thử tổng hợp cho 
 | `RISK-11` | **Hai người dùng đồng thời sửa** một bản ghi hồ sơ/nhân viên/tham số | `Đã kiểm thử tự động` (`SysModuleIntegrationTest`, `HrModuleIntegrationTest`) | Giao dịch đến sau nhận `409 Conflict` (`phienBan`) |
 | `RISK-12` | **Gửi trùng yêu cầu (double-submit)** trên form tạo đơn/chỉ định/duyệt/quyết định | `Đã kiểm thử tự động` (khóa nút submit trên UI + trạng thái hợp lệ phía backend) | Nút bị `disabled` khi `submitting`, backend chặn chuyển trạng thái lặp |
 | `RISK-13` | Tìm kiếm **bệnh nhân/nhân viên trùng tên** (tiếng Việt có dấu & không dấu, phân trang dữ liệu lớn) | `Đã kiểm thử tự động` (`SysModuleIntegrationTest`, `HrModuleIntegrationTest`, `m2-sys.spec.ts`, `m3-hr.spec.ts`) | Autocomplete server-side + `translate(...)` không dấu PostgreSQL, che CCCD với TK |
-| `RISK-14` | **Khởi động Docker lần đầu** trên máy sạch (`docker compose down -v && up -d --build`) | `Đã kiểm thử tự động` | 3 container lên Healthy; Flyway `V1..V5` chạy sạch; phục vụ tại `http://localhost:8080` |
+| `RISK-14` | **Khởi động Docker lần đầu** với Compose project riêng và DB trống (`docker compose up -d --build`) | `Đã kiểm thử tự động` | 3 container lên Healthy; Flyway `V1–V8` chạy sạch; app phục vụ trên cổng cấu hình |
 | `RISK-15` | **Restart / Rebuild** container nhiều lần (`docker compose down && up -d`) | `Đã kiểm thử tự động` | Giữ nguyên dữ liệu và không seed trùng/tự đột biến ngày |
 | `RISK-16` | **Kiểm chứng tài khoản demo & BCrypt** (`tblTaiKhoan`) + Cookie/CSRF trên `http://localhost:8080` | `Đã kiểm thử tự động` (`FoundationSmokeTest`, `SysModuleIntegrationTest`, `m2-sys/m3-hr/m4-emr.spec.ts`) | Cookie `HttpOnly`+`SameSite=Strict`; CSRF Double-Submit; 10 tài khoản đại diện các vai trò đăng nhập thực tế |
 
@@ -63,6 +63,6 @@ Tài liệu này là kế hoạch và kết quả kiểm thử tổng hợp cho 
 
 ## 4. Tiêu chí Đạt Chuẩn Kiểm thử Trước Bàn giao (`Exit Criteria`)
 
-- `71/71` UC đã đạt kết quả kiểm thử `PASSED` ở tầng Backend Integration (Testcontainers PostgreSQL 17: `11/11` test methods) và Playwright E2E trên trình duyệt thật (`7/7` spec tests); **0** test `FAILED` hoặc skip giả.
+- Chạy toàn bộ backend và Playwright trên bản bàn giao. Ghi số ca đạt, thất bại và bỏ qua theo kết quả thực tế.
 - `16/16` tình huống rủi ro cao ở mục 3 đạt `Đã kiểm thử tự động`.
-- Phần việc độc lập (**Review code độc lập** và **UAT độc lập theo `VI.1..VI.5`**) giữ trạng thái **`Chờ thành viên nhóm review/UAT`** cho đến khi thành viên khác thực hiện thực tế.
+- Ghi kết quả review và từng đợt UAT độc lập theo bằng chứng của đợt đó. Để trống xác nhận của thành viên cho tới khi họ trực tiếp kiểm thử.

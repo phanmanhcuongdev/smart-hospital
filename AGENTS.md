@@ -25,9 +25,9 @@ Tài liệu này là quy tắc thực thi bắt buộc cho mọi Coding Agent l�
 ## 2. Tài liệu Tham chiếu & Quy tắc Sử dụng
 
 ### 2.1. Vị trí tài liệu định hướng trong repo & kho V2
-- Hướng dẫn & chuẩn repo: [PRODUCT_STANDARDS.md](file:///D:/QLDAPM/SmartHMS_V2/docs/PRODUCT_STANDARDS.md), [TECHNICAL_DECISIONS.md](file:///D:/QLDAPM/SmartHMS_V2/docs/agent/TECHNICAL_DECISIONS.md), [PROJECT_SCOPE.md](file:///D:/QLDAPM/SmartHMS_V2/docs/agent/PROJECT_SCOPE.md), [DOCUMENT_SCOPE.md](file:///D:/QLDAPM/SmartHMS_V2/docs/agent/DOCUMENT_SCOPE.md), [OPEN_ISSUES.md](file:///D:/QLDAPM/SmartHMS_V2/docs/agent/OPEN_ISSUES.md), [DESIGN_DEVIATIONS.md](file:///D:/QLDAPM/SmartHMS_V2/docs/DESIGN_DEVIATIONS.md).
-- Kế hoạch & theo dõi: [IMPLEMENTATION_PLAN.md](file:///D:/QLDAPM/SmartHMS_V2/docs/agent/IMPLEMENTATION_PLAN.md), [IMPLEMENTATION_STATUS.md](file:///D:/QLDAPM/SmartHMS_V2/docs/agent/IMPLEMENTATION_STATUS.md), [USE_CASE_MATRIX.md](file:///D:/QLDAPM/SmartHMS_V2/docs/USE_CASE_MATRIX.md), [TESTING.md](file:///D:/QLDAPM/SmartHMS_V2/docs/TESTING.md).
-- Kho tài liệu gốc V2 (chỉ đọc): `D:\QLDAPM\Vinh_version\QLDAPM_Nhom_10_V2\2.San_pham\Thực hiện dự án theo Phân công`.
+- Hướng dẫn & chuẩn repo: [PRODUCT_STANDARDS.md](docs/PRODUCT_STANDARDS.md), [TECHNICAL_DECISIONS.md](docs/agent/TECHNICAL_DECISIONS.md), [PROJECT_SCOPE.md](docs/agent/PROJECT_SCOPE.md), [DOCUMENT_SCOPE.md](docs/agent/DOCUMENT_SCOPE.md), [OPEN_ISSUES.md](docs/agent/OPEN_ISSUES.md), [DESIGN_DEVIATIONS.md](docs/DESIGN_DEVIATIONS.md).
+- Kế hoạch & theo dõi: [IMPLEMENTATION_PLAN.md](docs/agent/IMPLEMENTATION_PLAN.md), [IMPLEMENTATION_STATUS.md](docs/agent/IMPLEMENTATION_STATUS.md), [USE_CASE_MATRIX.md](docs/USE_CASE_MATRIX.md), [TESTING.md](docs/TESTING.md).
+- Kho tài liệu gốc V2 nằm ngoài repo. Trong workspace QLDAPM, đường dẫn là `D:\QLDAPM\QLDAPM_Nhom_10_V2\2.San_pham\Thực hiện dự án theo Phân công`. Trên máy khác, dùng bản V2 do nhóm cung cấp. Chỉ đọc kho tài liệu gốc.
 
 ### 2.2. Thứ tự ưu tiên nguồn & kỷ luật đọc
 - **Thứ tự ưu tiên khi mâu thuẫn (`TD-ISS-01`):** (1) `TECHNICAL_DECISIONS.md` → (2) Pha III (`III.2.*`, `III.3`, `III.4`) cho hành vi nghiệp vụ → (3) Pha IV (`IV.0`, `IV.1`, `IV.2.*`) cho cấu trúc mã nguồn & API → (4) `SmartHMS_schema.sql` cho CSDL thực tế (trừ sửa lỗi đã duyệt như `TU_CHOI`, `tblThamSo`) → (5) *Controlled Engineering Autonomy* ghi vào `docs/DESIGN_DEVIATIONS.md`.
@@ -67,6 +67,6 @@ Mỗi khi bắt đầu phiên mới (hoặc sau khi hết context / đổi model
 3. Kiểm tra `docs/USE_CASE_MATRIX.md`.
 4. Xác định milestone, nhóm việc và blocker hiện tại.
 5. Kiểm tra source code và kết quả test liên quan trực tiếp đến phần việc đang làm.
-6. Tiếp tục từ checkpoint gần nhất — **không** viết lại phần đã hoàn thành & đã pass nếu không có lỗi/yêu cầu mới.
+6. Tiếp tục từ phần trạng thái hiện tại ở đầu `IMPLEMENTATION_STATUS.md`. Các checkpoint lịch sử và báo cáo theo đợt dùng khi cần truy vết lỗi hoặc bằng chứng. Kiểm tra nhánh và commit của checkout trước khi sửa, nhất là khi dùng worktree.
 
 > Sau mỗi nhóm công việc hoàn thành & kiểm chứng được, cập nhật ngay `IMPLEMENTATION_STATUS.md`, `USE_CASE_MATRIX.md` và `DESIGN_DEVIATIONS.md` (nếu có sai khác).

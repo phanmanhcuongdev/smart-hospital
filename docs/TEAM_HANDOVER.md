@@ -1,6 +1,6 @@
 # TEAM_HANDOVER — Hướng dẫn Nhận bàn giao & Thực hiện Kiểm thử UAT cho Nhóm Dự án
 
-Tài liệu này hướng dẫn các thành viên nhóm tiếp nhận phiên bản **SmartHMS V2 (`READY FOR TEAM UAT`)**, chạy kiểm thử chấp nhận độc lập và đóng góp sửa lỗi (nếu phát hiện trong UAT).
+Tài liệu này hướng dẫn các thành viên nhóm tiếp nhận phiên bản **SmartHMS V2 trên nhánh `main`**, chạy kiểm thử chấp nhận độc lập và đóng góp sửa lỗi (nếu phát hiện trong UAT).
 
 ---
 
@@ -9,7 +9,7 @@ Tài liệu này hướng dẫn các thành viên nhóm tiếp nhận phiên b�
 1. Bảo đảm máy đã cài **Docker** và **Docker Compose** (không cần cài Java, Maven, Node.js hay PostgreSQL để chạy UAT).
 2. Clone repository và khởi chạy toàn bộ 3 service (`frontend`, `backend`, `postgres`):
    ```bash
-   git clone git@github-acc1:phanmanhcuongdev/smart-hospital.git
+   git clone --branch main https://github.com/phanmanhcuongdev/smart-hospital.git
    cd smart-hospital
    docker compose up -d --build
    ```
@@ -17,7 +17,7 @@ Tài liệu này hướng dẫn các thành viên nhóm tiếp nhận phiên b�
    ```bash
    docker compose ps
    ```
-   Cả 3 container phải đạt `(healthy)` và giao diện truy cập được tại `http://localhost:8080`.
+   Cả ba container phải đạt `(healthy)`. Giao diện mở ở `http://localhost:8080`. Lần đầu trên DB trống, Flyway tự chạy V1–V8 và nạp dữ liệu mẫu.
 
 ---
 

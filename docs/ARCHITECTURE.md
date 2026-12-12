@@ -54,7 +54,7 @@ SmartHMS_V2/
 
 ---
 
-## 3. Cơ sở dữ liệu & Flyway Migration (`V1`–`V5`)
+## 3. Cơ sở dữ liệu & Flyway Migration (`V1`–`V8`)
 
 Hibernate dùng `PhysicalNamingStrategyStandardImpl`, `globally_quoted_identifiers=true` và `ddl-auto=validate` để khớp 100% camelCase có dấu ngoặc kép của PostgreSQL `smarthms`:
 - `V1__init_smarthms_schema.sql`: Toàn bộ **122 bảng nghiệp vụ** gốc và **270 khóa ngoại**.
@@ -62,6 +62,9 @@ Hibernate dùng `PhysicalNamingStrategyStandardImpl`, `globally_quoted_identifie
 - `V3__pm_decisions_and_demo_dates.sql`: Bổ sung `TU_CHOI` cho `tblGiayPhepHanhNghe` (`TD-ISS-04`), tách tham số `tblThamSo` (`90,30,7` ngày GPHN, `30` phút CLS nguy kịch, `10` phút sinh hiệu), neo mốc ngày demo hợp lý quanh thời điểm khởi tạo (không đột biến khi restart).
 - `V4__emr_scope_t.sql`: Phạm vi tạm thời `T` (`4` giờ) cho `UC-EMR-34`.
 - `V5__remediation_schema_and_data.sql`: Bổ sung cột toàn vẹn `hashNoiDung` (SHA-256) trên chứng từ ký số, `trangThaiLienThong` (CLS/Đơn thuốc), `ngayTra` cho phiếu mượn (`UC-EMR-33`), `tblThongBao` + `thoiGianQuaHan`/`daGuiThongBaoQuaHan` + unique index chống phát trùng cảnh báo quá hạn, dọn 2 tham số dư cũ (giữ đúng 26 dòng `tblThamSo`), và seed 1 mẫu sự kiện `LOI` cho `UC-SYS-12`.
+- `V6__chuan_hoa_du_lieu_mau_uat.sql`: Chuẩn hóa dữ liệu mẫu theo kết quả UAT.
+- `V7__repair_verified_uat_seed_integrity.sql`: Hiệu chỉnh giờ vào, trạng thái sự kiện HR mẫu và hash chứng từ.
+- `V8__hoan_thien_muon_ho_so_va_trang_thai_tich_hop.sql`: Thêm trường phục vụ phiếu mượn và bàn giao BIL/APT/SCH trên các bảng hiện có.
 
 ---
 
