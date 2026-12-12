@@ -1,5 +1,7 @@
 # Trạng thái triển khai A2 và V6
 
+> Hồ sơ lịch sử theo đợt. Kết quả nghiệm thu mới nhất xem tại [Trạng thái triển khai](../agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
+
 Ngày cập nhật: 2026-12-12
 
 Phạm vi phiên này chỉ gồm A2 và dữ liệu V6, không bao gồm B1–B13, C1–C4 hoặc X1–X3.

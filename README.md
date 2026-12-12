@@ -1,13 +1,13 @@
 # SmartHMS V2 — Hệ thống Quản lý Bệnh viện Thông minh (Bệnh viện Quang Mạnh)
 
-**Trạng thái phát hành:** **`READY FOR TEAM UAT`** *(Phiên bản bàn giao kiểm thử nội bộ nhóm sau Implementation, hai vòng Review độc lập, Remediation và Final Targeted Fix)*
+**Bản bàn giao V2:** `main` đã qua cài mới Docker với DB trống, backend 26/26 và Playwright 12/12. Xem [mốc nghiệm thu và giới hạn](docs/agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
 
 SmartHMS V2 là hệ thống quản trị bệnh viện kiến trúc **Modular Monolith** triển khai mới hoàn toàn theo đặc tả V2 cho **71 Use Case** thuộc 3 phân hệ cốt lõi:
 - **`EMR` (`36` UC: `UC-EMR-01..36`):** Tiếp đón lượt khám, gọi khám/vắng/hủy, sinh hiệu & cảnh báo 10 phút (`UC-EMR-25`), bệnh sử phiên bản bất biến, chẩn đoán ICD-10 & gợi ý ICD-10 tất định (`UC-EMR-36`), cận lâm sàng & cảnh báo nguy kịch 30 phút (`UC-EMR-15`), kê đơn kiểm tra dị ứng/tồn kho PHA & phát hành re-auth SHA-256, nhập viện/y lệnh/chăm sóc/giao ca/hội chẩn/giấy ra viện/chuyển tuyến, trình ký & khóa bệnh án bốn mắt `V4`, bản bổ sung sau khóa, cho mượn, mở hồ sơ khẩn cấp phạm vi tạm thời `T` **4 giờ** (`UC-EMR-34`) và nhật ký truy cập (`UC-EMR-35`).
 - **`HR` (`19` UC: `UC-HR-01..19`):** Hồ sơ nhân viên (che CCCD theo phạm vi), khoa phòng & vị trí việc làm, hợp đồng lao động, giấy phép hành nghề (`CHO_XAC_MINH`, `DA_XAC_MINH`, `TU_CHOI`, `THU_HOI`) & cảnh báo mốc `90 / 30 / 7` ngày, đào tạo liên tục CME, quyết định nhân sự bốn mắt `V4` & đồng bộ sự kiện sang SYS (`NOI-HR-SYS-01`), khen thưởng/kỷ luật, điều chuyển công tác và báo cáo nhân lực CSV.
 - **`SYS` (`16` UC: `UC-SYS-01..13, 15, 16, 20` + `common`):** Xác thực cookie `HttpOnly` + `SameSite=Strict` + CSRF Double-Submit, khóa 5 lần sai, quản lý tài khoản 1-1 với nhân sự, vai trò & lưới phân quyền `R / K / V / V4 / T`, đề nghị & duyệt quyền nhạy cảm `V4`, xử lý sự kiện nhân sự lỗi (`UC-SYS-12`), rà soát quyền định kỳ, nhật ký thao tác append-only (`tblNhatKy`), tham số hệ thống và danh mục dùng chung.
 
-> *(7 phân hệ ngoài phạm vi — `PAT`, `SCH`, `APT`, `PHA`, `ADM`, `BIL`, `IOT` — được giữ nguyên **122 bảng** và **37.962 dòng dữ liệu mẫu** trong PostgreSQL `smarthms`, kèm tầng tra cứu/adapter tối thiểu tại các điểm nối trực tiếp của EMR/HR. Các UC `UC-SYS-14, 17, 18, 19` không thuộc phạm vi triển khai theo `TD-ISS-02`.)*
+> *(7 phân hệ ngoài phạm vi — `PAT`, `SCH`, `APT`, `PHA`, `ADM`, `BIL`, `IOT` — được giữ nguyên **122 bảng** và dữ liệu mẫu do Flyway nạp trong PostgreSQL `smarthms`, kèm tầng tra cứu/adapter tối thiểu tại các điểm nối trực tiếp của EMR/HR. Các UC `UC-SYS-14, 17, 18, 19` không thuộc phạm vi triển khai theo `TD-ISS-02`.)*
 
 ---
 
@@ -16,9 +16,9 @@ SmartHMS V2 là hệ thống quản trị bệnh viện kiến trúc **Modular M
 - **Kiến trúc:** Modular Monolith 5 gói một chiều nghiêm ngặt (`giaodien -> api -> service -> repository -> domain`), ranh giới liên module giao tiếp qua tầng `service` (`common`, `sys`, `hr`, `emr`). Xem chi tiết tại [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Backend:** Java 21, Spring Boot `4.1.3` (Spring Web MVC, Spring Security 7, Spring Data JPA / Hibernate 7, Flyway, Spring Actuator, SpringDoc OpenAPI `3.2.1`).
 - **Frontend:** React `19.0.0`, TypeScript `5.8.2`, Vite `6.2.0`, React Router `7.3.0`.
-- **Database:** PostgreSQL `17.2-alpine`, schema `smarthms`, Flyway migrations `V1`–`V5`.
+- **Database:** PostgreSQL `17.2-alpine`, schema `smarthms`, Flyway migrations `V1`–`V8`.
 - **Web Server / Proxy:** Nginx `1.27.4-alpine` phục vụ SPA tĩnh và reverse-proxy `/api/`, `/swagger-ui/`, `/v3/api-docs` sang Backend qua mạng nội bộ Docker.
-- **Kiểm thử:** JUnit 5 + Testcontainers PostgreSQL `17.2-alpine` (`18/18` PASS), Playwright Chromium E2E (`11/11` PASS).
+- **Kiểm thử:** JUnit 5 + Testcontainers PostgreSQL `17.2-alpine` (`26/26` PASS), Playwright Chromium E2E (`12/12` PASS).
 
 ---
 
@@ -31,11 +31,11 @@ SmartHMS V2 là hệ thống quản trị bệnh viện kiến trúc **Modular M
 
 ### Clone & khởi chạy bằng 1 lệnh duy nhất
 ```bash
-git clone git@github-acc1:phanmanhcuongdev/smart-hospital.git
+git clone --branch main https://github.com/phanmanhcuongdev/smart-hospital.git
 cd smart-hospital
 docker compose up -d --build
 ```
-*(Nếu dùng HTTPS remote từ GitHub, thay URL clone tương ứng; không cần tạo file `.env` hay import SQL thủ công để chạy cấu hình demo mặc định.)*
+Trên DB trống, Flyway tự chạy V1–V8 và nạp dữ liệu mẫu với cấu hình demo mặc định.
 
 Kiểm tra cả 3 container đều đạt trạng thái `(healthy)`:
 ```bash
@@ -71,7 +71,7 @@ docker compose ps
   docker compose down -v
   docker compose up -d --build
   ```
-  > **Cảnh báo:** Cờ `-v` sẽ **xóa vĩnh viễn** PostgreSQL volume (`smarthms_pg_data`) của project hiện tại và khởi tạo lại dữ liệu gốc từ Flyway `V1..V5`. Tuyệt đối không dùng `-v` nếu muốn bảo toàn dữ liệu UAT đang có.
+  > **Cảnh báo:** Cờ `-v` sẽ **xóa vĩnh viễn** PostgreSQL volume (`smarthms_pg_data`) của project hiện tại và khởi tạo lại dữ liệu gốc từ Flyway `V1..V8`. Tuyệt đối không dùng `-v` nếu muốn bảo toàn dữ liệu UAT đang có.
 
 ---
 
@@ -88,7 +88,7 @@ Hệ thống chạy mặc định không cần `.env`. Khi cần tùy biến c�
 *(Yêu cầu máy dev có Java 21 nếu chạy Maven ngoài Docker, Node.js 22+ cho Playwright, và Docker đang bật cho Testcontainers.)*
 
 ```bash
-# 1. Backend Integration & Regression Tests (Testcontainers PostgreSQL 17.2 + Flyway V1..V5)
+# 1. Backend Integration & Regression Tests (Testcontainers PostgreSQL 17.2 + Flyway V1..V8)
 cd backend
 .\mvnw.cmd test
 
@@ -133,10 +133,10 @@ Xem hướng dẫn từng bước cho thành viên nhóm tại [docs/TEAM_HANDOV
 
 - [docs/TEAM_HANDOVER.md](docs/TEAM_HANDOVER.md) — Hướng dẫn nhận bàn giao & thực hiện UAT cho thành viên nhóm.
 - [docs/DEMO_ACCOUNTS.md](docs/DEMO_ACCOUNTS.md) — Tài khoản mẫu đã kiểm chứng thực tế trên PostgreSQL.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Kiến trúc Modular Monolith 5 gói, Flyway `V1..V5`, bảo mật & giới hạn triển khai.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Kiến trúc Modular Monolith 5 gói, Flyway `V1..V8`, bảo mật & giới hạn triển khai.
 - [docs/PRODUCT_STANDARDS.md](docs/PRODUCT_STANDARDS.md) — Bộ 12 tiêu chuẩn kỹ thuật và chất lượng bắt buộc.
 - [docs/USE_CASE_MATRIX.md](docs/USE_CASE_MATRIX.md) — Ma trận theo dõi `71/71` Use Case.
 - [docs/DESIGN_DEVIATIONS.md](docs/DESIGN_DEVIATIONS.md) — Sổ ghi nhận sai khác có kiểm soát (`DEV-001..010`).
 - [docs/TESTING.md](docs/TESTING.md) — Chiến lược kiểm thử, 16 kịch bản rủi ro cao và bằng chứng tự động.
 - [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) — Giới hạn phạm vi và tích hợp mô phỏng.
-- [docs/release/ENGINEERING_COMPLIANCE.md](docs/release/ENGINEERING_COMPLIANCE.md) & [docs/release/RELEASE_STATUS.md](docs/release/RELEASE_STATUS.md) — Báo cáo tuân thủ kỹ thuật và cổng kiểm định phát hành V2.
+- [docs/release/ENGINEERING_COMPLIANCE.md](docs/release/ENGINEERING_COMPLIANCE.md) & [docs/release/RELEASE_STATUS.md](docs/release/RELEASE_STATUS.md) — Hồ sơ lịch sử của đợt kiểm định phát hành trước khi sửa UAT.

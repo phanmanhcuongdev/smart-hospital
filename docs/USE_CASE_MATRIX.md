@@ -4,14 +4,12 @@ Tài liệu này theo dõi trạng thái triển khai và kiểm thử của đ�
 
 ---
 
-## 1. Tổng hợp Trạng thái (Release V2 Sau Final Targeted Fix · `71/71` UC)
+## 1. Tổng hợp trạng thái bản bàn giao V2
 
-> **Phân biệt rõ trạng thái kiểm chứng (Trung thực, không gộp):**
-> - **Đã triển khai (`IMPLEMENTED`):** **`71 / 71`** (`36` EMR + `19` HR + `16` SYS).
-> - **Đã tự kiểm thử tự động (`PASSED`):** **`18/18` Backend Integration & Regression Tests** (Testcontainers PostgreSQL 17.2 + Flyway `V1..V5`), **`npm run build`**, **`11/11` Playwright E2E** trên stack Docker cô lập.
-> - **Đã review độc lập (`docs/regression-review/`):** **`69/71` UC** đạt `FULLY_IMPLEMENTED` tại đợt hậu kiểm độc lập; riêng **`UC-EMR-12`** và **`UC-EMR-26`** (cùng `NRV-001..NRV-005`) được khắc phục bổ sung ở đợt [FINAL_FIX_STATUS.md](final-fix/FINAL_FIX_STATUS.md) và đã qua tự kiểm thử hồi quy của Coding Agent, **chưa** mở vòng review độc lập thứ ba.
-> - **UAT của thành viên nhóm:** **Chưa thực hiện** — giữ trống tại [TEAM_UAT_CHECKLIST.md](regression-review/TEAM_UAT_CHECKLIST.md).
-> - **Tích hợp mô phỏng (`TD-ISS-05`):** Gợi ý ICD-10 tất định (`UC-EMR-36`), `LIS/PACS`, `Đơn thuốc QG`, `BHYT/VNeID`, `ADM` tiếp nhận tối thiểu, tồn kho `PHA` fallback `"Chưa rõ tồn"`, chữ ký re-auth + SHA-256, OTP `UC-SYS-03` (`prod` ẩn preview).
+> - **Đã triển khai:** giữ phạm vi **71/71 UC** (36 EMR, 19 HR, 16 SYS).
+> - **Kết quả nghiệm thu 12/12/2026:** Docker mới với DB trống áp dụng Flyway `V1–V8` và restart đạt. Backend **26/26** và Playwright **12/12** đạt trên bản bàn giao. Xem [Trạng thái triển khai](agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
+> - **Phạm vi bằng chứng:** số lượng test là số ca tự động, còn các dòng UC dưới đây mô tả phạm vi đã triển khai và cách kiểm tương ứng. [Checklist UAT](regression-review/TEAM_UAT_CHECKLIST.md) là mẫu để từng thành viên ghi kết quả của đợt mình thực hiện.
+> - **Tích hợp tối thiểu và mô phỏng:** xem [Giới hạn hiện tại](KNOWN_ISSUES.md). BIL/APT và SCH có gói bàn giao và trạng thái chờ. Gửi thật và retry tới hệ thống nhận vẫn chưa xác minh.
 
 | Module | Tổng UC | `NOT_STARTED` | `IN_PROGRESS` | `IMPLEMENTED` | `BLOCKED` | Kiểm thử `PASSED` |
 |---|---:|---:|---:|---:|---:|---:|

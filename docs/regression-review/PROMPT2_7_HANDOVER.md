@@ -1,5 +1,7 @@
 # Prompt 2–7 implementation handoff (2026-12-12)
 
+> Hồ sơ lịch sử theo đợt. Kết quả nghiệm thu mới nhất xem tại [Trạng thái triển khai](../agent/IMPLEMENTATION_STATUS.md#1-tổng-quan-tiến-độ-hiện-tại).
+
 ## Scope and execution status
 
 This handoff covers Prompt 2 through Prompt 7 only. Prompt 1 work (A2, V6 and V7) was present before this turn and retained. The current turn changed application code, frontend code, migration V8 and documentation only. Tests, builds, Docker, database migrations, runtime checks and UAT were **not run** in this turn; results below are implementation notes, not verification claims.
