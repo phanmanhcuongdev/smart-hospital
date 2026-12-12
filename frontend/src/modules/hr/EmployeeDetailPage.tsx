@@ -9,7 +9,7 @@ import {
   FileSignature,
   Plus,
   ShieldCheck,
-  X,
+  Users,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../common/auth/AuthContext';
@@ -17,6 +17,17 @@ import { ConfirmModal } from '../../common/components/ConfirmModal';
 import { SearchableAutocomplete } from '../../common/components/SearchableAutocomplete';
 import { ErrorState, LoadingState, StatusBadge, ToastBanner } from '../../common/components/StateViews';
 import { hrApi } from './hrApi';
+import { HrModal } from './HrModal';
+import { FileScanField } from './FileScanField';
+import {
+  nhanGioiTinh,
+  nhanLoaiHopDong,
+  nhanLoaiKhenThuongKyLuat,
+  nhanTrangThaiGiayPhep,
+  nhanTrangThaiHopDong,
+  nhanTrangThaiKhenThuongKyLuat,
+  nhanTrangThaiNhanVien,
+} from './hrLabels';
 import {
   GiayPhepPhanHoi,
   KhenThuongKyLuatPhanHoi,
@@ -50,6 +61,7 @@ export function EmployeeDetailPage() {
   const [tuNgayHd, setTuNgayHd] = useState(() => new Date().toISOString().slice(0, 10));
   const [denNgayHd, setDenNgayHd] = useState('');
   const [hopDongGocId, setHopDongGocId] = useState('');
+  const [fileScanHd, setFileScanHd] = useState('');
   const [terminateTargetId, setTerminateTargetId] = useState<string | null>(null);
 
   // License modal & verify confirm
@@ -59,6 +71,7 @@ export function EmployeeDetailPage() {
   const [noiCap, setNoiCap] = useState('Sở Y tế Hà Nội');
   const [ngayCap, setNgayCap] = useState(() => new Date().toISOString().slice(0, 10));
   const [ngayHetHan, setNgayHetHan] = useState('');
+  const [fileScanGp, setFileScanGp] = useState('');
   const [verifyTarget, setVerifyTarget] = useState<{ gp: GiayPhepPhanHoi; status: TrangThaiGiayPhep } | null>(null);
 
   // CME modal
@@ -69,6 +82,17 @@ export function EmployeeDetailPage() {
   const [denNgayCme, setDenNgayCme] = useState('');
   const [soTiet, setSoTiet] = useState('8');
   const [soChungChi, setSoChungChi] = useState('');
+  const [fileScanCme, setFileScanCme] = useState('');
+
+  // CME theo lớp (BUG-HR-21)
+  const [cmeLopOpen, setCmeLopOpen] = useState(false);
+  const [maNvDanhSach, setMaNvDanhSach] = useState('');
+  const [tenKhoaHocLop, setTenKhoaHocLop] = useState('');
+  const [donViDaoTaoLop, setDonViDaoTaoLop] = useState('');
+  const [ngayBatDauLop, setNgayBatDauLop] = useState(() => new Date().toISOString().slice(0, 10));
+  const [ngayKetThucLop, setNgayKetThucLop] = useState('');
+  const [soTietLop, setSoTietLop] = useState('8');
+  const [fileScanCmeLop, setFileScanCmeLop] = useState('');
 
   // Reward/Discipline modal
   const [ktOpen, setKtOpen] = useState(false);
@@ -77,6 +101,7 @@ export function EmployeeDetailPage() {
   const [soQuyetDinhKt, setSoQuyetDinhKt] = useState('');
   const [ngayQuyetDinhKt, setNgayQuyetDinhKt] = useState(() => new Date().toISOString().slice(0, 10));
   const [lyDoKt, setLyDoKt] = useState('');
+  const [fileScanKt, setFileScanKt] = useState('');
   const [duyetKtTarget, setDuyetKtTarget] = useState<{ kt: KhenThuongKyLuatPhanHoi; pheDuyet: boolean } | null>(null);
 
   // Transfer modal
@@ -132,11 +157,13 @@ export function EmployeeDetailPage() {
         tuNgay: tuNgayHd,
         denNgay: denNgayHd || undefined,
         hopDongGocId: hopDongGocId || undefined,
+        fileScan: fileScanHd || undefined,
       });
       setHdOpen(false);
       setSoHopDong('');
       setDenNgayHd('');
       setHopDongGocId('');
+      setFileScanHd('');
       setToast({ type: 'success', message: 'Đã lưu hợp đồng lao động.' });
       await loadDetail();
     } catch (err) {
@@ -176,11 +203,13 @@ export function EmployeeDetailPage() {
         noiCap: noiCap.trim() || undefined,
         ngayCap,
         ngayHetHan: ngayHetHan || undefined,
+        fileScan: fileScanGp || undefined,
       });
       setGpOpen(false);
       setSoGiayPhep('');
       setPhamViHanhNghe('');
       setNgayHetHan('');
+      setFileScanGp('');
       setToast({ type: 'success', message: 'Đã ghi giấy phép hành nghề ở trạng thái chờ xác minh.' });
       await loadDetail();
     } catch (err) {
@@ -222,15 +251,72 @@ export function EmployeeDetailPage() {
         denNgay: denNgayCme || undefined,
         soTiet: parsedTiet,
         soChungChi: soChungChi.trim() || undefined,
+        fileScan: fileScanCme || undefined,
       });
       setCmeOpen(false);
       setTenKhoaHoc('');
       setDonViToChuc('');
       setSoChungChi('');
+      setFileScanCme('');
       setToast({ type: 'success', message: 'Đã ghi nhận đào tạo liên tục CME.' });
       await loadDetail();
     } catch (err) {
       setToast({ type: 'error', message: err instanceof Error ? err.message : 'Ghi đào tạo CME thất bại.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /**
+   * Người thực hiện: Trần Hoàng Nam
+   * Mục đích: Ghi đào tạo CME theo lớp cho nhiều nhân viên theo danh sách mã (BUG-HR-21)
+   */
+  const handleSaveCmeLop = async (e: FormEvent) => {
+    e.preventDefault();
+    const danhSach = Array.from(new Set(maNvDanhSach.split(/[\s,;]+/).map((m) => m.trim()).filter(Boolean)));
+    const parsedTiet = Number(soTietLop);
+    if (danhSach.length === 0 || !tenKhoaHocLop.trim() || !Number.isFinite(parsedTiet) || parsedTiet <= 0) {
+      setToast({ type: 'error', message: 'Vui lòng nhập danh sách mã nhân viên, tên khóa học và số tiết CME hợp lệ (> 0).' });
+      return;
+    }
+    if (danhSach.length > 200) {
+      setToast({ type: 'error', message: 'Một lớp CME ghi tối đa 200 học viên.' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      // Backend nhận nhanVienId: tra cứu từng mã nhân viên sang id, khớp đúng mã
+      const danhSachHocVien: Array<{ nhanVienId: string }> = [];
+      const khongTimThay: string[] = [];
+      for (const ma of danhSach) {
+        const res = await hrApi.danhSachNhanVien({ tuKhoa: ma, trang: 0, kichThuoc: 5 });
+        const nv = res.danhSach.find((item) => item.maNhanVien.toLowerCase() === ma.toLowerCase());
+        if (nv) danhSachHocVien.push({ nhanVienId: nv.id });
+        else khongTimThay.push(ma);
+      }
+      if (khongTimThay.length > 0) {
+        setToast({ type: 'error', message: `Không tìm thấy mã nhân viên: ${khongTimThay.join(', ')}.` });
+        return;
+      }
+      const ketQua = await hrApi.ghiDaoTaoTheoLop({
+        tenKhoaHoc: tenKhoaHocLop.trim(),
+        donViToChuc: donViDaoTaoLop.trim() || undefined,
+        tuNgay: ngayBatDauLop,
+        denNgay: ngayKetThucLop || undefined,
+        soTiet: parsedTiet,
+        fileScan: fileScanCmeLop || undefined,
+        danhSachHocVien,
+      });
+      setCmeLopOpen(false);
+      setMaNvDanhSach('');
+      setTenKhoaHocLop('');
+      setDonViDaoTaoLop('');
+      setNgayKetThucLop('');
+      setFileScanCmeLop('');
+      setToast({ type: 'success', message: `Đã ghi đào tạo CME theo lớp cho ${ketQua.soHocVien} nhân viên.` });
+      await loadDetail();
+    } catch (err) {
+      setToast({ type: 'error', message: err instanceof Error ? err.message : 'Ghi đào tạo CME theo lớp thất bại.' });
     } finally {
       setSubmitting(false);
     }
@@ -251,11 +337,13 @@ export function EmployeeDetailPage() {
         soQuyetDinh: soQuyetDinhKt.trim(),
         ngayQuyetDinh: ngayQuyetDinhKt,
         lyDo: lyDoKt.trim(),
+        fileScan: fileScanKt || undefined,
       });
       setKtOpen(false);
       setHinhThuc('');
       setSoQuyetDinhKt('');
       setLyDoKt('');
+      setFileScanKt('');
       setToast({ type: 'success', message: 'Đã lưu quyết định khen thưởng / kỷ luật.' });
       await loadDetail();
     } catch (err) {
@@ -346,15 +434,7 @@ export function EmployeeDetailPage() {
         </div>
         <div className="inline-actions">
           <StatusBadge
-            label={
-              nv.trangThai === 'DANG_LAM_VIEC'
-                ? 'Đang làm việc'
-                : nv.trangThai === 'TAM_DINH_CHI'
-                  ? 'Tạm đình chỉ'
-                  : nv.trangThai === 'DA_NGHI_VIEC'
-                    ? 'Đã nghỉ việc'
-                    : 'Chờ nhận việc'
-            }
+            label={nhanTrangThaiNhanVien(nv.trangThai)}
             tone={
               nv.trangThai === 'DANG_LAM_VIEC'
                 ? 'success'
@@ -380,7 +460,7 @@ export function EmployeeDetailPage() {
         <div className="form-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
           <div>
             <div className="muted-text">Ngày sinh / Giới tính</div>
-            <strong>{nv.ngaySinh} ({nv.gioiTinh === 'NAM' ? 'Nam' : 'Nữ'})</strong>
+            <strong>{nv.ngaySinh} ({nhanGioiTinh(nv.gioiTinh)})</strong>
           </div>
           <div>
             <div className="muted-text">Số CCCD</div>
@@ -472,8 +552,8 @@ export function EmployeeDetailPage() {
                   ) : detail.lichSuTrangThai.map((ls) => (
                     <tr key={ls.id}>
                       <td>{new Date(ls.thoiDiem).toLocaleString('vi-VN')}</td>
-                      <td><StatusBadge label={ls.trangThaiCu} tone="neutral" /></td>
-                      <td><StatusBadge label={ls.trangThaiMoi} tone="info" /></td>
+                      <td><StatusBadge label={nhanTrangThaiNhanVien(ls.trangThaiCu)} tone="neutral" /></td>
+                      <td><StatusBadge label={nhanTrangThaiNhanVien(ls.trangThaiMoi)} tone="info" /></td>
                       <td>{ls.soQuyetDinh || '-'}</td>
                     </tr>
                   ))}
@@ -513,13 +593,16 @@ export function EmployeeDetailPage() {
                   <tr><td colSpan={7} className="muted-text">Chưa có hợp đồng lao động.</td></tr>
                 ) : detail.hopDong.map((hd) => (
                   <tr key={hd.id}>
-                    <td><code>{hd.soHopDong}</code></td>
-                    <td>{hd.loaiHopDong === 'KHONG_XAC_DINH_THOI_HAN' ? 'Không xác định thời hạn' : 'Xác định thời hạn'}</td>
+                    <td>
+                      <code>{hd.soHopDong}</code>
+                      {hd.fileScan && <div className="muted-text">Scan: {hd.fileScan}</div>}
+                    </td>
+                    <td>{nhanLoaiHopDong(hd.loaiHopDong)}</td>
                     <td>{hd.ngayKy}</td>
                     <td>{hd.tuNgay} → {hd.denNgay || 'Vô thời hạn'}</td>
                     <td>
                       <StatusBadge
-                        label={hd.trangThai}
+                        label={nhanTrangThaiHopDong(hd.trangThai)}
                         tone={hd.trangThai === 'HIEU_LUC' ? 'success' : hd.trangThai === 'CHAM_DUT' ? 'danger' : 'warning'}
                       />
                     </td>
@@ -583,12 +666,15 @@ export function EmployeeDetailPage() {
                     <tr><td colSpan={5} className="muted-text">Chưa có giấy phép hành nghề.</td></tr>
                   ) : detail.giayPhep.map((gp) => (
                     <tr key={gp.id}>
-                      <td><code>{gp.soGiayPhep}</code></td>
+                      <td>
+                        <code>{gp.soGiayPhep}</code>
+                        {gp.fileScan && <div className="muted-text">Scan: {gp.fileScan}</div>}
+                      </td>
                       <td>{gp.phamViHanhNghe}</td>
                       <td>{gp.ngayCap} → {gp.ngayHetHan || 'Không thời hạn'}</td>
                       <td>
                         <StatusBadge
-                          label={gp.trangThaiXacMinh}
+                          label={nhanTrangThaiGiayPhep(gp.trangThaiXacMinh)}
                           tone={
                             gp.trangThaiXacMinh === 'DA_XAC_MINH'
                               ? 'success'
@@ -644,10 +730,23 @@ export function EmployeeDetailPage() {
                 <BookOpen size={18} /> Đào tạo liên tục CME · Tổng tích lũy: {detail.tongSoTietCme} tiết (UC-HR-13)
               </h2>
               {hasPerm('HR-13') && (
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => setCmeOpen(true)}>
-                  <Plus size={15} />
-                  <span>Ghi đào tạo CME</span>
-                </button>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setMaNvDanhSach(nv.maNhanVien);
+                      setCmeLopOpen(true);
+                    }}
+                  >
+                    <Users size={15} />
+                    <span>Ghi CME theo lớp</span>
+                  </button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setCmeOpen(true)}>
+                    <Plus size={15} />
+                    <span>Ghi đào tạo CME</span>
+                  </button>
+                </div>
               )}
             </div>
             <div className="table-wrap">
@@ -666,7 +765,10 @@ export function EmployeeDetailPage() {
                     <tr><td colSpan={5} className="muted-text">Chưa có khóa đào tạo CME nào được ghi nhận.</td></tr>
                   ) : detail.daoTao.map((dt) => (
                     <tr key={dt.id}>
-                      <td><strong>{dt.tenKhoaHoc}</strong></td>
+                      <td>
+                      <strong>{dt.tenKhoaHoc}</strong>
+                      {dt.fileScan && <div className="muted-text">Scan: {dt.fileScan}</div>}
+                    </td>
                       <td>{dt.donViToChuc || '-'}</td>
                       <td>{dt.tuNgay}{dt.denNgay ? ` → ${dt.denNgay}` : ''}</td>
                       <td><strong>{dt.soTiet}</strong></td>
@@ -712,24 +814,21 @@ export function EmployeeDetailPage() {
                   <tr key={kt.id}>
                     <td>
                       <StatusBadge
-                        label={kt.loai === 'KHEN_THUONG' ? 'Khen thưởng' : 'Kỷ luật'}
+                        label={nhanLoaiKhenThuongKyLuat(kt.loai)}
                         tone={kt.loai === 'KHEN_THUONG' ? 'success' : 'danger'}
                       />
                     </td>
-                    <td><strong>{kt.hinhThuc}</strong></td>
+                    <td>
+                      <strong>{kt.hinhThuc}</strong>
+                      {kt.fileScan && <div className="muted-text">Scan: {kt.fileScan}</div>}
+                    </td>
                     <td><code>{kt.soQuyetDinh}</code></td>
                     <td>{kt.ngayQuyetDinh}</td>
                     <td>{kt.lyDo}</td>
                     <td>{kt.tenNguoiKy || '-'}</td>
                     <td>
                       <StatusBadge
-                        label={
-                          kt.trangThai === 'DA_DUYET'
-                            ? 'Đã duyệt'
-                            : kt.trangThai === 'TU_CHOI'
-                              ? 'Từ chối'
-                              : 'Chờ duyệt'
-                        }
+                        label={nhanTrangThaiKhenThuongKyLuat(kt.trangThai)}
                         tone={kt.trangThai === 'DA_DUYET' ? 'success' : kt.trangThai === 'TU_CHOI' ? 'danger' : 'warning'}
                       />
                       {kt.trangThai === 'TU_CHOI' && kt.lyDoTuChoi && (
@@ -768,12 +867,7 @@ export function EmployeeDetailPage() {
       )}
 
       {hdOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>{hopDongGocId ? 'Gia hạn hợp đồng lao động' : 'Thêm hợp đồng lao động'}</h3>
-              <button type="button" className="icon-btn" onClick={() => setHdOpen(false)}><X size={18} /></button>
-            </div>
+        <HrModal title={hopDongGocId ? 'Gia hạn hợp đồng lao động' : 'Thêm hợp đồng lao động'} onClose={() => setHdOpen(false)}>
             <form onSubmit={(e) => void handleSaveContract(e)} className="modal-body">
               <div className="form-grid">
                 <div className="form-group">
@@ -801,23 +895,18 @@ export function EmployeeDetailPage() {
                     <input type="date" className="form-control" value={denNgayHd} onChange={(e) => setDenNgayHd(e.target.value)} />
                   </div>
                 )}
+                <FileScanField value={fileScanHd} onChange={setFileScanHd} label="Tệp scan hợp đồng (PDF/ảnh)" />
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setHdOpen(false)}>Hủy</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>Lưu hợp đồng</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       {gpOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Ghi giấy phép hành nghề</h3>
-              <button type="button" className="icon-btn" onClick={() => setGpOpen(false)}><X size={18} /></button>
-            </div>
+        <HrModal title="Ghi giấy phép hành nghề" onClose={() => setGpOpen(false)}>
             <form onSubmit={(e) => void handleSaveLicense(e)} className="modal-body">
               <div className="form-grid">
                 <div className="form-group">
@@ -840,23 +929,18 @@ export function EmployeeDetailPage() {
                   <label className="form-label">Ngày hết hạn</label>
                   <input type="date" className="form-control" value={ngayHetHan} onChange={(e) => setNgayHetHan(e.target.value)} />
                 </div>
+                <FileScanField value={fileScanGp} onChange={setFileScanGp} label="Tệp scan giấy phép (PDF/ảnh)" />
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setGpOpen(false)}>Hủy</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>Lưu giấy phép</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       {cmeOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Ghi nhận đào tạo liên tục (CME)</h3>
-              <button type="button" className="icon-btn" onClick={() => setCmeOpen(false)}><X size={18} /></button>
-            </div>
+        <HrModal title="Ghi nhận đào tạo liên tục (CME)" onClose={() => setCmeOpen(false)}>
             <form onSubmit={(e) => void handleSaveCme(e)} className="modal-body">
               <div className="form-grid">
                 <div className="form-group" style={{ gridColumn: '1 / -1' }}>
@@ -883,23 +967,65 @@ export function EmployeeDetailPage() {
                   <label className="form-label">Số chứng chỉ</label>
                   <input type="text" className="form-control" value={soChungChi} onChange={(e) => setSoChungChi(e.target.value)} />
                 </div>
+                <FileScanField value={fileScanCme} onChange={setFileScanCme} label="Tệp scan chứng chỉ CME (PDF/ảnh)" />
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setCmeOpen(false)}>Hủy</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>Lưu đào tạo CME</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
+      )}
+
+      {cmeLopOpen && (
+        <HrModal title="Ghi đào tạo CME theo lớp" onClose={() => setCmeLopOpen(false)}>
+          <form onSubmit={(e) => void handleSaveCmeLop(e)} className="modal-body">
+            <div className="form-grid">
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="form-label">Danh sách mã nhân viên <span className="required">*</span></label>
+                <textarea
+                  className="form-control"
+                  rows={4}
+                  value={maNvDanhSach}
+                  onChange={(e) => setMaNvDanhSach(e.target.value)}
+                  placeholder="Mỗi mã một dòng, hoặc cách nhau bằng dấu phẩy. Ví dụ: NV001, NV002"
+                />
+                <div className="muted-text" style={{ marginTop: 6 }}>
+                  Đã nhập {Array.from(new Set(maNvDanhSach.split(/[\s,;]+/).filter(Boolean))).length} mã nhân viên.
+                </div>
+              </div>
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="form-label">Tên khóa học <span className="required">*</span></label>
+                <input type="text" className="form-control" value={tenKhoaHocLop} onChange={(e) => setTenKhoaHocLop(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Đơn vị đào tạo</label>
+                <input type="text" className="form-control" value={donViDaoTaoLop} onChange={(e) => setDonViDaoTaoLop(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Số tiết CME <span className="required">*</span></label>
+                <input type="number" min={1} className="form-control" value={soTietLop} onChange={(e) => setSoTietLop(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Ngày bắt đầu</label>
+                <input type="date" className="form-control" value={ngayBatDauLop} onChange={(e) => setNgayBatDauLop(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Ngày kết thúc</label>
+                <input type="date" className="form-control" value={ngayKetThucLop} onChange={(e) => setNgayKetThucLop(e.target.value)} />
+              </div>
+              <FileScanField value={fileScanCmeLop} onChange={setFileScanCmeLop} label="Tệp scan chứng chỉ CME (PDF/ảnh)" />
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn btn-secondary" onClick={() => setCmeLopOpen(false)}>Hủy</button>
+              <button type="submit" className="btn btn-primary" disabled={submitting}>Lưu CME theo lớp</button>
+            </div>
+          </form>
+        </HrModal>
       )}
 
       {ktOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Ghi khen thưởng / kỷ luật</h3>
-              <button type="button" className="icon-btn" onClick={() => setKtOpen(false)}><X size={18} /></button>
-            </div>
+        <HrModal title="Ghi khen thưởng / kỷ luật" onClose={() => setKtOpen(false)}>
             <form onSubmit={(e) => void handleSaveReward(e)} className="modal-body">
               <div className="form-grid">
                 <div className="form-group">
@@ -925,23 +1051,18 @@ export function EmployeeDetailPage() {
                   <label className="form-label">Lý do <span className="required">*</span></label>
                   <textarea className="form-control" rows={3} value={lyDoKt} onChange={(e) => setLyDoKt(e.target.value)} />
                 </div>
+                <FileScanField value={fileScanKt} onChange={setFileScanKt} label="Tệp scan quyết định (PDF/ảnh)" />
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setKtOpen(false)}>Hủy</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>Lưu quyết định</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       {dcOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Điều chuyển công tác (UC-HR-18)</h3>
-              <button type="button" className="icon-btn" onClick={() => setDcOpen(false)}><X size={18} /></button>
-            </div>
+        <HrModal title="Điều chuyển công tác (UC-HR-18)" onClose={() => setDcOpen(false)}>
             <form onSubmit={(e) => void handleTransfer(e)} className="modal-body">
               <div className="form-grid">
                 <SearchableAutocomplete
@@ -982,8 +1103,7 @@ export function EmployeeDetailPage() {
                 <button type="submit" className="btn btn-primary" disabled={submitting}>Xác nhận điều chuyển</button>
               </div>
             </form>
-          </div>
-        </div>
+        </HrModal>
       )}
 
       <ConfirmModal

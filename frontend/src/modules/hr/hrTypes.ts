@@ -173,3 +173,19 @@ export interface BaoCaoNhanLucPhanHoi {
   theoKhoa: Array<{ ten: string; soLuong: number }>;
   theoViTri: Array<{ ten: string; soLuong: number }>;
 }
+
+export interface DaoTaoTheoLopYeuCau {
+  tenKhoaHoc: string;
+  donViToChuc?: string;
+  tuNgay: string;
+  denNgay?: string;
+  soTiet: number;
+  fileScan?: string;
+  danhSachHocVien: Array<{ nhanVienId: string; soChungChi?: string }>;
+}
+
+export interface DaoTaoTheoLopPhanHoi {
+  tenKhoaHoc: string;
+  soHocVien: number;
+  danhSachHocVien: unknown[];
+}

@@ -98,6 +98,21 @@ public final class HrPhanHoiDto {
         String fileScan
     ) {}
 
+    public record DaoTaoHocVienPhanHoi(
+        UUID daoTaoId,
+        UUID nhanVienId,
+        String maNhanVien,
+        String hoTenNhanVien,
+        Integer soTiet,
+        String soChungChi
+    ) {}
+
+    public record DaoTaoTheoLopPhanHoi(
+        String tenKhoaHoc,
+        int soHocVien,
+        List<DaoTaoHocVienPhanHoi> danhSachHocVien
+    ) {}
+
     public record KhenThuongKyLuatPhanHoi(
         UUID id,
         KhenThuongKyLuat.Loai loai,

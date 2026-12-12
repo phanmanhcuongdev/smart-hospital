@@ -18,6 +18,14 @@ public interface HopDongLaoDongRepository extends JpaRepository<HopDongLaoDong, 
 
     boolean existsBySoHopDong(String soHopDong);
 
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Liệt kê hợp đồng theo trạng thái có ngày kết thúc trong khoảng để sinh thông báo tự động sắp hết hạn (BUG-HR-20)
+     */
+    @EntityGraph(attributePaths = {"nhanVien"})
+    List<HopDongLaoDong> findByTrangThaiAndDenNgayBetweenOrderByDenNgayAsc(
+        HopDongLaoDong.TrangThai trangThai, java.time.LocalDate tuNgay, java.time.LocalDate denNgay);
+
     boolean existsByNhanVienId(UUID nhanVienId);
 
     boolean existsByNhanVienIdAndTrangThaiAndTuNgayLessThanEqualAndDenNgayGreaterThanEqual(

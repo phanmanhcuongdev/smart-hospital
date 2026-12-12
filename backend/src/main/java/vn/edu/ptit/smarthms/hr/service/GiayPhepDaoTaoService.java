@@ -2,11 +2,14 @@ package vn.edu.ptit.smarthms.hr.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.smarthms.common.api.NgoaiLeHeThong;
 import vn.edu.ptit.smarthms.common.api.TrangPhanHoi;
 import vn.edu.ptit.smarthms.common.audit.NhatKyHoatDongService;
+import vn.edu.ptit.smarthms.common.domain.ThongBao;
+import vn.edu.ptit.smarthms.common.repository.ThongBaoRepository;
 import vn.edu.ptit.smarthms.common.security.HmsUserPrincipal;
 import vn.edu.ptit.smarthms.common.security.KiemTraQuyenService;
 import vn.edu.ptit.smarthms.hr.api.dto.HrPhanHoiDto;
@@ -23,10 +26,14 @@ import vn.edu.ptit.smarthms.sys.domain.NhatKy;
 import vn.edu.ptit.smarthms.sys.repository.ThamSoRepository;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 
@@ -44,6 +51,7 @@ public class GiayPhepDaoTaoService {
     private final GiayPhepHanhNgheRepository giayPhepRepository;
     private final DaoTaoLienTucRepository daoTaoRepository;
     private final ThamSoRepository thamSoRepository;
+    private final ThongBaoRepository thongBaoRepository;
     private final KiemTraQuyenService kiemTraQuyenService;
     private final NhatKyHoatDongService nhatKyService;
 
@@ -53,6 +61,7 @@ public class GiayPhepDaoTaoService {
         GiayPhepHanhNgheRepository giayPhepRepository,
         DaoTaoLienTucRepository daoTaoRepository,
         ThamSoRepository thamSoRepository,
+        ThongBaoRepository thongBaoRepository,
         KiemTraQuyenService kiemTraQuyenService,
         NhatKyHoatDongService nhatKyService
     ) {
@@ -61,6 +70,7 @@ public class GiayPhepDaoTaoService {
         this.giayPhepRepository = giayPhepRepository;
         this.daoTaoRepository = daoTaoRepository;
         this.thamSoRepository = thamSoRepository;
+        this.thongBaoRepository = thongBaoRepository;
         this.kiemTraQuyenService = kiemTraQuyenService;
         this.nhatKyService = nhatKyService;
     }
@@ -280,6 +290,101 @@ public class GiayPhepDaoTaoService {
 
     /**
      * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Lập lịch hằng ngày 06:00 Asia/Ho_Chi_Minh sinh thông báo giấy phép/hợp đồng sắp hết hạn (BUG-HR-20)
+     */
+    @Scheduled(cron = "0 0 6 * * *", zone = "Asia/Ho_Chi_Minh")
+    @Transactional
+    public void thongBaoHetHanHangNgay() {
+        sinhThongBaoHetHan(LocalDate.now(VN_ZONE));
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Sinh ThongBao cho giấy phép DA_XAC_MINH và hợp đồng HIEU_LUC sắp hết hạn trong mốc cấu hình, chống trùng theo đối tượng + người nhận + mốc; người nhận là chính nhân viên vì entity ThongBao chỉ gắn giấy phép/cảnh báo và nguoiNhan (hợp đồng ghi loại HOP_DONG, không gắn giấy phép, nội dung chứa số hợp đồng) (BUG-HR-20)
+     */
+    @Transactional
+    public int sinhThongBaoHetHan(LocalDate ngayChay) {
+        if (ngayChay == null) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày chạy sinh thông báo hết hạn không được để trống.");
+        }
+        List<Integer> mocList = docMocCanhBao();
+        int maxMoc = mocList.stream().mapToInt(Integer::intValue).max().orElse(90);
+        LocalDate denNgay = ngayChay.plusDays(maxMoc);
+        OffsetDateTime thoiGianGui = OffsetDateTime.now(VN_ZONE);
+        int soTaoMoi = 0;
+
+        for (GiayPhepHanhNghe gp : giayPhepRepository
+                .findByTrangThaiXacMinhAndNgayHetHanBetweenOrderByNgayHetHanAsc(
+                    GiayPhepHanhNghe.TrangThaiXacMinh.DA_XAC_MINH, ngayChay, denNgay)) {
+            long conLai = ChronoUnit.DAYS.between(ngayChay, gp.getNgayHetHan());
+            Integer moc = mocApDung(conLai, mocList);
+            if (moc == null || thongBaoRepository
+                    .existsByGiayPhepHanhNgheIdAndNguoiNhanIdAndMocNgayAndLoaiThongBao(
+                        gp.getId(), gp.getNhanVien().getId(), moc, "GIAY_PHEP")) {
+                continue;
+            }
+            ThongBao tb = new ThongBao();
+            tb.setGiayPhepHanhNghe(gp);
+            tb.setMocNgay(moc);
+            tb.setNguoiNhan(gp.getNhanVien());
+            tb.setThoiGianGui(thoiGianGui);
+            tb.setDaDoc(false);
+            tb.setLoaiThongBao("GIAY_PHEP");
+            tb.setNoiDung("Giấy phép hành nghề " + gp.getSoGiayPhep() + " của "
+                + gp.getNhanVien().getHoTen() + " (" + gp.getNhanVien().getMaNhanVien()
+                + ") sắp hết hạn ngày " + gp.getNgayHetHan() + " (mốc cảnh báo " + moc + " ngày).");
+            thongBaoRepository.save(tb);
+            soTaoMoi++;
+        }
+
+        for (HopDongLaoDong hd : hopDongRepository
+                .findByTrangThaiAndDenNgayBetweenOrderByDenNgayAsc(
+                    HopDongLaoDong.TrangThai.HIEU_LUC, ngayChay, denNgay)) {
+            long conLai = ChronoUnit.DAYS.between(ngayChay, hd.getDenNgay());
+            Integer moc = mocApDung(conLai, mocList);
+            if (moc == null) {
+                continue;
+            }
+            // Entity ThongBao không có cột hợp đồng: đối tượng xác định bằng nội dung cố định
+            // (số hợp đồng + ngày hết hạn + mốc), không chứa số ngày còn lại để chống trùng ổn định.
+            String noiDung = "Hợp đồng lao động " + hd.getSoHopDong() + " của "
+                + hd.getNhanVien().getHoTen() + " (" + hd.getNhanVien().getMaNhanVien()
+                + ") sắp hết hạn ngày " + hd.getDenNgay() + " (mốc cảnh báo " + moc + " ngày).";
+            if (thongBaoRepository.existsByLoaiThongBaoAndNguoiNhanIdAndMocNgayAndNoiDung(
+                    "HOP_DONG", hd.getNhanVien().getId(), moc, noiDung)) {
+                continue;
+            }
+            ThongBao tb = new ThongBao();
+            tb.setMocNgay(moc);
+            tb.setNguoiNhan(hd.getNhanVien());
+            tb.setThoiGianGui(thoiGianGui);
+            tb.setDaDoc(false);
+            tb.setLoaiThongBao("HOP_DONG");
+            tb.setNoiDung(noiDung);
+            thongBaoRepository.save(tb);
+            soTaoMoi++;
+        }
+        return soTaoMoi;
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Chọn mốc cảnh báo nhỏ nhất còn bao phủ số ngày còn lại, trả null khi ngoài mọi mốc cấu hình (BUG-HR-20)
+     */
+    private Integer mocApDung(long soNgayConLai, List<Integer> mocSorted) {
+        if (soNgayConLai < 0) {
+            return null;
+        }
+        for (int moc : mocSorted) {
+            if (soNgayConLai <= moc) {
+                return moc;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
      * Mục đích: Ghi nhận khóa đào tạo liên tục và chứng chỉ CME của nhân viên (UC-HR-13)
      */
     @Transactional
@@ -291,19 +396,76 @@ public class GiayPhepDaoTaoService {
             throw NgoaiLeHeThong.loiNghiepVu("Ngày kết thúc khóa học không được nhỏ hơn ngày bắt đầu.");
         }
 
-        DaoTaoLienTuc dt = new DaoTaoLienTuc();
-        dt.setNhanVien(nv);
-        dt.setTenKhoaHoc(yeuCau.tenKhoaHoc().trim());
-        dt.setDonViToChuc(yeuCau.donViToChuc() != null ? yeuCau.donViToChuc().trim() : null);
-        dt.setTuNgay(yeuCau.tuNgay());
-        dt.setDenNgay(yeuCau.denNgay());
-        dt.setSoTiet(yeuCau.soTiet());
-        dt.setSoChungChi(yeuCau.soChungChi() != null ? yeuCau.soChungChi().trim() : null);
-        dt.setFileScan(yeuCau.fileScan());
-        dt = daoTaoRepository.save(dt);
+        DaoTaoLienTuc dt = taoDaoTao(nv, yeuCau.tenKhoaHoc(), yeuCau.donViToChuc(), yeuCau.tuNgay(),
+            yeuCau.denNgay(), yeuCau.soTiet(), yeuCau.soChungChi(), yeuCau.fileScan());
 
         nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.THEM, "DaoTaoLienTuc", nv.getMaNhanVien(),
             null, Map.of("tenKhoaHoc", dt.getTenKhoaHoc(), "soTiet", dt.getSoTiet()));
+        return mapDaoTao(dt);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ghi CME theo lớp cho nhiều nhân viên trong một transaction, validate từng học viên (tồn tại, không trùng) trước khi ghi, một người lỗi thì rollback toàn bộ (UC-HR-13, BUG-HR-21)
+     */
+    @Transactional
+    public HrPhanHoiDto.DaoTaoTheoLopPhanHoi ghiDaoTaoTheoLop(HrYeuCauDto.GhiDaoTaoTheoLopYeuCau yeuCau) {
+        HmsUserPrincipal user = kiemTraQuyenService.yeuCauQuyen("HR-13", "DaoTaoLienTuc", yeuCau.tenKhoaHoc());
+        if (yeuCau.denNgay() != null && yeuCau.denNgay().isBefore(yeuCau.tuNgay())) {
+            throw NgoaiLeHeThong.loiNghiepVu("Ngày kết thúc khóa học không được nhỏ hơn ngày bắt đầu.");
+        }
+        Set<UUID> daThay = new HashSet<>();
+        List<NhanVien> hocVien = new ArrayList<>();
+        for (HrYeuCauDto.HocVienCmeYeuCau hv : yeuCau.danhSachHocVien()) {
+            if (!daThay.add(hv.nhanVienId())) {
+                throw NgoaiLeHeThong.loiNghiepVu(
+                    "Danh sách lớp CME bị trùng nhân viên " + hv.nhanVienId() + ", không ghi bản ghi nào.");
+            }
+            hocVien.add(nhanVienRepository.findById(hv.nhanVienId())
+                .orElseThrow(() -> NgoaiLeHeThong.khongTimThay(
+                    "Không tìm thấy hồ sơ nhân viên " + hv.nhanVienId() + " trong danh sách lớp CME, không ghi bản ghi nào.")));
+        }
+
+        List<HrPhanHoiDto.DaoTaoHocVienPhanHoi> ketQua = new ArrayList<>();
+        for (int i = 0; i < hocVien.size(); i++) {
+            NhanVien nv = hocVien.get(i);
+            DaoTaoLienTuc dt = taoDaoTao(nv, yeuCau.tenKhoaHoc(), yeuCau.donViToChuc(), yeuCau.tuNgay(),
+                yeuCau.denNgay(), yeuCau.soTiet(), yeuCau.danhSachHocVien().get(i).soChungChi(), yeuCau.fileScan());
+            ketQua.add(new HrPhanHoiDto.DaoTaoHocVienPhanHoi(
+                dt.getId(), nv.getId(), nv.getMaNhanVien(), nv.getHoTen(), dt.getSoTiet(), dt.getSoChungChi()));
+        }
+
+        nhatKyService.ghiThanhCong(user.taiKhoanId(), "HR", NhatKy.ThaoTac.THEM, "DaoTaoLienTuc",
+            yeuCau.tenKhoaHoc().trim(), null,
+            Map.of("soHocVien", ketQua.size(), "soTiet", yeuCau.soTiet()));
+        return new HrPhanHoiDto.DaoTaoTheoLopPhanHoi(yeuCau.tenKhoaHoc().trim(), ketQua.size(), ketQua);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Tạo và lưu một bản ghi đào tạo liên tục CME dùng chung cho ghi đơn lẻ và ghi theo lớp (UC-HR-13)
+     */
+    private DaoTaoLienTuc taoDaoTao(
+        NhanVien nv, String tenKhoaHoc, String donViToChuc, LocalDate tuNgay, LocalDate denNgay,
+        Integer soTiet, String soChungChi, String fileScan
+    ) {
+        DaoTaoLienTuc dt = new DaoTaoLienTuc();
+        dt.setNhanVien(nv);
+        dt.setTenKhoaHoc(tenKhoaHoc.trim());
+        dt.setDonViToChuc(donViToChuc != null ? donViToChuc.trim() : null);
+        dt.setTuNgay(tuNgay);
+        dt.setDenNgay(denNgay);
+        dt.setSoTiet(soTiet);
+        dt.setSoChungChi(soChungChi != null && !soChungChi.isBlank() ? soChungChi.trim() : null);
+        dt.setFileScan(fileScan);
+        return daoTaoRepository.save(dt);
+    }
+
+    /**
+     * Người thực hiện: Trần Hoàng Nam
+     * Mục đích: Ánh xạ bản ghi đào tạo liên tục sang DTO phản hồi (UC-HR-13)
+     */
+    private HrPhanHoiDto.DaoTaoPhanHoi mapDaoTao(DaoTaoLienTuc dt) {
         return new HrPhanHoiDto.DaoTaoPhanHoi(
             dt.getId(), dt.getTenKhoaHoc(), dt.getDonViToChuc(), dt.getTuNgay(), dt.getDenNgay(),
             dt.getSoTiet(), dt.getSoChungChi(), dt.getFileScan()

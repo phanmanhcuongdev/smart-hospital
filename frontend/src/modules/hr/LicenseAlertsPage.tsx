@@ -13,6 +13,7 @@ import {
 import { TrangPhanHoi } from '../../common/types/api';
 import { hrApi } from './hrApi';
 import { GiayPhepPhanHoi, TrangThaiGiayPhep } from './hrTypes';
+import { nhanMucCanhBao, nhanTrangThaiGiayPhep } from './hrLabels';
 
 /**
  * Người thực hiện: Trần Hoàng Nam
@@ -79,7 +80,7 @@ export function LicenseAlertsPage() {
       <div className="page-header">
         <div>
           <h1>Giấy phép Hành nghề & Cảnh báo Hết hạn</h1>
-          <p>Theo dõi mốc cảnh báo 90 / 30 / 7 ngày (BR-HR-05) và xác minh / từ chối (TU_CHOI) / thu hồi giấy phép</p>
+          <p>Theo dõi mốc cảnh báo 90 / 30 / 7 ngày và xác minh / từ chối / thu hồi giấy phép hành nghề</p>
         </div>
       </div>
 
@@ -147,7 +148,7 @@ export function LicenseAlertsPage() {
               <option value="">Tất cả trạng thái</option>
               <option value="CHO_XAC_MINH">Chờ xác minh</option>
               <option value="DA_XAC_MINH">Đã xác minh</option>
-              <option value="TU_CHOI">Bị từ chối (TU_CHOI)</option>
+              <option value="TU_CHOI">Bị từ chối</option>
               <option value="THU_HOI">Đã thu hồi</option>
             </select>
           )}
@@ -175,7 +176,10 @@ export function LicenseAlertsPage() {
                   <tbody>
                     {expData.danhSach.map((gp) => (
                       <tr key={gp.id}>
-                        <td><code>{gp.soGiayPhep}</code></td>
+                        <td>
+                        <code>{gp.soGiayPhep}</code>
+                        {gp.fileScan && <div className="muted-text">Scan: {gp.fileScan}</div>}
+                      </td>
                         <td>
                           <strong>{gp.hoTenNhanVien}</strong> ({gp.maNhanVien})
                           <div className="muted-text">{gp.tenKhoaPhong || '—'}</div>
@@ -184,7 +188,7 @@ export function LicenseAlertsPage() {
                         <td>{gp.ngayHetHan}</td>
                         <td>
                           <StatusBadge
-                            label={gp.mucCanhBao || `${gp.soNgayConLai} ngày`}
+                            label={nhanMucCanhBao(gp.mucCanhBao, gp.soNgayConLai)}
                             tone={(gp.soNgayConLai ?? 99) <= 7 ? 'danger' : (gp.soNgayConLai ?? 99) <= 30 ? 'warning' : 'info'}
                           />
                         </td>
@@ -232,7 +236,7 @@ export function LicenseAlertsPage() {
                         <div className="muted-text">{gp.noiCap || '—'} · Cấp {gp.ngayCap}</div>
                       </td>
                       <td>
-                        <StatusBadge label={gp.trangThaiXacMinh} tone={toneFor(gp.trangThaiXacMinh)} />
+                        <StatusBadge label={nhanTrangThaiGiayPhep(gp.trangThaiXacMinh)} tone={toneFor(gp.trangThaiXacMinh)} />
                         {gp.lyDoThuHoi && <div className="muted-text text-danger mt-1">{gp.lyDoThuHoi}</div>}
                       </td>
                       <td>
@@ -294,7 +298,7 @@ export function LicenseAlertsPage() {
           actionTarget?.status === 'DA_XAC_MINH'
             ? 'Xác minh giấy phép hành nghề'
             : actionTarget?.status === 'TU_CHOI'
-              ? 'Từ chối xác minh giấy phép (TU_CHOI)'
+              ? 'Từ chối xác minh giấy phép'
               : 'Thu hồi giấy phép hành nghề'
         }
         description={`Xác nhận chuyển trạng thái giấy phép ${actionTarget?.gp.soGiayPhep} của ${actionTarget?.gp.hoTenNhanVien}.`}
