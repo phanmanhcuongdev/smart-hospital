@@ -12,7 +12,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Thực thể ánh xạ bảng tblRaSoatQuyen lưu kết quả rà soát quyền định kỳ (UC-SYS-20)
  */
 @Entity

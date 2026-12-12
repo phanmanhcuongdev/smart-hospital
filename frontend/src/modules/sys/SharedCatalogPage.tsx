@@ -13,7 +13,7 @@ import { sysApi } from './sysApi';
 import { DanhMucDungChungPhanHoi, LoaiDanhMuc } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình quản lý danh mục dùng chung (dân tộc, nghề nghiệp, đơn vị hành chính, cơ sở KCB) (MH-SYS-13; UC-SYS-16)
  */
 export function SharedCatalogPage() {
@@ -33,6 +33,10 @@ export function SharedCatalogPage() {
   const [dangDung, setDangDung] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải danh mục dùng chung theo loại và từ khóa
+   */
   const loadCatalog = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -51,6 +55,10 @@ export function SharedCatalogPage() {
     return () => window.clearTimeout(t);
   }, [loadCatalog]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra và lưu mục danh mục dùng chung
+   */
   const handleUpsert = async (e: FormEvent) => {
     e.preventDefault();
     if (!ma.trim() || !ten.trim()) {

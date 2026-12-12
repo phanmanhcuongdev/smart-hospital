@@ -37,7 +37,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Dịch vụ tra cứu/xuất nhật ký thao tác, cấu hình tham số chung và quản lý danh mục dùng chung (UC-SYS-13, 15, 16)
  */
 @Service
@@ -52,6 +52,10 @@ public class NhatKyThamSoDanhMucService {
     private final KiemTraQuyenService kiemTraQuyenService;
     private final NhatKyHoatDongService nhatKyService;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo NhatKyThamSoDanhMucService và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public NhatKyThamSoDanhMucService(
         NhatKyRepository nhatKyRepository,
         ThamSoRepository thamSoRepository,
@@ -69,7 +73,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu nhật ký thao tác bất biến theo bộ lọc dành cho Ban Giám đốc (UC-SYS-13, BR-SYS-12)
      */
     @Transactional(readOnly = true)
@@ -88,7 +92,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xuất nhật ký thao tác dạng CSV UTF-8 và ghi nhận bản ghi xuất nhật ký theo BR-SYS-12 (UC-SYS-13)
      */
     @Transactional
@@ -121,7 +125,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Liệt kê toàn bộ tham số cấu hình hệ thống (UC-SYS-15)
      */
     @Transactional(readOnly = true)
@@ -133,7 +137,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Cập nhật giá trị tham số hệ thống, kiểm tra giới hạn hợp lệ và khóa lạc quan phienBan (UC-SYS-15)
      */
     @Transactional
@@ -163,7 +167,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu danh mục dùng chung theo loại và từ khóa tiếng Việt không dấu (UC-SYS-16 & lookup liên module)
      */
     @Transactional(readOnly = true)
@@ -181,7 +185,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Nhập hoặc cập nhật hàng loạt mục danh mục dùng chung (UC-SYS-16)
      */
     @Transactional
@@ -212,6 +216,10 @@ public class NhatKyThamSoDanhMucService {
         return ketQua.stream().map(this::mapDanhMuc).toList();
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Kiểm tra giá trị mới của tham số hệ thống theo quy tắc giới hạn số, giờ hoặc tập mốc
+     */
     private void kiemTraGioiHanThamSo(String gioiHan, String giaTriMoi) {
         if (giaTriMoi == null || giaTriMoi.isBlank()) {
             throw NgoaiLeHeThong.loiNghiepVu("Giá trị tham số không được để trống.");
@@ -290,6 +298,10 @@ public class NhatKyThamSoDanhMucService {
         }
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Ánh xạ thực thể NhatKy sang DTO phản hồi tra cứu nhật ký
+     */
     private SysPhanHoiDto.NhatKyPhanHoi mapNhatKy(NhatKy n) {
         return new SysPhanHoiDto.NhatKyPhanHoi(
             n.getId(),
@@ -307,6 +319,10 @@ public class NhatKyThamSoDanhMucService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Ánh xạ thực thể ThamSo sang DTO phản hồi cấu hình tham số
+     */
     private SysPhanHoiDto.ThamSoPhanHoi mapThamSo(ThamSo t) {
         return new SysPhanHoiDto.ThamSoPhanHoi(
             t.getId(), t.getTen(), t.getGiaTri(), t.getGioiHan(),
@@ -315,6 +331,10 @@ public class NhatKyThamSoDanhMucService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Ánh xạ thực thể DanhMucDungChung sang DTO phản hồi danh mục dùng chung
+     */
     private SysPhanHoiDto.DanhMucDungChungPhanHoi mapDanhMuc(DanhMucDungChung d) {
         return new SysPhanHoiDto.DanhMucDungChungPhanHoi(
             d.getId(), d.getLoaiDanhMuc(), d.getMa(), d.getTen(),
@@ -323,13 +343,17 @@ public class NhatKyThamSoDanhMucService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Thoát ký tự ngoặc kép để xuất giá trị an toàn trong tệp CSV
+     */
     private String csvEscape(String v) {
         String s = v == null ? "" : v.replace("\"", "\"\"");
         return "\"" + s + "\"";
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đọc tham số số nguyên từ tblThamSo cho các module nghiệp vụ khác (NOI-SYS-EMR-01)
      */
     @Transactional(readOnly = true)
@@ -345,7 +369,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đọc tham số số thập phân từ tblThamSo (ví dụ DO_TIN_CAY_AI_TOI_THIEU)
      */
     @Transactional(readOnly = true)
@@ -361,7 +385,7 @@ public class NhatKyThamSoDanhMucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu nhật ký truy cập bệnh án (UC-EMR-35, DEV-002) cho BGĐ và QLHS
      */
     @Transactional(readOnly = true)

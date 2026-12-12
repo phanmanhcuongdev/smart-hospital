@@ -30,7 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Tải, gia hạn và nạp thông tin quyền phiên đăng nhập trong transaction ngắn tách khỏi Servlet Filter
  */
 @Service
@@ -48,6 +48,10 @@ public class PhienXacThucService {
     private final ThamSoRepository thamSoRepository;
     private final QuyenKhanCapRepository quyenKhanCapRepository;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo PhienXacThucService và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public PhienXacThucService(
         PhienDangNhapRepository phienRepository,
         GanVaiTroRepository ganVaiTroRepository,
@@ -65,7 +69,7 @@ public class PhienXacThucService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kết quả kiểm tra phiên đăng nhập theo cookie trước khi thực thi controller
      */
     public sealed interface KetQuaKiemTraPhien permits KetQuaKhongHopLe, KetQuaCanDoiMatKhau, KetQuaHopLe {}
@@ -77,7 +81,7 @@ public class PhienXacThucService {
     public record KetQuaHopLe(HmsUserPrincipal principal) implements KetQuaKiemTraPhien {}
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Kiểm tra cookie phiên đăng nhập, gia hạn phiên và tổng hợp quyền R/K/V/V4/T
      */
     @Transactional
@@ -188,12 +192,20 @@ public class PhienXacThucService {
         return new KetQuaHopLe(principal);
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Kiểm tra URI được phép gọi khi tài khoản đang ở trạng thái bắt buộc đổi mật khẩu lần đầu
+     */
     private boolean duocPhepKhiCanDoiMatKhau(String uri) {
         return uri.equals("/api/sys/tai-khoan/doi-mat-khau")
             || uri.equals("/api/sys/tai-khoan/cua-toi")
             || uri.equals("/api/sys/dang-xuat");
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chuyển đổi tham số chuỗi sang số nguyên dương với giá trị mặc định an toàn
+     */
     private int parsePositiveInt(String val, int fallback) {
         try {
             int n = Integer.parseInt(val.trim());

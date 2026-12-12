@@ -4,7 +4,7 @@ import { Activity, ChevronDown, ChevronUp, Lock, LogIn, User } from 'lucide-reac
 import { useAuth } from '../../common/auth/AuthContext';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình đăng nhập hệ thống SmartHMS V2 qua cookie HttpOnly và CSRF (MH-SYS-01, UC-SYS-01)
  */
 
@@ -21,7 +21,7 @@ const DEMO_HINTS = [
 ];
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Component trang đăng nhập hệ thống SmartHMS V2 qua cookie HttpOnly và CSRF
  */
 export function LoginPage() {
@@ -33,6 +33,10 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [showDemo, setShowDemo] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra dữ liệu, đăng nhập và điều hướng theo yêu cầu đổi mật khẩu lần đầu
+   */
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!tenDangNhap.trim() || !matKhau) {

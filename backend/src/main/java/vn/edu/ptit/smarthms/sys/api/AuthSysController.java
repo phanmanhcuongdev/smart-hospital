@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Controller xác thực phiên, CSRF, đổi mật khẩu và khôi phục mật khẩu (UC-SYS-01..04)
  */
 @RestController
@@ -29,12 +29,16 @@ public class AuthSysController {
 
     private final XacThucService xacThucService;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo AuthSysController và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public AuthSysController(XacThucService xacThucService) {
         this.xacThucService = xacThucService;
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Cấp CSRF token ban đầu qua cookie XSRF-TOKEN cho ứng dụng SPA
      */
     @GetMapping("/csrf")
@@ -46,7 +50,7 @@ public class AuthSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đăng nhập hệ thống bằng tên đăng nhập và mật khẩu (UC-SYS-01)
      */
     @PostMapping("/dang-nhap")
@@ -59,7 +63,7 @@ public class AuthSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đăng xuất khỏi phiên làm việc hiện tại (UC-SYS-02)
      */
     @PostMapping("/dang-xuat")
@@ -69,7 +73,7 @@ public class AuthSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đổi mật khẩu của người dùng đang đăng nhập (UC-SYS-02)
      */
     @PostMapping("/tai-khoan/doi-mat-khau")
@@ -80,7 +84,7 @@ public class AuthSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Yêu cầu hoặc xác nhận mã OTP lấy lại mật khẩu (UC-SYS-03)
      */
     @PostMapping("/lay-lai-mat-khau")
@@ -92,7 +96,7 @@ public class AuthSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xem thông tin tài khoản cá nhân, vai trò và phiên đăng nhập (UC-SYS-04)
      */
     @GetMapping("/tai-khoan/cua-toi")
@@ -101,7 +105,7 @@ public class AuthSysController {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tự đóng một phiên đăng nhập lạ thuộc tài khoản cá nhân (UC-SYS-04)
      */
     @DeleteMapping("/tai-khoan/cua-toi/phien/{id}")

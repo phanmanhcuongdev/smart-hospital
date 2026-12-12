@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kiểm thử hồi quy cấu hình bảo mật profile prod (không lộ OTP, tắt Swagger công khai, cookie Secure=true) - RV-008, RV-015
  */
 @SpringBootTest(classes = SmartHmsApplication.class)
@@ -45,7 +45,7 @@ class ProdProfileSecurityTest {
     private ObjectMapper objectMapper;
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xác minh profile prod ẩn hoàn toàn mã OTP qua API, khóa Swagger công khai và bật cookie Secure=true
      */
     @Test

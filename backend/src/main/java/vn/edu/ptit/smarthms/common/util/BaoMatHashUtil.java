@@ -5,15 +5,19 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Tính hàm băm SHA-256 chuẩn hóa cho nội dung văn bản lâm sàng khi ký điện tử (TD-ISS-05)
  */
 public final class BaoMatHashUtil {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chặn khởi tạo đối tượng cho lớp tiện ích tĩnh BaoMatHashUtil
+     */
     private BaoMatHashUtil() {}
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Sinh chuỗi hex SHA-256 64 ký tự từ dữ liệu chuẩn hóa
      */
     public static String sha256Hex(String noiDungChuanHoa) {

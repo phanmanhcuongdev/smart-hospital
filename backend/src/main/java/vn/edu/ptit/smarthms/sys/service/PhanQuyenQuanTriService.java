@@ -44,7 +44,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Dịch vụ quản lý vai trò, phân quyền, gán vai trò, đề nghị/duyệt quyền nhạy cảm và rà soát quyền (UC-SYS-06..10, 20)
  */
 @Service
@@ -64,6 +64,10 @@ public class PhanQuyenQuanTriService {
     private final KiemTraQuyenService kiemTraQuyenService;
     private final NhatKyHoatDongService nhatKyService;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo PhanQuyenQuanTriService và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public PhanQuyenQuanTriService(
         VaiTroRepository vaiTroRepository,
         QuyenRepository quyenRepository,
@@ -91,7 +95,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Liệt kê toàn bộ vai trò kèm số tài khoản đang được gán (UC-SYS-06)
      */
     @Transactional(readOnly = true)
@@ -103,7 +107,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Thêm hoặc sửa vai trò hệ thống, chặn ngừng dùng vai trò đang còn tài khoản (UC-SYS-06, BR-SYS-05)
      */
     @Transactional
@@ -144,7 +148,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Liệt kê toàn bộ danh mục mã quyền phục vụ lưới phân quyền UC-SYS-07 và đề nghị quyền UC-SYS-09
      */
     @Transactional(readOnly = true)
@@ -156,7 +160,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xem các quyền đã phân cho một vai trò cụ thể (API phụ trợ UC-SYS-07)
      */
     @Transactional(readOnly = true)
@@ -170,8 +174,8 @@ public class PhanQuyenQuanTriService {
     private record QuyenPhamViKey(UUID quyenId, PhamViQuyen phamVi) {}
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
-     * Mục đích: Cập nhật ma trận quyền cho vai trò theo chênh lệch, giữ nguyên dòng trùng cặp tblQuyenId/phamVi (UC-SYS-07, A2)
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Cập nhật ma trận quyền cho vai trò theo chênh lệch (giữ nguyên dòng trùng cặp quyền/phạm vi), chặn cấp quyền nghiệp vụ cho ROLE_QTHT, chuyển quyền nhạy cảm sang CHO_DUYET (UC-SYS-07)
      */
     @Transactional
     public List<SysPhanHoiDto.QuyenCuaVaiTroPhanHoi> phanQuyen(UUID vaiTroId, SysYeuCauDto.PhanQuyenYeuCau yeuCau) {
@@ -250,7 +254,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xem danh sách vai trò đã gán cho một tài khoản (API phụ trợ UC-SYS-08)
      */
     @Transactional(readOnly = true)
@@ -262,7 +266,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Gán vai trò cho tài khoản, chặn tự gán cho chính mình (UC-SYS-08, BR-SYS-07)
      */
     @Transactional
@@ -321,7 +325,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Thu hồi vai trò đang gán và hủy phiên đăng nhập hiện tại của tài khoản đó (UC-SYS-08)
      */
     @Transactional
@@ -341,7 +345,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu tài khoản hoạt động thuộc phạm vi khoa của Trưởng khoa phục vụ đề nghị quyền nhạy cảm (UC-SYS-09, TD-ISS-03, RV-003)
      */
     @Transactional(readOnly = true)
@@ -375,7 +379,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu danh sách đề nghị quyền nhạy cảm theo phạm vi khoa/toàn viện (UC-SYS-09/10)
      */
     @Transactional(readOnly = true)
@@ -394,7 +398,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Trưởng khoa gửi đề nghị cấp quyền nhạy cảm cho nhân viên khoa mình (UC-SYS-09, BR-SYS-06)
      */
     @Transactional
@@ -446,7 +450,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Ban Giám đốc duyệt hoặc từ chối đề nghị quyền nhạy cảm theo nguyên tắc bốn mắt V4 (UC-SYS-10)
      */
     @Transactional
@@ -484,7 +488,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Lấy danh sách tài khoản lâu không đăng nhập và quyền nhạy cảm đang cấp để rà soát định kỳ (UC-SYS-20)
      */
     @Transactional(readOnly = true)
@@ -512,7 +516,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Lưu biên bản rà soát quyền định kỳ và thu hồi các gán vai trò được đánh dấu (UC-SYS-20, BR-SYS-16)
      */
     @Transactional
@@ -549,7 +553,7 @@ public class PhanQuyenQuanTriService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Xem lịch sử các kỳ rà soát quyền đã lưu (API phụ trợ UC-SYS-20)
      */
     @Transactional(readOnly = true)
@@ -561,6 +565,10 @@ public class PhanQuyenQuanTriService {
             )).toList();
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Ánh xạ thực thể VaiTro sang DTO kèm số lượng tài khoản đang được gán
+     */
     private SysPhanHoiDto.VaiTroPhanHoi mapVaiTro(VaiTro v) {
         long count = ganVaiTroRepository.countByVaiTroIdAndTrangThai(v.getId(), GanVaiTro.TrangThai.HIEU_LUC);
         return new SysPhanHoiDto.VaiTroPhanHoi(
@@ -568,6 +576,10 @@ public class PhanQuyenQuanTriService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Ánh xạ thực thể QuyenCuaVaiTro sang DTO phản hồi ma trận quyền
+     */
     private SysPhanHoiDto.QuyenCuaVaiTroPhanHoi mapQuyenCuaVaiTro(QuyenCuaVaiTro qv) {
         return new SysPhanHoiDto.QuyenCuaVaiTroPhanHoi(
             qv.getId(), qv.getVaiTro().getId(), qv.getQuyen().getId(),
@@ -576,6 +588,10 @@ public class PhanQuyenQuanTriService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Ánh xạ thực thể GanVaiTro sang DTO phản hồi thông tin gán vai trò
+     */
     private SysPhanHoiDto.GanVaiTroPhanHoi mapGanVaiTro(GanVaiTro g) {
         return new SysPhanHoiDto.GanVaiTroPhanHoi(
             g.getId(), g.getTaiKhoan().getId(), g.getTaiKhoan().getTenDangNhap(), g.getTaiKhoan().getNhanVien().getHoTen(),
@@ -586,6 +602,10 @@ public class PhanQuyenQuanTriService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Ánh xạ thực thể YeuCauQuyen sang DTO phản hồi đề nghị quyền nhạy cảm
+     */
     private SysPhanHoiDto.YeuCauQuyenPhanHoi mapYeuCauQuyen(YeuCauQuyen yc) {
         return new SysPhanHoiDto.YeuCauQuyenPhanHoi(
             yc.getId(), yc.getTaiKhoan().getId(), yc.getTaiKhoan().getTenDangNhap(), yc.getTaiKhoan().getNhanVien().getHoTen(),

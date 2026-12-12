@@ -14,7 +14,7 @@ import { sysApi } from './sysApi';
 import { SuKienNhanSuPhanHoi, TrangThaiGuiSuKien } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình theo dõi và xử lý thủ công sự kiện nhân sự đồng bộ HR→SYS bị lỗi (MH-SYS-09; UC-SYS-12)
  */
 export function HrEventsSyncPage() {
@@ -27,6 +27,10 @@ export function HrEventsSyncPage() {
   const [applyTarget, setApplyTarget] = useState<SuKienNhanSuPhanHoi | null>(null);
   const [applying, setApplying] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải danh sách sự kiện nhân sự theo trạng thái gửi
+   */
   const loadEvents = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -44,6 +48,10 @@ export function HrEventsSyncPage() {
     void loadEvents();
   }, [loadEvents]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Áp dụng thủ công sự kiện nhân sự đang chọn kèm ghi chú xử lý
+   */
   const handleApply = async (note: string) => {
     if (!applyTarget) return;
     setApplying(true);

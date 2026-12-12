@@ -17,17 +17,21 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kho truy vấn bảng bất biến tblNhatKy (chỉ đọc và ghi thêm append-only)
  */
 public interface NhatKyRepository extends JpaRepository<NhatKy, UUID>, JpaSpecificationExecutor<NhatKy> {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tra cứu nhật ký hoạt động có lọc động và phân trang (UC-SYS-13)
+     */
     @Override
     @EntityGraph(attributePaths = {"taiKhoan", "taiKhoan.nhanVien"})
     Page<NhatKy> findAll(Specification<NhatKy> spec, Pageable pageable);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Truy vấn nhật ký thao tác theo bộ lọc động tránh lỗi tham số NULL trên PostgreSQL
      */
     default Page<NhatKy> timTheoBoLoc(

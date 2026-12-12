@@ -5,7 +5,7 @@ import { sysApi } from './sysApi';
 import { DeXuatRaSoatPhanHoi, RaSoatQuyenPhanHoi } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình rà soát quyền định kỳ và thu hồi quyền nhạy cảm/tài khoản lâu không dùng (MH-SYS-17; UC-SYS-20)
  */
 export function PermissionReviewPage() {
@@ -23,6 +23,10 @@ export function PermissionReviewPage() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải đề xuất rà soát quyền và lịch sử các đợt rà soát
+   */
   const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -41,10 +45,18 @@ export function PermissionReviewPage() {
     void loadData();
   }, [loadData]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Chọn hoặc bỏ chọn lượt gán vai trò cần thu hồi
+   */
   const toggleRevoke = (id: string) => {
     setSelectedRevokeIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Lưu kết quả đợt rà soát quyền
+   */
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!ky.trim() || !ketQua.trim()) {

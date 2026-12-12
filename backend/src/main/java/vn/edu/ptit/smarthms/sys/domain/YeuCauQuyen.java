@@ -14,7 +14,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Thực thể ánh xạ bảng tblYeuCauQuyen phục vụ đề nghị và duyệt bốn mắt quyền nhạy cảm (UC-SYS-09, 10)
  */
 @Entity

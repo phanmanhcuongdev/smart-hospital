@@ -23,7 +23,7 @@ import {
 } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình quản lý tài khoản, tạo tài khoản từ HR, khóa/mở và gán vai trò theo khoa (MH-SYS-04, 07; UC-SYS-05, 08, 11)
  */
 export function AccountManagementPage() {
@@ -60,6 +60,10 @@ export function AccountManagementPage() {
   const [revokeTarget, setRevokeTarget] = useState<GanVaiTroPhanHoi | null>(null);
   const [revoking, setRevoking] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải danh sách tài khoản theo bộ lọc và trang hiện tại
+   */
   const loadAccounts = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -78,16 +82,28 @@ export function AccountManagementPage() {
     return () => window.clearTimeout(t);
   }, [loadAccounts]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tìm nhân viên chưa có tài khoản cho ô gợi ý khi tạo tài khoản
+   */
   const searchUnassignedEmp = useCallback(async (kw: string) => {
     const res = await sysApi.timNhanVienChuaCoTaiKhoan(kw, 0, 10);
     return res.danhSach;
   }, []);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tìm khoa phòng cho ô gợi ý khi gán vai trò
+   */
   const searchKhoaPhong = useCallback(async (kw: string) => {
     const res = await sysApi.traCuuKhoaPhong(kw, 0, 10);
     return res.danhSach;
   }, []);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra dữ liệu và gửi yêu cầu tạo tài khoản từ hồ sơ nhân viên
+   */
   const handleCreateAccount = async (e: FormEvent) => {
     e.preventDefault();
     if (!selectedEmp || !newUsername.trim() || !tempPassword) {
@@ -114,6 +130,10 @@ export function AccountManagementPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Gửi yêu cầu khóa hoặc mở khóa tài khoản sau khi người dùng xác nhận lý do
+   */
   const handleLockConfirm = async (reason: string) => {
     if (!lockTarget) return;
     setLocking(true);
@@ -134,6 +154,10 @@ export function AccountManagementPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Mở hộp thoại gán vai trò và nạp các lượt gán hiện có của tài khoản
+   */
   const openGrantModal = async (acc: TaiKhoanPhanHoi) => {
     setGrantAcc(acc);
     setGrantsLoading(true);
@@ -153,6 +177,10 @@ export function AccountManagementPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Gửi yêu cầu gán vai trò cho tài khoản đang chọn
+   */
   const handleGrantRole = async (e: FormEvent) => {
     e.preventDefault();
     if (!grantAcc || !selectedRoleId || !tuNgay) return;
@@ -177,6 +205,10 @@ export function AccountManagementPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Gửi yêu cầu thu hồi lượt gán vai trò kèm lý do
+   */
   const handleRevokeGrant = async (reason: string) => {
     if (!revokeTarget || !grantAcc) return;
     setRevoking(true);
@@ -194,6 +226,10 @@ export function AccountManagementPage() {
     }
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Chọn màu nhãn theo trạng thái tài khoản
+   */
   const statusTone = (st: TrangThaiTaiKhoan) =>
     st === 'HOAT_DONG' ? 'success' : st === 'KHOA_TAM' ? 'warning' : 'danger';
 

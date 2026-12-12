@@ -18,27 +18,47 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kho truy vấn bảng tblTaiKhoan
  */
 public interface TaiKhoanRepository extends JpaRepository<TaiKhoan, UUID>, JpaSpecificationExecutor<TaiKhoan> {
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tìm tài khoản theo tên đăng nhập kèm hồ sơ nhân viên phục vụ đăng nhập (UC-SYS-01)
+     */
     @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong", "nhanVien.viTriViecLam"})
     Optional<TaiKhoan> findByTenDangNhap(String tenDangNhap);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tìm tài khoản gắn với hồ sơ nhân viên phục vụ đồng bộ sự kiện nhân sự (UC-SYS-12)
+     */
     @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong", "nhanVien.viTriViecLam"})
     Optional<TaiKhoan> findByNhanVienId(UUID nhanVienId);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Kiểm tra tên đăng nhập đã tồn tại khi tạo tài khoản (UC-SYS-05)
+     */
     boolean existsByTenDangNhap(String tenDangNhap);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Kiểm tra nhân viên đã có tài khoản để đảm bảo quan hệ 1-1 (BR-SYS-01)
+     */
     boolean existsByNhanVienId(UUID nhanVienId);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tìm kiếm tài khoản có lọc động và phân trang kèm hồ sơ nhân viên
+     */
     @Override
     @EntityGraph(attributePaths = {"nhanVien", "nhanVien.khoaPhong"})
     Page<TaiKhoan> findAll(Specification<TaiKhoan> spec, Pageable pageable);
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tìm kiếm tài khoản theo từ khóa không dấu và trạng thái bằng Specification
      */
     default Page<TaiKhoan> timKiem(String tuKhoaKhongDau, TaiKhoan.TrangThai trangThai, Pageable pageable) {
@@ -46,7 +66,7 @@ public interface TaiKhoanRepository extends JpaRepository<TaiKhoan, UUID>, JpaSp
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tìm kiếm tài khoản theo từ khóa không dấu, trạng thái và phạm vi khoa phòng (UC-SYS-05, 09)
      */
     default Page<TaiKhoan> timKiemTheoKhoa(

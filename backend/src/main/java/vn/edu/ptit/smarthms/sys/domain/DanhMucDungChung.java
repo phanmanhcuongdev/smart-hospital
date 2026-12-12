@@ -14,7 +14,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.LocalDate;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Thực thể ánh xạ bảng tblDanhMucDungChung (dân tộc, nghề nghiệp, đơn vị hành chính, cơ sở KCB)
  */
 @Entity

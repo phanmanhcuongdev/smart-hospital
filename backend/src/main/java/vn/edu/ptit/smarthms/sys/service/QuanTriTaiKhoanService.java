@@ -37,7 +37,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Dịch vụ quản trị tài khoản từ hồ sơ nhân sự, khóa/mở tài khoản và xử lý sự kiện HR-SYS (UC-SYS-05, 11, 12)
  */
 @Service
@@ -57,6 +57,10 @@ public class QuanTriTaiKhoanService {
     private final NhatKyHoatDongService nhatKyService;
     private final TransactionTemplate requiresNewTxTemplate;
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Khởi tạo QuanTriTaiKhoanService và tiêm các phụ thuộc cần thiết qua constructor injection
+     */
     public QuanTriTaiKhoanService(
         TaiKhoanRepository taiKhoanRepository,
         PhienDangNhapRepository phienRepository,
@@ -85,7 +89,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tìm kiếm danh sách tài khoản hệ thống có phân trang phía server (API phụ trợ UC-SYS-05/08/11)
      */
     @Transactional(readOnly = true)
@@ -101,7 +105,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tra cứu nhân viên đang làm việc chưa có tài khoản phục vụ ô autocomplete UC-SYS-05
      */
     @Transactional(readOnly = true)
@@ -122,7 +126,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Tạo tài khoản mới gắn 1-1 hồ sơ nhân viên đang làm việc (UC-SYS-05, BR-SYS-01)
      */
     @Transactional
@@ -179,7 +183,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Khóa hoặc mở khóa tài khoản và hủy toàn bộ phiên đang mở khi khóa (UC-SYS-11)
      */
     @Transactional
@@ -216,7 +220,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Liệt kê các sự kiện nhân sự (bao gồm sự kiện gửi lỗi cần xử lý tay ở UC-SYS-12)
      */
     @Transactional(readOnly = true)
@@ -232,7 +236,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Áp dụng thủ công sự kiện nhân sự gửi lỗi vào tài khoản/phiên (UC-SYS-12, BR-SYS-08/09)
      */
     @Transactional
@@ -249,7 +253,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Đồng bộ tự động sự kiện nhân sự từ HR sang SYS trong transaction REQUIRES_NEW độc lập (NOI-HR-SYS-01, UC-SYS-12)
      */
     public void xuLySuKienTuDong(SuKienNhanSu sk, UUID nguoiThucHienTaiKhoanId) {
@@ -260,7 +264,7 @@ public class QuanTriTaiKhoanService {
     }
 
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Thực thi đồng bộ sự kiện nhân sự theo ID trong REQUIRES_NEW tách biệt, đảm bảo lỗi SYS chỉ đánh dấu LOI mà không rollback HR
      */
     public void xuLySuKienTuDongTheoId(UUID suKienId, UUID nguoiThucHienTaiKhoanId) {
@@ -287,6 +291,10 @@ public class QuanTriTaiKhoanService {
         }
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Áp dụng sự kiện nhân sự vào tài khoản (khóa, mở lại, thu hồi vai trò khoa cũ, hủy phiên) và cập nhật trạng thái gửi, ghi nhật ký
+     */
     private void xuLySuKienNoiBo(SuKienNhanSu sk, UUID actorTaiKhoanId, String ghiChu) {
         LocalDate today = LocalDate.now(VN_ZONE);
         boolean coDichNhan = taiKhoanRepository.findByNhanVienId(sk.getNhanVien().getId()).map(tk -> {
@@ -338,6 +346,10 @@ public class QuanTriTaiKhoanService {
             sk.getId().toString(), null, Map.of("loaiSuKien", sk.getLoaiSuKien().name(), "ghiChu", ghiChu == null ? "" : ghiChu));
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chuyển thực thể tài khoản sang DTO phản hồi kèm danh sách vai trò đang hiệu lực
+     */
     private SysPhanHoiDto.TaiKhoanPhanHoi mapTaiKhoan(TaiKhoan tk, LocalDate today) {
         NhanVien nv = tk.getNhanVien();
         Set<String> roles = ganVaiTroRepository.timVaiTroHieuLuc(tk.getId(), today).stream()
@@ -361,6 +373,10 @@ public class QuanTriTaiKhoanService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chuyển thực thể sự kiện nhân sự sang DTO phản hồi
+     */
     private SysPhanHoiDto.SuKienNhanSuPhanHoi mapSuKien(SuKienNhanSu sk) {
         return new SysPhanHoiDto.SuKienNhanSuPhanHoi(
             sk.getId(),
@@ -376,6 +392,10 @@ public class QuanTriTaiKhoanService {
         );
     }
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Chuyển chuỗi sang UUID an toàn, trả về null khi dữ liệu không hợp lệ
+     */
     private UUID parseUuidSafe(String raw) {
         try {
             return UUID.fromString(raw);

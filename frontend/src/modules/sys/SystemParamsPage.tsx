@@ -5,7 +5,7 @@ import { sysApi } from './sysApi';
 import { ThamSoPhanHoi } from './sysTypes';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Màn hình cấu hình tham số chung có kiểm tra giới hạn hợp lệ và khóa lạc quan phienBan (MH-SYS-12; UC-SYS-15)
  */
 export function SystemParamsPage() {
@@ -19,6 +19,10 @@ export function SystemParamsPage() {
   const [lyDoSua, setLyDoSua] = useState('');
   const [saving, setSaving] = useState(false);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Tải danh sách tham số hệ thống
+   */
   const loadParams = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -36,12 +40,20 @@ export function SystemParamsPage() {
     void loadParams();
   }, [loadParams]);
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Mở hộp thoại sửa tham số đang chọn
+   */
   const openEdit = (item: ThamSoPhanHoi) => {
     setEditing(item);
     setGiaTri(item.giaTri);
     setLyDoSua('');
   };
 
+  /**
+   * Người thực hiện: Phùng Xuân Nam
+   * Mục đích: Kiểm tra và lưu giá trị tham số kèm lý do sửa
+   */
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (!editing || !giaTri.trim() || !lyDoSua.trim()) {

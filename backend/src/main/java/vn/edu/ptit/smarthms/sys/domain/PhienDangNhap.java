@@ -13,7 +13,7 @@ import vn.edu.ptit.smarthms.common.domain.CoSoThucThe;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Thực thể ánh xạ bảng tblPhienDangNhap quản lý phiên làm việc và hủy phiên tức thời
  */
 @Entity

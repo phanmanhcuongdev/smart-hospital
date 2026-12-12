@@ -1,7 +1,7 @@
 import { PhamViQuyen } from '../../common/types/api';
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Định nghĩa các kiểu dữ liệu yêu cầu và phản hồi cho toàn bộ 16 use case module SYS
  */
 

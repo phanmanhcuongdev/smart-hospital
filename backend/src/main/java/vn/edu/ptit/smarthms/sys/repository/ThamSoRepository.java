@@ -9,12 +9,20 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Kho truy vấn bảng tblThamSo quản lý tham số hệ thống
  */
 public interface ThamSoRepository extends JpaRepository<ThamSo, UUID> {
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Tìm tham số hệ thống theo tên (ví dụ số lần đăng nhập sai, thời gian khóa)
+     */
     Optional<ThamSo> findByTen(String ten);
 
+    /**
+     * Người thực hiện: Phùng Xuân Nam
+     * Mục đích: Lấy danh sách tham số hệ thống sắp xếp theo tên (UC-SYS-16)
+     */
     @EntityGraph(attributePaths = {"nguoiCapNhatThamSo"})
     List<ThamSo> findAllByOrderByTenAsc();
 }

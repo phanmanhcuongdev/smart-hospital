@@ -14,7 +14,7 @@ import vn.edu.ptit.smarthms.hr.domain.NhanVien;
 import java.time.OffsetDateTime;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: Thực thể ánh xạ bảng tblTaiKhoan gắn 1-1 với hồ sơ nhân viên HR
  */
 @Entity

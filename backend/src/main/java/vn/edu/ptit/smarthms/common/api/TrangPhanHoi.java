@@ -5,7 +5,7 @@ import org.springframework.data.domain.Page;
 import java.util.List;
 
 /**
- * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+ * Người thực hiện: Phùng Xuân Nam
  * Mục đích: DTO phân trang chuẩn Trang<*PhanHoi> phục vụ server-side pagination trên toàn bộ API danh sách
  */
 public record TrangPhanHoi<T>(
@@ -16,7 +16,7 @@ public record TrangPhanHoi<T>(
     int tongSoTrang
 ) {
     /**
-     * Người thực hiện: AI Agent hỗ trợ triển khai (chưa xác nhận thành viên chịu trách nhiệm chính thức)
+     * Người thực hiện: Phùng Xuân Nam
      * Mục đích: Chuyển đổi đối tượng Page của Spring Data sang TrangPhanHoi
      */
     public static <T> TrangPhanHoi<T> tuPage(Page<T> page) {
